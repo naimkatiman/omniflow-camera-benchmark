@@ -77,3 +77,65 @@ function updateFootprint() {
 }
 new MutationObserver(updateFootprint).observe(waitingValue,{subtree:true,childList:true,characterData:true});
 updateFootprint();
+
+const saveCard = document.getElementById("save-card");
+function updateSave() {
+  saveCard.hidden = page.dataset.stage !== "2" || page.dataset.stale === "true";
+}
+new MutationObserver(updateSave).observe(page,{attributes:true,attributeFilter:["data-stage","data-stale"]});
+updateSave();
+
+async function exportCard() {
+  const floor = document.querySelector("#fallback svg");
+  if (!floor) throw new Error("Floor unavailable");
+  const source = floor.cloneNode(true);
+  source.setAttribute("xmlns","http://www.w3.org/2000/svg");
+  source.setAttribute("width","900"); source.setAttribute("height","585");
+  const raw = new Blob([new XMLSerializer().serializeToString(source)],{type:"image/svg+xml;charset=utf-8"});
+  const url = URL.createObjectURL(raw);
+  try {
+    const picture = new Image();
+    picture.src = url;
+    await picture.decode();
+    const output = document.createElement("canvas");
+    output.width = 1440; output.height = 900;
+    const brush = output.getContext("2d");
+    brush.fillStyle = "#f6f3e7"; brush.fillRect(0,0,1440,900);
+    brush.fillStyle = "#102b24"; brush.fillRect(36,38,1368,72);
+    brush.fillStyle = "#f8f3e2"; brush.font = "bold 30px Arial";
+    brush.fillText("OmniFlow",68,84);
+    brush.textAlign = "right"; brush.font = "19px monospace";
+    brush.fillText("KUALA LUMPUR  /  SIMULATION",1370,82);
+    brush.textAlign = "left";brush.fillStyle="#173e32";brush.font="90px Georgia";
+    brush.fillText("Raya concourse.",60,245);
+    brush.font="bold 22px monospace";brush.fillText("SHIFT RECORD",66,300);
+    const ink = brush.createLinearGradient(490,300,1340,720);
+    ink.addColorStop(0,"#426552");ink.addColorStop(1,"#174235");
+    brush.fillStyle=ink;brush.fillRect(556,310,811,441);
+    brush.drawImage(picture,600,292,712,463);
+    brush.fillStyle="#325044";brush.font="25px Arial";brush.fillText("Waiting",69,405);
+    brush.font="bold 87px Arial";brush.fillText(waitingValue.textContent,64,500);
+    brush.font="25px Arial";brush.fillText("Staffed lanes",69,584);
+    brush.font="bold 87px Arial";brush.fillText(document.getElementById("lanes").textContent,64,682);
+    brush.fillStyle="#e2e4d5";brush.fillRect(65,780,1299,2);
+    brush.fillStyle="#173b2e";brush.font="bold 38px Arial";
+    brush.fillText(document.getElementById("headline").textContent,65,840,1120);
+    const png=await new Promise(resolve=>output.toBlob(resolve,"image/png"));
+    if(!png)throw new Error("Image export unavailable");
+    const download=URL.createObjectURL(png);const link=document.createElement("a");
+    link.href=download;link.download="omniflow-raya-shift.png";link.click();
+    setTimeout(()=>URL.revokeObjectURL(download),30000);
+  } finally {URL.revokeObjectURL(url);}
+}
+saveCard.addEventListener("click", async () => {
+  saveCard.disabled = true;
+  try {
+    await exportCard();
+    saveCard.textContent="Card saved";
+  } catch {
+    saveCard.textContent="Try saving again";
+  } finally {
+    saveCard.disabled = false;
+    setTimeout(()=>{saveCard.textContent="Save shift card ↓";},2600);
+  }
+});

@@ -24,3 +24,5 @@ body.theatre{overflow:hidden}.theatre .spread{position:fixed;z-index:12;inset:0;
 }
 @media(max-width:370px){body:not(.theatre) .command{gap:2px 4px}body:not(.theatre) .command #headline{font-size:17px}body:not(.theatre) .command .primary{padding:12px}.scene-caption{gap:5px}}
 @media(max-height:500px) and (orientation:landscape){body:not(.theatre){padding-bottom:0}body:not(.theatre) .command{display:contents;position:static}body:not(.theatre) .spread{padding:13px var(--side);gap:12px;display:grid;grid-template-columns:35% minmax(0,1fr);grid-template-areas:"intro scene" "dispatch scene"}body:not(.theatre) .scene{height:100%;min-height:280px}.intro h1{font-size:47px}.dek{font-size:13px}.theatre .dispatch{padding-block:6px}}
+
+.save-card{position:absolute;z-index:4;top:clamp(65px,5.7vw,85px);right:clamp(12px,1.6vw,25px);background:#f7f3de;color:#173c30;border:1px solid #8da38f;border-radius:3px;padding:9px 12px;min-height:38px;font:650 12px/1.2 "Segoe UI",sans-serif}.save-card:hover{background:#fffaf0}.save-card span{margin-left:6px}@media(max-width:660px){.save-card{top:54px;right:8px}}

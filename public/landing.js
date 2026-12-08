@@ -11,6 +11,29 @@ let lanes = 1;
 let arrivals = 6;
 let interrupted = false;
 let scene;
+const extras = byId('extras');
+function addControlsStyle() {
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = new URL('./controls.css', import.meta.url);
+  document.head.append(css);
+}
+addControlsStyle();
+extras.innerHTML = `<details class="flow-tools"><summary>Scenario controls</summary><div class="flow-tools-body"><fieldset class="flow-demand"><legend>Next minute arrivals</legend><div class="flow-chips"><button type="button" data-demand="3">Quiet · 3</button><button type="button" data-demand="6">Steady · 6</button><button type="button" data-demand="12">Surge · 12</button></div></fieldset><output class="flow-hint" data-forecast></output></div></details>`;
+const panel = extras.querySelector('.flow-tools-body');
+extras.querySelectorAll('[data-demand]').forEach(button => button.addEventListener('click', () => {
+  if (interrupted) return;
+  arrivals = Number(button.dataset.demand);
+  render();
+}));
+function updateTools() {
+  extras.querySelectorAll('[data-demand]').forEach(button => {
+    button.disabled = interrupted;
+    button.setAttribute('aria-pressed', String(Number(button.dataset.demand) === arrivals));
+  });
+  extras.querySelector('[data-forecast]').textContent = interrupted ? 'Forecast paused' : `Two-lane forecast · ${simulateMinute(surge.waiting, arrivals, 2).waiting} waiting after 60 s`;
+}
+
 
 function floorPlan({waiting, interrupted, lanes}) {
   const points = [[305,171],[290,182],[274,194],[259,205],[242,219],[223,231],[205,244],[189,256],[171,270],[153,283],[134,296],[116,308],[98,321],[80,333],[63,345]];
@@ -42,6 +65,7 @@ function render() {
   byId('status').textContent = interrupted ? 'Last reading stale' : stage === 1 ? 'Spill detected' : result.waiting > 5 ? 'Passage occupied' : 'Flow restored';
   action.textContent = stage === 1 ? 'Open lane 2' : 'Replay rush';
   action.setAttribute('aria-disabled', String(interrupted));
+  updateTools();
   floorPlan(state);
   scene?.update(state);
 }

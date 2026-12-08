@@ -35,6 +35,17 @@ Stage a queue spill and a group stopping to talk with consenting participants. H
 
 Session data expires after 30 minutes. The relay retains the latest event, current alert state and decision, and aggregate ingress metadata. The phone CSV stays with the person who downloads it. The video and individual detection boxes stay at the source.
 
+## Public deployment check, 8 December 2026
+
+Both runs below reached the production relay through the test computer’s Wi-Fi connection and Cloudflare’s Kuala Lumpur edge (KUL). The radio type was unspecified. The browser used a 390-pixel mobile viewport. No physical 5G handset took part.
+
+| Sender and source | Acknowledged samples | Median HTTP round trip | Range |
+|---|---:|---:|---:|
+| Browser replay of saved Lisbon detections | 16 of 16 | 30.5 ms | 26–45 ms |
+| Python sender running RF-DETR on the local Lisbon recording | 16 | 48.6 ms | 34.6–66.0 ms |
+
+A separate browser context received the alert and recorded an automated dismissal. Once readings stopped, the supervisor displayed unknown counts and disabled decisions. The Python sender opens a new TLS connection for each sample, so its timing includes connection setup. A handset run can supply the corresponding cellular measurements.
+
 ## Reproduce the deployment
 
 The standalone Worker serves this console and API. Each trial uses an isolated SQLite-backed Durable Object. The public Pages site links to the Worker.

@@ -297,6 +297,42 @@ describe('dispatch to cleared', () => {
   })
 })
 
+describe('stand-in phones under the manual policy', () => {
+  it('by default nobody answers: the task waits for a reply and is escalated', () => {
+    const { w, inc } = raised('fit')
+    decideIncident(w, inc.id, 'dispatch', 'assign_fitting_attendant', 'console')
+    seconds(w, POLICY.acceptMaxS + 2, ill('fit'))
+    expect(inc.status).toBe('dispatched')
+    expect(carrier(w, inc).taskState).toBe('assigned')
+  })
+
+  it('with stand-in phones the staff member accepts within the stand-in delay and sets off', () => {
+    const { w, inc } = raised('fit')
+    w.control.standInPhones = true
+    decideIncident(w, inc.id, 'dispatch', 'assign_fitting_attendant', 'console')
+    const sentAtS = w.timeS
+    seconds(w, POLICY.acceptMinS - 2, ill('fit'))
+    expect(inc.status).toBe('dispatched')
+    until(w, ill('fit'), () => inc.status === 'accepted', POLICY.acceptMaxS + 2)
+    expect(w.timeS - sentAtS).toBeGreaterThanOrEqual(POLICY.acceptMinS)
+    expect(carrier(w, inc).taskState).toBe('accepted')
+    // And the task is marked ready by the same stand-in, so the incident goes on to take effect.
+    until(w, ill('fit'), () => inc.status === 'actioned', 180)
+  })
+
+  it('a phone taken back before the stand-in answers waits for the reply again', () => {
+    const { w, inc } = raised('fit')
+    w.control.standInPhones = true
+    decideIncident(w, inc.id, 'dispatch', 'assign_fitting_attendant', 'console')
+    seconds(w, 2, ill('fit'))
+    w.control.standInPhones = false
+    seconds(w, POLICY.acceptMaxS + 2, ill('fit'))
+    expect(inc.status).toBe('dispatched')
+    replyFromStaff(w, inc.id, 'accept')
+    expect(inc.status).toBe('accepted')
+  })
+})
+
 describe('ready', () => {
   it('a tap after arrival puts the action into effect at once', () => {
     const { w, inc } = raised('fit')

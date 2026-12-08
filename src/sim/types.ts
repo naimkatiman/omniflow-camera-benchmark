@@ -336,6 +336,11 @@ export interface SimConfig {
   spillThreshold?: number
   /** Multiplies the planned arrival rate. Default 1. */
   demandScale?: number
+  /**
+   * Under the manual policy: simulated staff answer their own phones (accept a task after a few seconds, mark it
+   * ready on arrival) instead of waiting for staffReply(). Default false. Under omniflow staff always answer.
+   */
+  standInPhones?: boolean
 }
 
 export type Decision = 'dispatch' | 'watch' | 'dismiss'
@@ -365,6 +370,8 @@ export interface Sim {
   /** Simulate an outage of the uplink for the given number of seconds. */
   dropLink(durationS: number): void
   setSpillThreshold(people: number): void
+  /** Hand the staff phones to the simulated staff (true) or hold them for staffReply() (false). Only matters under manual. */
+  setStandInPhones(on: boolean): void
   /** Independent deep copy, including the random stream, for what-if roll-outs. */
   clone(): Sim
 }

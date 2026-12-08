@@ -32,12 +32,18 @@ const DEFAULT_SEED = Number(params.get('seed') ?? 7)
 
 interface Live { main: Sim | null; shadow: Sim | null; mainSnap: Snapshot; shadowSnap: Snapshot; lastUiPush: number }
 
-function makeLive(seed: number, autopilot: boolean, link: LinkProfileId, spillThreshold: number): Live {
+/**
+ * Staff answer their own phones (accept after a few seconds, mark ready on arrival) unless the user is on the
+ * staff stage, where the phone on screen is theirs to answer. So a dispatch never waits on a tap nobody knows about.
+ */
+const staffAnswer = (stage: StageId | null): boolean => stage !== 'staff'
+
+function makeLive(seed: number, autopilot: boolean, link: LinkProfileId, spillThreshold: number, stage: StageId | null): Live {
   if (useFixture) {
     const snap = fixtureSnapshot()
     return { main: null, shadow: null, mainSnap: snap, shadowSnap: snap, lastUiPush: 0 }
   }
-  const main = createSim({ seed, policy: autopilot ? 'omniflow' : 'manual', link, spillThreshold })
+  const main = createSim({ seed, policy: autopilot ? 'omniflow' : 'manual', link, spillThreshold, standInPhones: staffAnswer(stage) })
   const shadow = createSim({ seed, policy: 'baseline', link, spillThreshold })
   return { main, shadow, mainSnap: main.snapshot(), shadowSnap: shadow.snapshot(), lastUiPush: 0 }
 }
@@ -46,7 +52,7 @@ let live: Live | null = null
 function ensureLive(): Live {
   if (!live) {
     const s = useApp.getState()
-    live = makeLive(s.seed, s.autopilot, s.link, s.spillThreshold)
+    live = makeLive(s.seed, s.autopilot, s.link, s.spillThreshold, s.stage)
   }
   return live
 }
@@ -119,7 +125,7 @@ export const useApp = create<AppState>((set, get) => {
   }
   const rebuild = (): Live => {
     const s = get()
-    live = makeLive(s.seed, s.autopilot, s.link, s.spillThreshold)
+    live = makeLive(s.seed, s.autopilot, s.link, s.spillThreshold, s.stage)
     return live
   }
   const initial = useFixture ? fixtureSnapshot() : null
@@ -152,7 +158,10 @@ export const useApp = create<AppState>((set, get) => {
       set({ autopilot: on })
     },
     setCompare: (on) => set({ compare: on }),
-    setStage: (stage) => set({ stage }),
+    setStage: (stage) => {
+      ensureLive().main?.setStandInPhones(staffAnswer(stage))
+      set({ stage })
+    },
     setTheme: (theme) => set({ theme }),
     setLink: (profile) => {
       const l = ensureLive()

@@ -6,8 +6,10 @@
  * two people ending up in the same place is the rule here, applied to every
  * step: nobody walking the floor comes closer than a body width to anyone
  * else on the floor, and a step that would is bent round them or not taken.
- * People standing in a queue are the exception, because a line across the
- * walkway is something walkers do squeeze through.
+ * People standing in a queue are a partial exception: a line across the
+ * walkway is something walkers do squeeze through, so a walker may pass a
+ * queue member at shouldering distance, between two people in the line,
+ * but never through one of them.
  *
  * The neighbour grid, the walkable map and the bypass hint are scratch
  * data, rebuilt from the world inside every step. Nothing here survives
@@ -29,6 +31,8 @@ let posZ = new Float64Array(cap)
 let standing = new Uint8Array(cap)
 /** 1 for people on the floor whom nobody may walk into; 0 for queue members and people inside a room. */
 let solid = new Uint8Array(cap)
+/** How close a walker may come to this person, metres: 0 for nobody to keep off (inside a room), otherwise a cap on the walker's own distance. */
+let reach = new Float64Array(cap)
 /** 1 for people who can step aside when asked: shoppers looking at a rack and floor staff at their post. */
 let yielding = new Uint8Array(cap)
 let nextInCell = new Int16Array(cap)
@@ -84,6 +88,7 @@ export function rebuildCrowd(w: World): void {
     posZ = new Float64Array(cap)
     standing = new Uint8Array(cap)
     solid = new Uint8Array(cap)
+    reach = new Float64Array(cap)
     yielding = new Uint8Array(cap)
     nextInCell = new Int16Array(cap)
   }
@@ -97,11 +102,12 @@ export function rebuildCrowd(w: World): void {
     posZ[i] = m.z
     standing[i] = m.path.length === 0 ? 1 : 0
     solid[i] = 1
+    reach[i] = Infinity
     yielding[i] = 0
     if (i < n) {
       const s = w.shoppers[i]
-      if (s.phase === PH.fitting && s.sub >= FIT_ENTER) { nextInCell[i] = -1; solid[i] = 0; continue }
-      if (s.phase === PH.fitQueue || s.phase === PH.payQueue) solid[i] = 0
+      if (s.phase === PH.fitting && s.sub >= FIT_ENTER) { nextInCell[i] = -1; solid[i] = 0; reach[i] = 0; continue }
+      if (s.phase === PH.fitQueue || s.phase === PH.payQueue) { solid[i] = 0; reach[i] = MOVE.squeezeApartM }
       else if (s.phase === PH.browsing && standing[i] === 1) yielding[i] = 1
     } else {
       const p = w.staff[i - n]
@@ -226,7 +232,6 @@ export function keepApart(
 ): boolean {
   let x = toX
   let z = toZ
-  const apart2 = apart * apart
   for (let pass = 0; pass < 4; pass++) {
     let pushed = false
     const cx = Math.min(COLS - 1, Math.max(0, Math.floor((x - STORE.x0) / CELL_M)))
@@ -238,15 +243,18 @@ export function keepApart(
     for (let gz = z0; gz <= z1; gz++) {
       for (let gx = x0; gx <= x1; gx++) {
         for (let j = cellHead[gz * COLS + gx]; j >= 0; j = nextInCell[j]) {
-          if (j === self || solid[j] === 0) continue
+          if (j === self || reach[j] === 0) continue
+          // Someone standing in a line is passed at shouldering distance whatever the walker's own distance is.
+          const need = reach[j] < apart ? reach[j] : apart
+          const need2 = need * need
           let ox = posX[j]
           let oz = posZ[j]
           let dx = x - ox
           let dz = z - oz
           let d2 = dx * dx + dz * dz
-          if (d2 >= apart2) continue
+          if (d2 >= need2) continue
           const was2 = (fromX - ox) * (fromX - ox) + (fromZ - oz) * (fromZ - oz)
-          const limit = was2 < apart2 ? Math.sqrt(was2) : apart
+          const limit = was2 < need2 ? Math.sqrt(was2) : need
           if (d2 >= limit * limit) continue
           // Asked once per step, so nobody is hurried more than a small step out of the way.
           if (ask && pass === 0 && yielding[j] === 1 && stepAside(self, j, x, z, limit + APART_SLACK_M)) {

@@ -270,6 +270,11 @@ export interface ControlSim {
   /** 'live' is the store being watched. 'rollout' is a what-if copy: only the store itself runs. */
   mode: 'live' | 'rollout'
   policy: Policy
+  /**
+   * Under the manual policy: whether simulated staff answer their own phones (accept after a few seconds,
+   * mark ready on arrival) or every reply waits for staffReply(). Under omniflow staff always answer.
+   */
+  standInPhones: boolean
   link: LinkProfileId
   /** Simulated time the current uplink outage ends. Not down when in the past. */
   linkDownUntilS: number
@@ -307,10 +312,11 @@ function flat(): ZoneForecast {
   return { h2: 0, h5: 0, h10: 0, lo5: 0, hi5: 0 }
 }
 
-export function createControl(policy: Policy, link: LinkProfileId, spillThreshold: number): ControlSim {
+export function createControl(policy: Policy, link: LinkProfileId, spillThreshold: number, standInPhones = false): ControlSim {
   return {
     mode: 'live',
     policy,
+    standInPhones,
     link,
     linkDownUntilS: -1,
     spillThreshold,

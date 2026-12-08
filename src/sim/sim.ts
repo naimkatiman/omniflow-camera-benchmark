@@ -82,6 +82,10 @@ export class StoreSim implements Sim {
     dropLinkFor(this.world, durationS)
   }
 
+  setStandInPhones(on: boolean): void {
+    this.world.control.standInPhones = on
+  }
+
   setSpillThreshold(people: number): void {
     if (!(people >= 0)) return
     this.world.control.spillThreshold = Math.round(people)

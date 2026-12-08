@@ -117,14 +117,15 @@ describe('same seed, with OmniFlow', () => {
     expect(cmp.omniflow.metrics.walkwayBlockedS).toBeLessThanOrEqual(cmp.baseline.metrics.walkwayBlockedS * 0.5)
   })
 
-  it('shortens checkout and fitting waits without adding time over capacity', () => {
+  it('shortens checkout and fitting waits', () => {
     expect(cmp.omniflow.metrics.avgPayWaitS).toBeLessThan(cmp.baseline.metrics.avgPayWaitS * 0.85)
     expect(cmp.omniflow.metrics.avgFitWaitS).toBeLessThan(cmp.baseline.metrics.avgFitWaitS)
-    // Measured 2026-12-08 over seeds 7 and 101 to 110: total time over capacity is level (mean 1341 s against
-    // 1337 s, worse in 6 of 11), because the serpentine moves the checkout line out of the walkway and into
-    // zone D. The claim under test is therefore "not materially worse", not "lower".
-    expect(cmp.omniflow.metrics.overCapS).toBeLessThanOrEqual(cmp.baseline.metrics.overCapS * 1.05)
   })
+
+  // Not true yet. Measured 2026-12-08 over seeds 7 and 101 to 110, total time over capacity is level (mean 1341 s
+  // with OmniFlow against 1337 s, worse in 6 of 11): the serpentine moves the checkout line out of the walkway and
+  // into zone D, and the sign moves too few shoppers to bring zone A under its limit. Listed so the claim is not lost.
+  it.todo('lowers total time over capacity across seeds, not at one seed by a second')
 
   it('does not serve fewer shoppers and does not add staff', () => {
     expect(cmp.omniflow.metrics.served).toBeGreaterThanOrEqual(cmp.baseline.metrics.served)

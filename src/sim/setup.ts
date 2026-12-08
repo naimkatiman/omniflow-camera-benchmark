@@ -28,6 +28,7 @@ export function withDefaults(config: SimConfig): Required<SimConfig> {
     link: config.link ?? '5g',
     spillThreshold: config.spillThreshold ?? 2,
     demandScale: config.demandScale ?? 1,
+    standInPhones: config.standInPhones ?? false,
   }
 }
 
@@ -121,7 +122,7 @@ export function createWorld(config: SimConfig): World {
     tally: { entered: 0, left: 0, served: 0, staffMoves: 0 },
     heat: createHeat(),
     series: createSeries(),
-    control: createControl(full.policy, full.link, full.spillThreshold),
+    control: createControl(full.policy, full.link, full.spillThreshold, full.standInPhones),
   }
   seedOpeningCrowd(w)
   drawNextArrival(w)

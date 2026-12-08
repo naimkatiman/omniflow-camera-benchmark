@@ -118,7 +118,7 @@ function standInDecides(w: World, inc: IncidentSim): void {
   else decideIncident(w, p.id, 'dispatch', recommended.id, 'policy')
 }
 
-/** The stand-in phone of the 'omniflow' policy: marks the task ready a moment after everyone is on site and set up. */
+/** The stand-in phone: marks the task ready a moment after everyone is on site and set up. */
 function standInMarksReady(w: World, inc: IncidentSim): void {
   const p = inc.pub
   const now = w.timeS
@@ -182,6 +182,8 @@ function follow(w: World, inc: IncidentSim, rule: RuleSim, sym: Symptom): void {
   const now = w.timeS
   const info = RULE_INFO[rule.key]
   const omniflow = w.control.policy === 'omniflow'
+  /** Whether simulated staff answer their own phones: always under omniflow, under manual only when handed to them. */
+  const phones = omniflow || w.control.standInPhones
   p.evidence = evidenceOf(inc, sym, now)
   touch(inc)
   switch (p.status) {
@@ -199,17 +201,19 @@ function follow(w: World, inc: IncidentSim, rule: RuleSim, sym: Symptom): void {
       else closeIncident(w, inc, 'cleared')
       return
     case 'dispatched':
-      if (omniflow) {
-        if (now >= inc.autoAcceptAtS) replyFromStaff(w, p.id, 'accept')
+      if (phones) {
+        // Under manual the delay is drawn when the stand-in first holds the phone, which may be after the dispatch.
+        if (inc.autoAcceptAtS < 0) inc.autoAcceptAtS = now + randRange(w.rng, STREAM.policy, POLICY.acceptMinS, POLICY.acceptMaxS)
+        else if (now >= inc.autoAcceptAtS) replyFromStaff(w, p.id, 'accept')
       } else if (!inc.escalated && now - inc.dispatchedAtS >= RULES.staff.acceptWithinS) escalate(w, inc)
       return
     case 'accepted':
       if (p.chosen === 'verify_on_floor') {
         // The stand-in phone answers with what is really there once the look is over.
         const looked = inc.staffIds.every((id) => staffById(w, id)?.incidentId !== p.id)
-        if (omniflow && looked) replyFromStaff(w, p.id, seenOnFloor(w, rule.key) ? 'confirm' : 'not_there')
+        if (phones && looked) replyFromStaff(w, p.id, seenOnFloor(w, rule.key) ? 'confirm' : 'not_there')
       } else if (inEffect(w, inc)) markActioned(w, inc)
-      else if (omniflow) standInMarksReady(w, inc)
+      else if (phones) standInMarksReady(w, inc)
       return
     case 'actioned':
       if (now >= inc.verifyAtS) markVerified(w, inc, rule)

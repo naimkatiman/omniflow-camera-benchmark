@@ -176,7 +176,7 @@ export const HEAT_CELL_M = 0.5
 
 /** Simulated uplink profiles. Every one of them is simulated and must be shown as such. */
 export const LINK_PROFILES: Record<LinkProfileId, LinkProfile> = {
-  '5g': { id: '5g', label: '5G', rttMs: 31, jitterMs: 6, lossPct: 0, upMbps: 34, provenance: 'Ookla H1 2026, U Mobile 5G median' },
+  '5g': { id: '5g', label: '5G', rttMs: 31, jitterMs: 6, lossPct: 0, upMbps: 34, provenance: 'illustrative assumption' },
   '4g': { id: '4g', label: '4G', rttMs: 85, jitterMs: 20, lossPct: 0.5, upMbps: 9, provenance: 'sitespeed throttle convention' },
   poor4g: { id: 'poor4g', label: 'Poor 4G', rttMs: 150, jitterMs: 60, lossPct: 2, upMbps: 0.75, provenance: 'Lighthouse mobile preset' },
   wifi: { id: 'wifi', label: 'Busy Wi-Fi', rttMs: 250, jitterMs: 150, lossPct: 3, upMbps: 1, provenance: 'illustrative assumption' },

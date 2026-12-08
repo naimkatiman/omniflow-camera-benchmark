@@ -1,134 +1,61 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-MY">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Work through a simulated Raya retail rush in Kuala Lumpur. Inspect the checkout queue and decide when to open a second lane.">
-  <title>Raya concourse | OmniFlow</title>
-  <script src="flow.js" defer></script>
-  <style>
-    :root { color-scheme: light; --paper: #f5f4ee; --panel: #fffef8; --ink: #172e2b; --muted: #4d605a; --line: #c8cfc2; --teal: #006355; --dark: #183d34; --amber: #e8b45f; font: 100%/1.52 Inter, "Segoe UI", system-ui, sans-serif; }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--paper); color: var(--ink); }
-    main, header, footer { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
-    header, .row, .plothead, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-    header { justify-content: space-between; border-bottom: 1px solid var(--line); padding-block: 15px; }
-    .brand { font-weight: 750; font-size: 1.34rem; letter-spacing: -.06em; }
-    a { color: var(--teal); text-underline-offset: .18em; }
-    a:hover { text-decoration-thickness: 2px; }
-    a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #a6571d; outline-offset: 3px; }
-    h1, h2, h3, p, dl, dd { margin: 0; }
-    h1, h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 500; line-height: 1.04; letter-spacing: -.045em; }
-    h1 { font-size: clamp(2.8rem, 6.5vw, 5.6rem); margin: 7px 0 12px; }
-    h2 { font-size: clamp(1.65rem, 3.2vw, 2.45rem); }
-    h3 { font-size: 1rem; }
-    .intro { padding: clamp(24px, 4vw, 50px) 0 28px; }
-    .intro p:last-child { max-width: 69ch; color: var(--muted); font-size: 1.05rem; }
-    .kicker, dt, .plothead, .zone small { font-size: .75rem; font-weight: 700; letter-spacing: .055em; }
-    .kicker { color: var(--teal); }
-    .workbench { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(290px, .8fr); gap: 18px; }
-    .floor, .operator, .telemetry, .history { border: 1px solid var(--line); border-radius: 5px; }
-    .floor { background: var(--dark); color: #f5f7e8; border-color: var(--dark); padding: clamp(14px, 2vw, 24px); }
-    .plothead { justify-content: space-between; color: #d5e6d6; margin-bottom: 12px; }
-    #flow-time { font-variant-numeric: tabular-nums; }
-    .map { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr); grid-template-rows: minmax(132px, auto) minmax(78px, auto); gap: 14px; min-height: 244px; padding: 17px; border: 1px solid #728b77; background-color: #214a3e; background-image: linear-gradient(#9ab39520 1px, transparent 1px), linear-gradient(90deg,#9ab39520 1px, transparent 1px); background-size: 19px 19px; }
-    .zone { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 12px; border: 1px solid #99b39b; background: #244b3a; overflow-wrap: anywhere; }
-    .zone small { color: #c2dbc0; }
-    .zone strong { font-size: clamp(.9rem, 1.7vw, 1.25rem); line-height: 1.2; margin-top: 4px; }
-    .entrance { border-left: 5px double #dce8b8; border-bottom-style: dashed; background: #305548; }
-    .checkout { border-top: 4px solid #a2b88b; }
-    .desks { display: flex; gap: 6px; margin-top: 9px; }
-    .desks i { width: 22px; height: 7px; background: #d2e6ab; border-radius: 1px; }
-    .desks i + i { background: transparent; border: 1px dashed #b5c9ad; }
-    .waiting-markers { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-    .waiting-markers i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-    .waiting-markers:empty { display: none; }
-    .map[data-second="open"] .desks i + i { background: #d2e6ab; border-style: solid; }
-    .passage { grid-column: 1 / -1; border-inline: 0; border-block: 1px dashed #b9d0ae; background: #40694e; }
-    .map[data-state="spill"] .passage { color: #352910; background: repeating-linear-gradient(-45deg,#edc277 0 8px,#f3cf90 8px 16px); border-color: var(--amber); }
-    .map[data-state="spill"] .passage small { color: #514221; }
-    .map[data-state="unknown"] .zone { background: #374b45; color: #e2e8db; border-color: #91a597; }
-    .metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 18px; gap: 12px; }
-    dt { color: #bed1bb; letter-spacing: .02em; }
-    dd { margin-top: 4px; font-size: clamp(1rem, 1.7vw, 1.5rem); font-weight: 650; line-height: 1.18; overflow-wrap: anywhere; }
-    .operator, .telemetry, .history { padding: clamp(18px, 2.5vw, 28px); background: var(--panel); }
-    .operator { display: flex; flex-direction: column; gap: 15px; align-items: stretch; }
-    .operator h2 { margin-top: 2px; }
-    .advisory { border-left: 3px solid #779d7b; padding-left: 12px; }
-    .controls { gap: 8px; }
-    button, input { font: inherit; }
-    button { cursor: pointer; border: 1px solid #a7b9ab; border-radius: 4px; padding: 9px 12px; color: var(--ink); background: #fffef8; font-size: .88rem; font-weight: 650; min-height: 40px; }
-    button:hover:enabled { border-color: var(--teal); background: #e6efdd; }
-    #respond { background: var(--teal); color: #fff; border-color: var(--teal); width: 100%; }
-    #respond:hover:enabled { background: #004e44; }
-    button:disabled { cursor: default; opacity: .55; }
-    input { width: 5em; padding: 6px; border: 1px solid #99ad9d; border-radius: 3px; background: white; color: var(--ink); }
-    label { font-weight: 650; font-size: .9rem; }
-    .compare { border-top: 1px solid var(--line); padding-top: 12px; }
-    .compare p, .telemetry p, .history ol, .notes p { margin-top: 8px; font-size: .95rem; }
-    .records { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    .telemetry .controls { margin-top: 14px; }
-    .timestamp, .notes p, footer { color: var(--muted); }
-    .history ol { padding-left: 1.35em; margin-bottom: 0; }
-    .history li + li { margin-top: 4px; }
-    .notes { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(18px, 4vw, 46px); padding-block: 32px; }
-    .notes a { display: inline-block; }
-    footer { border-top: 1px solid var(--line); padding: 18px 0 32px; font-size: .88rem; }
-    @media (max-width: 820px) { .workbench { grid-template-columns: 1fr; } }
-    @media (max-width: 600px) {
-      main, header, footer { width: calc(100% - 28px); }
-      .records, .notes { grid-template-columns: 1fr; gap: 12px; }
-      .metrics { grid-template-columns: 1fr 1fr; }
-      .map { padding: 9px; gap: 7px; min-height: 200px; }
-      .zone { padding: 8px; }
-      .plothead { gap: 4px 8px; }
-      header a { font-size: .84rem; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b24">
+<meta name="description" content="Step into a simulated Kuala Lumpur concourse, spot a checkout spill and open a staffed lane.">
+<meta name="omniflow-version" content="21">
+<title>Raya Concourse · OmniFlow</title>
+<link rel="stylesheet" href="./landing.css">
+<link rel="stylesheet" href="./scene-tools.css">
 </head>
-<body>
-  <header><span class="brand">OmniFlow</span><nav class="row" aria-label="Field trials and evidence"><a href="https://omniflow-live-uplink.m-naim.workers.dev/">Live mobile trial</a><a href="benchmark.html">Camera benchmark</a></nav></header>
-  <main>
-    <section class="intro">
-      <p class="kicker">Kuala Lumpur · Simulated retail operations</p>
-      <h1>Raya concourse</h1>
-      <p>Manage a checkout beside a mall entrance during the Hari Raya shopping rush. As floor supervisor, decide when the queue is blocking the passage and a second staffed lane is needed.</p>
-    </section>
-    <noscript><p>Enable JavaScript for the interactive console. The <a href="benchmark.html">camera benchmark</a> can be read without it.</p></noscript>
-    <div class="workbench">
-      <section class="floor" aria-label="Simulated floor plan and measurements">
-        <div class="plothead"><span>Concourse floor plan</span><span>Scenario time <span id="flow-time"></span></span></div>
-        <div class="map" id="map">
-          <div class="zone entrance"><small>Mall entrance</small><strong id="map-entrance"></strong><span class="waiting-markers" id="entrance-markers" aria-hidden="true"></span></div>
-          <div class="zone checkout"><small>Pop-up checkout</small><strong id="map-queue"></strong><span class="waiting-markers" id="checkout-markers" aria-hidden="true"></span><span class="desks" aria-hidden="true"><i></i><i></i></span></div>
-          <div class="zone passage"><small>Through-route</small><strong id="map-passage"></strong><span class="waiting-markers" id="passage-markers" aria-hidden="true"></span></div>
-        </div>
-        <dl class="metrics">
-          <div><dt>Waiting</dt><dd id="queue-count"></dd></div>
-          <div><dt>Passage overlap</dt><dd id="passage-time"></dd></div>
-          <div><dt>Entrance</dt><dd id="entrance-status"></dd></div>
-          <div><dt>Open lanes</dt><dd id="lanes-count"></dd></div>
-        </dl>
-      </section>
-      <section class="operator" aria-labelledby="operator-title">
-        <div><p class="kicker" id="scenario-name"></p><h2 id="operator-title">Supervisor console</h2></div>
-        <p class="advisory" id="advisory" role="status"></p>
-        <div class="controls"><button type="button" id="observe">Observe normal flow</button><button type="button" id="rush">Replay rush</button></div>
-        <div class="row"><label for="demand">Arrivals in the response minute</label><input id="demand" type="range" min="0" max="18" step="1" value="8"><output id="demand-value" for="demand">8</output></div>
-        <button type="button" id="respond">Confirm spill &amp; open lane 2</button>
-        <div class="compare"><h3>One lane or two?</h3><p id="comparison" aria-live="polite"></p></div>
-        <details><summary>Queue assumptions</summary><p>Five people fit at checkout. The next three wait in the passage, and the line then reaches the entrance. Each staffed till calls one person every ten seconds. Both staffing options start with the same queue and receive the same arrivals.</p></details>
-      </section>
+<body data-stage="0">
+<a class="skip" href="#action">Skip to simulation controls</a>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="OmniFlow home"><i class="mark" aria-hidden="true"></i>OmniFlow</a>
+  <nav aria-label="Project"><a href="./benchmark.html">Camera evidence <span aria-hidden="true">↗</span></a><a href="https://omniflow-live-uplink.m-naim.workers.dev/">Mobile trial <span aria-hidden="true">↗</span></a></nav>
+</header>
+<main class="spread">
+  <section class="intro" aria-labelledby="title">
+    <div class="location"><span class="locator" aria-hidden="true"></span>Kuala Lumpur <i></i> Malaysia</div>
+    <h1 id="title">Raya<br><em>concourse.</em></h1>
+    <p class="dek">Keep the walkway moving through the festive rush.</p>
+  </section>
+  <section class="scene" aria-label="Interactive simulated concourse">
+    <div class="scene-caption"><span class="onair" aria-hidden="true"></span>Floor model <span class="sim">Simulation</span></div>
+    <div class="scene-tools" id="scene-tools" hidden>
+      <button type="button" id="drawing" aria-label="Show floor plan" aria-pressed="false" title="Show floor plan">Plan</button>
+      <button type="button" id="theatre" aria-label="Expand floor view" aria-pressed="false" title="Expand floor view"><span aria-hidden="true" class="expand-icon"></span></button>
     </div>
-    <div class="records">
-      <section class="telemetry"><h2>Simulated 5G link</h2><p id="link-status" role="status"></p><p class="timestamp">Last zone reading <span id="last-seen"></span></p><div class="controls"><button type="button" id="link-toggle">Interrupt link</button></div><p><a href="https://omniflow-live-uplink.m-naim.workers.dev/">Start a live mobile uplink trial</a> to send detector readings from a phone or edge camera and measure delivery on your own connection.</p></section>
-      <section class="history"><h2>Shift log</h2><ol id="history" aria-label="Simulated shift events"></ol></section>
+    <button type="button" id="lens" class="lens" aria-label="Inspect floor close-up" aria-pressed="false" title="Inspect floor close-up" hidden><span aria-hidden="true"></span></button>
+    <div id="fallback" aria-hidden="true">
+      <div class="floorprint"><i class="wall back"></i><i class="shop"><b></b></i><i class="stall s1"></i><i class="stall s2"></i><i class="aisle"></i><i class="planter p1"></i><i class="planter p2"></i><i class="queue-line"></i><i class="queue-pins"></i></div>
     </div>
-    <section class="notes" aria-label="Evidence and pilot design">
-      <div><h3>Camera evidence</h3><p>The console uses synthetic zone readings. In the Lisbon camera benchmark, the tracker counted three people when at least four were visible in frame 100. Two walkers overlapped. That missed person is one reason the supervisor checks with floor staff before dispatch.</p><p><a href="benchmark.html">Inspect the camera results</a> · <a href="https://omniflow.m-naim.workers.dev/analysis/">Explore the 15-minute retail model</a></p></div>
-      <div><h3>Proposed Malaysian pilot</h3><p>A temporary checkout camera would run AI at the edge and send timestamped zone counts over 5G to the floor supervisor. A trial with a mall operator could compare staff-observed blockage time and response time across staffed lanes, then test delayed updates on a real link.</p><p>U Mobile’s Enterprise Innovation Platform offers a route to test enterprise AI under real 5G conditions. See the AI NXT participant briefing, pages 4–6 and 12–15.</p></div>
-    </section>
-  </main>
-  <footer class="row"><a href="https://krackeddevs.com/ainxt/challenges/visitor-flow">AI NXT Visitor Flow challenge</a><a href="https://www.u.com.my/en/enterprise-innovation-platform">U Mobile EIP</a><a href="https://github.com/naimkatiman/omniflow-camera-benchmark">Public source</a></footer>
+    <svg class="cue-leader" id="cue-leader" aria-hidden="true" hidden><path></path><circle r="4"></circle></svg>
+    <button class="floor-cue" type="button" id="floor-cue" aria-pressed="false" hidden><b></b><small></small></button>
+    <div id="world" aria-label="Three-dimensional retail floor model"></div>
+    <div class="footprint" id="footprint" hidden aria-label="Queue footprint">
+      <div><span>Queue</span><b data-zone="queue"></b></div>
+      <div><span>Passage</span><b data-zone="passage"></b></div>
+      <div><span>Entry</span><b data-zone="entry"></b></div>
+    </div>
+    <button type="button" id="save-card" class="save-card" hidden>Save shift card <span aria-hidden="true">↓</span></button>
+    <div class="readings" aria-label="Current floor readings"><span><b id="waiting">3</b> waiting</span><i></i><span><b id="lanes">1</b> staffed lane<span class="plural">s</span></span></div>
+  </section>
+  <section class="dispatch" aria-label="Floor controls">
+    <div class="command">
+    <div id="status" class="status">Ordinary flow</div>
+    <h2 id="headline">The checkout line</h2>
+    <p id="instruction">Watch the rush reach the passage.</p>
+    <div class="actions"><a id="action" class="primary" href="./console.html">Replay rush</a><button id="reset" type="button" hidden>Restart</button></div>
+    </div>
+    <div id="extras"></div>
+  </section>
+</main>
+<footer><span>OmniFlow <i></i> Retail operations</span><a href="./console.html">Supervisor console <span aria-hidden="true">↗</span></a></footer>
+<script type="module" src="./landing.js"></script>
+<script type="module" src="./scene-tools.js"></script>
+<script type="module" src="./incident.js"></script>
 </body>
 </html>

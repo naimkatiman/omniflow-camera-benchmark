@@ -1,6 +1,6 @@
 # OmniFlow visitor flow
 
-Try the [Raya concourse simulation](https://omniflow-camera-benchmark.pages.dev/) as a floor supervisor at a fictional Kuala Lumpur mall. Replay the rush, confirm the spill and open a second staffed lane. Change arrivals during the response minute to compare staffing choices under the same demand.
+Try the [Raya concourse simulation](https://omniflow-camera-benchmark.pages.dev/) as a floor supervisor at a fictional Kuala Lumpur mall. The landing page opens on nine people waiting. Open a second staffed lane or keep one lane, then inspect the same walkway after the response. Scenario controls let you change arrivals, compare staffing choices and interrupt the simulated signal. The [supervisor console](https://omniflow-camera-benchmark.pages.dev/console.html) retains the full minute-by-minute replay. The [release gallery](cook/ROUNDS.md) links to each saved version.
 
 The queue starts with three people waiting. Six people join in the ordinary minute and twelve in the rush. Each staffed till calls one waiting person every ten seconds. The first five people fit in the queue zone, the next three occupy the passage and any additional people reach the entrance. Obstruction time measures seconds of overlap during each minute.
 

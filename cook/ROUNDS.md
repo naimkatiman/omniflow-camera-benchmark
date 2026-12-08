@@ -30,3 +30,15 @@ Exact words. Close an item only when a still or clip proves it.
 - 12:38 "install blender and keep looping until 9.9" | round 2 onward | open, proof: a still lit by the Blender bake plus a Cycles target render per shot
 
 ---
+
+## Round 1 (13:47, 1.6h in, floor 8h)
+
+Stills: cook/stills/r01/ | Side by side: cook/compare/r01/ | Commit: 7dbcfb8
+State: first full picture. Model, live layers, interface and harness exist. Stills are from the hand-made fixture snapshot, not the engine: the engine's second half (sensing, uplink, forecast, incidents, optimiser) is not built, 14 of 28 acceptance tests pass.
+Interrupted: a session restart at 13:08 cut off four of six wave 1 builders mid-polish (engine world, scene model, live layers, interface). Their code type-checks and was committed as is.
+Measured: words per shot 29/30, 43/60, 37/40, 27/40, 33/50, 35/50, 41/45, 28/40 (all inside budget). Luminance std dev 46 to 65. Frame time mean 74.5 ms, p95 100.0 ms over 81 frames on the Arc 140T in headless capture: fails the 33.4 ms gate.
+Own look (eyeballed, not decisive): figures are identical capsules; S05 phone is nearly empty; S06 compare shows 0% three times because both arms are the same engine; lanterns hide the queue in S02; device cards cover their own subject in S02 and S08.
+Critic scores: pending, three fresh-context critics running in wave 2 (run wf_793f9dc8-998).
+Wave 2 (launched 13:52, same run): engine second half; Blender static export, baked sky light and Cycles targets T01 to T08; frame rate and live-layer finish; interface fixes fed by the critics.
+Resume if the session restarts again: Workflow with scriptPath .../workflows/scripts/omniflow-wave-2-wf_793f9dc8-998.js and resumeFromRunId wf_793f9dc8-998; otherwise read the newest files and tests as in this entry.
+Next: integrate wave 2, real-engine capture as r02 with T references beside the stills, second critic round.

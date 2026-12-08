@@ -139,3 +139,35 @@ saveCard.addEventListener("click", async () => {
     setTimeout(()=>{saveCard.textContent="Save shift card ↓";},2600);
   }
 });
+
+const lens = document.getElementById("lens");
+const floorScene = document.querySelector(".scene");
+let focusX = 50, focusY = 50;
+function positionLens(x,y) {
+  focusX = Math.max(12,Math.min(88,x));
+  focusY = Math.max(12,Math.min(88,y));
+  floorScene.style.setProperty("--focus-x", focusX + "%");
+  floorScene.style.setProperty("--focus-y", focusY + "%");
+}
+function setLens(active) {
+  floorScene.classList.toggle("inspection",active);
+  lens.setAttribute("aria-pressed",String(active));
+  const label=active ? "Show full floor" : "Inspect floor close-up";
+  lens.setAttribute("aria-label",label);
+  lens.title = label;
+  if (active) positionLens(50,50);
+}
+lens.hidden=false;
+lens.addEventListener("click",()=>setLens(!floorScene.classList.contains("inspection")));
+floorScene.addEventListener("pointermove",event=>{
+  if(!floorScene.classList.contains("inspection") || event.target.closest("button"))return;
+  const rect=floorScene.getBoundingClientRect();
+  positionLens(100*(event.clientX-rect.left)/rect.width,100*(event.clientY-rect.top)/rect.height);
+});
+lens.addEventListener("keydown", event=>{
+  if(!floorScene.classList.contains("inspection"))return;
+  const shifts={ArrowUp:[0,-10],ArrowDown:[0,10],ArrowLeft:[-10,0],ArrowRight:[10,0]};
+  if(event.key==="Escape"){setLens(false);event.stopPropagation();return;}
+  const shift=shifts[event.key];
+  if(shift){event.preventDefault();positionLens(focusX+shift[0],focusY+shift[1]);}
+});

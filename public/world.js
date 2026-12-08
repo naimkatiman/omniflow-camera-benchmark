@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { drawShopper } from './shoppers.js';
 
 const ink = '#124a45', jade = '#237d6f', pale = '#a8cbb7', brass = '#d6a55d';
 const cream = '#ffefd2', tile = '#e4c9a6', coral = '#e56e50', wood = '#986749';
@@ -107,29 +108,9 @@ export function mountWorld(host, { onSelect } = {}) {
     pill(x,.78,z,.83,.88,.78,jade);
     pill(x-.13,1.02,z,.48,.54,.45,'#77a76d');
   }
-  function person(x,z,i,staff=false) {
-    // A ground contact ellipse gives the people weight on the limestone.
-    pill(x+.045,.123,z+.045,.37,.012,.26,'#ab9b7c');
-    const skin=faces[i%faces.length],coat=staff?ink:coats[i%coats.length],floor=.12;
-    for(const dir of [-1,1]){
-      box(x+dir*.075,floor+.19,z,.11,.30,.13,ink);
-      box(x+dir*.075,floor+.055,z+.033,.13,.07,.20,'#493f38');
-    }
-    part('taper',x,floor+.45,z,.34,.33,.29,coat);
-    pill(x,floor+.72,z,.245,.29,.24,skin);
-    pill(x,floor+.815,z-.021,.256,.145,.24,i%4===0?ink:'#463632');
-    for(const d of [-1,1]) pill(x+d*.166, floor+.46,z,.106,.25,.13,coat,d*.15);
-    if(!staff && i%3===1){
-      box(x+.21,floor+.22,z+.02,.16,.19,.13,i%2?brass:coral);
-      box(x+.21,floor+.34,z+.02,.05,.07,.03,wood);
-    }
-    if(i%5===0){
-      part('taper',x,floor+.75,z-.015,.29,.23,.28,coat);
-      pill(x,floor+.72,z+.079,.18,.18,.13,skin);
-    }else if(i%4===1){
-      drum(x,floor+.86,z,.24,.076,.24,cream);
-    }
-    /*PERSON*/
+  const shopperParts={part,box,pill,drum};
+  function person(x,z,i,staff=false){
+    drawShopper(shopperParts,x,z,i,staff);
   }
   person(.7,-1.70,3,true);person(-3.75,-1.36,8);person(-2.62,.63,11);person(5.29,-.61,2);
   // Striped fabric slopes toward the front of each open shop.
@@ -169,11 +150,29 @@ export function mountWorld(host, { onSelect } = {}) {
   label('PASAR  SENI',-.48,2.14,-2.551,2.80,.29,'#814931',cream);
   label('CHECKOUT',3.55,2.14,-2.551,3.19,.29,ink,cream);
   // A physical gate and brass inlay distinguish the entrance from the pedestrian route.
-  for(const dz of [-.31,.31]){
-    box(-5.72,.82,1.75+dz,.13,1.40,.12,ink);
-    drum(-5.72,1.58,1.75+dz,.19,.10,.19,brass);
+  // The near threshold and the tills share the same sidewalk, so a queue can
+  // visibly snake through all three zones without breaking into separate crowds.
+  for(const dz of [-.66,.66]){
+    box(-1.99,.77,1.66+dz,.105,1.28,.105,ink);
+    drum(-1.99,1.46,1.66+dz,.15,.09,.15,brass);
   }
-  box(-5.72,1.66,1.75,.25,.12,.88,cream);
+  box(-1.99,1.53,1.66,.26,.095,1.50,cream);
+  box(-1.99,1.59,1.66,.30,.035,1.54,brass);
+  for(const z of [1.00,2.32]){
+    box(-1.99,.20,z,.23,.15,.19,ink);
+    box(-1.99,1.42,z,.22,.08,.17,brass);
+  }
+  // The physical queue guide ends before the public walkway starts.
+  const posts=[[1.60,-.30],[1.31,.33],[.96,.93]];
+  for(const [x,z] of posts){
+    drum(x,.15,z,.18,.055,.18,ink);drum(x,.39,z,.043,.46,.043,brass);
+    pill(x,.64,z,.083,.083,.083,brass);
+  }
+  for(let i=0;i<posts.length-1;i++){
+    const [x,z]=posts[i],[nx,nz]=posts[i+1],dx=nx-x,dz=nz-z;
+    box((x+nx)/2,.55,(z+nz)/2,.039,.053,Math.hypot(dx,dz),ink,0,Math.atan2(dx,dz));
+  }
+  box(-1.53,.124,1.66,.047,.012,1.19,cream);
   for(const x of [-3.9,-1.55,1.5,4.82]){
     for(const dir of [-1,1])box(x,.116,1.72+dir*.09,.34,.017,.055,cream,0,dir*.55);
   }
@@ -251,16 +250,40 @@ export function mountWorld(host, { onSelect } = {}) {
     const newPlaces=[];
     for(const mesh of meshes.splice(fixedCount)){scene.remove(mesh);mesh.dispose();}
     const count=Math.max(0,Math.min(36,Math.round(Number(model.waiting)||0)));
+    // The painted hatch follows only the occupied length of each public route.
+    function markOverlap(left,right,near,far,color) {
+      box((left+right)/2,.111,(near+far)/2,right-left,.009,far-near,'#f6dcb0');
+      box((left+right)/2,.119,near,right-left,.008,.038,color);
+      box((left+right)/2,.119,far,right-left,.008,.038,color);
+      box(left,.119,(near+far)/2,.038,.008,far-near,color);
+      box(right,.119,(near+far)/2,.038,.008,far-near,color);
+      for(let x=left-(far-near);x<right;x+=.24) {
+        const start=Math.max(0,left-x),end=Math.min(far-near,right-x);
+        if(end-start<.05)continue;
+        const mid=(start+end)/2;
+        box(x+mid,.117,near+mid,(end-start)*Math.SQRT2,.007,.049,color,0,-Math.PI/4);
+      }
+    }
+    if (!model.interrupted && count>5) {
+      const inPassage=Math.min(count-5,3);
+      markOverlap(.55-inPassage*.54-.28,.30,1.13,2.18,'#ba622d');
+      if(count>8){
+        const inDoor=count-8;
+        markOverlap(-1.66-Math.min(inDoor-1,5)*.50-.27,-1.38,
+          Math.max(-.68,1.14-Math.floor((inDoor-1)/6)*.53),2.18,'#b84b30');
+      }
+      for(let k=0;k<7;k++) box(1.15-k*.100,.117,-.14+k*.195,.044,.009,.13,'#4b7765',0,-.45);
+    }
     for(let i=0;i<count;i++){
       // The simulation allocates five people at the tills, three in the through-route,
       // then the rest at the entrance. Show those same thresholds in the miniature.
       const lane=model.lanes>1?i%2:0, k=model.lanes>1?Math.floor(i/2):i;
-      let xx=(lane?3.55:.84),z=-.06+k*.32;
-      if(i>=5 && i<8){xx=.28-(i-4)*1.06;z=1.65;}
-      if(i>=8){const atDoor=i-8;xx=-4.50-(atDoor%3)*.47;z=1.64-(Math.floor(atDoor/3)%5)*.61;}
+      let xx=(lane?3.92:1.28)-k*.19,z=-.27+k*.344;
+      if(i>=5 && i<8){xx=.55-(i-4)*.54;z=1.40+(i-5)*.115;}
+      if(i>=8){const atDoor=i-8;xx=-1.66-(atDoor%6)*.50;z=1.65-(Math.floor(atDoor/6)%5)*.53;}
       const old=oldPlaces[i];
       if(oldPlaces.length && !motion.matches){
-        const dx=(old?old.x:-5.25)-xx,dz=(old?old.z:1.78)-z;
+        const dx=(old?old.x:-2.58)-xx,dz=(old?old.z:1.78)-z;
         if(Math.abs(dx)+Math.abs(dz)>.03)shift=[dx,dz,i];
       }
       if(i>=5&&!model.interrupted){
@@ -286,25 +309,52 @@ export function mountWorld(host, { onSelect } = {}) {
     /*STATE*/
     flush();
   }
-  let view='overview', angle=0;
-  const views={overview:[0,.96,0,.968,.48],checkout:[2.03,.68,-.54,1.44,.38],passage:[-.56,.65,1.28,1.32,.29],entrance:[-3.72,.84,.78,1.40,.60]};
+  let view='incident', angle=0;
+  const views={overview:[0,.96,0,.968,.48],checkout:[2.03,.68,-.54,1.44,.38],passage:[-.42,.51,1.28,2.13,.48],entrance:[-1.73,.66,1.39,2.21,.41]};
   let current=[...views.overview],flight=0;
+  function incidentShot(){
+    // On short phone displays the left callout occupies the first third of the frame.
+    return host.clientWidth<320 ? [.12,1.20,.34,2.30,-.54] : [.63,.70,.34,2.30,-.54];
+  }
+  function activeShot(){
+    if(view!=='incident'||host.clientWidth>640)return current;
+    // Look diagonally from the entrance: both tills and the public threshold stay
+    // in the same frame throughout dispatch, even on a 320px portrait display.
+    return incidentShot();
+  }
   function draw(){
     const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
     renderer.setSize(w,h,false);
     const aspect=w/h, half=Math.max(4.16,7.53/aspect);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
-    const target=new THREE.Vector3(current[0],current[1],current[2]);
-    let az=current[4]+angle, distance=20, elevation=11.3;
-    camera.zoom=current[3];
+    const shot=activeShot();
+    const target=new THREE.Vector3(shot[0],shot[1],shot[2]);
+    let az=shot[4]+angle, distance=20, elevation=11.3;
+    camera.zoom=shot[3];
     /*CAMERA*/
     camera.position.set(target.x+Math.sin(az)*distance,target.y+elevation,target.z+Math.cos(az)*distance);
     camera.lookAt(target);camera.updateProjectionMatrix();renderer.render(scene,camera);
+    if(!model.interrupted){
+      const count=Math.max(0,Number(model.waiting)||0);
+      const zone=count>8?'entrance':'passage';
+      const occupant=count>8?oldPlaces[8]:count>5?oldPlaces[5]:null;
+      const anchor=occupant ? new THREE.Vector3(occupant.x,1.04,occupant.z) : new THREE.Vector3(-.53,.14,1.58);
+      anchor.project(camera);
+      host.dataset.cueZone=zone;
+      host.dataset.cueX=String((anchor.x+1)/2);
+      host.dataset.cueY=String((1-anchor.y)/2);
+      host.dispatchEvent(new Event('floorprojection'));
+    }else{
+      delete host.dataset.cueZone;delete host.dataset.cueX;delete host.dataset.cueY;
+    }
   }
   const observer=new ResizeObserver(draw);observer.observe(host);
   function setView(next){
-    view=Object.hasOwn(views,next)?next:'overview';
-    const origin=[...current],end=views[view];cancelAnimationFrame(flight);
+    const origin=[...activeShot()];
+    view=next==='incident'?'incident':Object.hasOwn(views,next)?next:'overview';
+    const end=view==='incident'?(host.clientWidth<=640?incidentShot():views.overview):views[view];
+    cancelAnimationFrame(flight);
+    if(view==='incident'){current=[...end];draw();return;}
     if(motion.matches){current=[...end];draw();return;}
     const start=performance.now();
     function glide(now){
@@ -330,7 +380,7 @@ export function mountWorld(host, { onSelect } = {}) {
     const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
     ray.setFromCamera(new THREE.Vector2(x*2-1,1-y*2),camera);
     if(!ray.ray.intersectPlane(ground,point)||Math.abs(point.x)>6.3||Math.abs(point.z)>3.5)return;
-    const chosen=point.x<-3.2?'entrance':point.z>1.0?'passage':'checkout';
+    const chosen=point.x<-1.34&&point.z>.75?'entrance':point.z>1.0?'passage':'checkout';
     const next=view===chosen?'overview':chosen;setView(next);onSelect?.(next);
   }
   function cancel(){pointer=null;}

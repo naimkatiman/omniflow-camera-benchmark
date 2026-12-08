@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102b24">
 <meta name="description" content="Step into a simulated Kuala Lumpur concourse, spot a checkout spill and open a staffed lane.">
-<meta name="omniflow-version" content="20">
+<meta name="omniflow-version" content="21">
 <title>Raya Concourse · OmniFlow</title>
 <link rel="stylesheet" href="./landing.css">
 <link rel="stylesheet" href="./scene-tools.css">
@@ -32,6 +32,8 @@
     <div id="fallback" aria-hidden="true">
       <div class="floorprint"><i class="wall back"></i><i class="shop"><b></b></i><i class="stall s1"></i><i class="stall s2"></i><i class="aisle"></i><i class="planter p1"></i><i class="planter p2"></i><i class="queue-line"></i><i class="queue-pins"></i></div>
     </div>
+    <svg class="cue-leader" id="cue-leader" aria-hidden="true" hidden><path></path><circle r="4"></circle></svg>
+    <button class="floor-cue" type="button" id="floor-cue" aria-pressed="false" hidden><b></b><small></small></button>
     <div id="world" aria-label="Three-dimensional retail floor model"></div>
     <div class="footprint" id="footprint" hidden aria-label="Queue footprint">
       <div><span>Queue</span><b data-zone="queue"></b></div>
@@ -54,5 +56,6 @@
 <footer><span>OmniFlow <i></i> Retail operations</span><a href="./console.html">Supervisor console <span aria-hidden="true">↗</span></a></footer>
 <script type="module" src="./landing.js"></script>
 <script type="module" src="./scene-tools.js"></script>
+<script type="module" src="./incident.js"></script>
 </body>
 </html>

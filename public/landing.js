@@ -1,3 +1,4 @@
+import { renderFloorPlan } from './plan.js';
 import { simulateMinute } from './model.js';
 
 const byId = id => document.getElementById(id);
@@ -31,7 +32,7 @@ panel.insertAdjacentHTML('beforeend', `<div class="flow-link"><span>Simulated up
 const linkButton = extras.querySelector('[data-link]');
 linkButton.addEventListener('click', () => { interrupted = !interrupted; render(); });
 panel.insertAdjacentHTML('beforeend', `<fieldset><legend>Inspect floor</legend><div class="flow-chips"><button type="button" data-view="overview">Overview</button><button type="button" data-view="checkout">Tills</button><button type="button" data-view="passage">Walkway</button><button type="button" data-view="entrance">Entrance</button></div><output class="flow-zone" data-zone></output></fieldset>`);
-let view = 'overview';
+let view = 'incident';
 function inspect(zone) {
   if (!['overview', 'checkout', 'passage', 'entrance'].includes(zone)) return;
   view = zone;
@@ -92,7 +93,7 @@ function updateTools() {
   const queue = current().waiting;
   const counts = { checkout: Math.min(5, queue), passage: Math.max(0, Math.min(3, queue - 5)), entrance: Math.max(0, queue - 8) };
   const names = {checkout:'Tills', passage:'Walkway', entrance:'Entrance'};
-  extras.querySelector('[data-zone]').textContent = view === 'overview' ? '' : interrupted ? `${names[view]} · reading unknown` : `${names[view]} · ${counts[view]} waiting`;
+  extras.querySelector('[data-zone]').textContent = (view === 'overview' || view === 'incident') ? '' : interrupted ? `${names[view]} · reading unknown` : `${names[view]} · ${counts[view]} waiting`;
   linkButton.textContent = interrupted ? 'Restore signal' : 'Cut signal';
   linkButton.setAttribute('aria-pressed', String(interrupted));
   extras.querySelectorAll('[data-arm]').forEach(row => {
@@ -107,21 +108,6 @@ function updateTools() {
   extras.querySelector('[data-forecast]').textContent = interrupted ? 'Forecast paused' : `Two-lane forecast · ${simulateMinute(surge.waiting, arrivals, 2).waiting} waiting after 60 s`;
 }
 
-
-function floorPlan({waiting, interrupted, lanes}) {
-  const points = [[305,171],[290,182],[274,194],[259,205],[242,219],[223,231],[205,244],[189,256],[171,270],[153,283],[134,296],[116,308],[98,321],[80,333],[63,345]];
-  const front = '#c06f40';
-  const back = '#e8ab78';
-  function counter(x, y, open) {
-    return `<g transform="translate(${x} ${y})"><path d="M0 0l36 18 51-32-36-17z" fill="${open ? '#70ccac' : back}"/><path d="M0 0v18l36 19V18z" fill="${open ? '#398675' : front}"/><path d="M36 18l51-32V4L36 37z" fill="${open ? '#285e56' : '#915038'}"/><path d="M31 2v-16l20-12v16z" fill="#233e3c"/></g>`;
-  }
-  const people = interrupted ? '' : points.slice(0, waiting).map(([x,y], i) => {
-    const fill = ['#f0b66a','#83c6b6','#d4886f','#a2adce'][i%4];
-    return `<g transform="translate(${x} ${y})"><ellipse cy="2" rx="8" ry="3.5" fill="#30473c" opacity=".36"/><path d="M-4-6v7m8-7v7" stroke="#374246" stroke-width="3"/><path d="M0-18v13" stroke="${fill}" stroke-width="9" stroke-linecap="round"/><circle cy="-23" r="4.8" fill="${['#c68e62','#a66e4f','#d7a478'][i%3]}"/></g>`;
-  }).join('');
-  const crop = { overview:'0 0 600 390', checkout:'238 70 280 182', passage:'112 134 306 199', entrance:'18 203 287 186' }[view];
-  fallback.innerHTML = `<svg viewBox="${crop}" width="100%" height="100%" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><defs><pattern id="tiles" width="36" height="23" patternUnits="userSpaceOnUse"><path d="m0 0 36 23m0-23L0 23" stroke="#ddd4b5" stroke-width=".9" opacity=".5"/></pattern><linearGradient id="slab" x2="0" y2="1"><stop stop-color="#8f957f"/><stop offset="1" stop-color="#556a60"/></linearGradient></defs><path d="M36 226 274 72 561 202 326 359z" fill="#10231e" opacity=".3" transform="translate(0 14)"/><path d="M36 216 326 349 561 192v12L326 364 36 229z" fill="#59655b"/><path d="M36 216 274 62 561 192 326 349z" fill="url(#slab)"/><path d="M36 216 274 62 561 192 326 349z" fill="url(#tiles)"/><path d="M105 218 353 70m-216 164L385 85" stroke="#fdf0b6" stroke-width="2" opacity=".6"/><path d="m130 267 223-155" stroke="${interrupted?'#a9aaa0':waiting>5?'#f4ae60':'#90dbb9'}" stroke-width="25" opacity=".34"/><path d="m130 267 223-155" stroke="#fff0bf" stroke-dasharray="6 7" opacity=".75"/>${counter(302,150,true)}${counter(372,182,lanes===2)}${people}</svg>`;
-}
 
 function current() {
   return stage === 1 ? surge : simulateMinute(surge.waiting, arrivals, lanes, elapsed);
@@ -140,12 +126,12 @@ function render() {
   action.textContent = stage === 1 ? 'Open lane 2' : 'Replay rush';
   action.setAttribute('aria-disabled', String(interrupted));
   updateTools();
-  floorPlan(state);
+  renderFloorPlan(fallback, state, view === 'incident' ? 'overview' : view);
   scene?.update(state);
 }
 
 function replay() {
-  view = 'overview';
+  view = 'incident';
   scene?.setView?.(view);
   stage = 1;
   lanes = 1;

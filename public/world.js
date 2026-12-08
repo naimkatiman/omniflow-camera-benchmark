@@ -184,6 +184,31 @@ export function mountWorld(host, { onSelect } = {}) {
       for(let i=0;i<6;i++)box(x,1.19+i*.105,-2.435,.37,.054,.07,pale,0,0,-.22);
     }
   }
+  // Small outboard planters frame the entrance and checkout without screening the queue.
+  for(const [x,z,h] of [[-5.55,-2.39,2.74],[5.56,-2.15,2.53],[5.47,2.63,1.66]]){
+    box(x,.20,z,.79,.32,.72,wood);box(x,.38,z,.86,.10,.79,cream);box(x,.43,z,.70,.03,.63,'#6a674a');
+    part('taper',x,h/2+.21,z,.17,h-.35,.17,wood,0);
+    for(let j=0;j<9;j++){
+      const a=j*2.39996,dx=Math.cos(a),dz=Math.sin(a),len=j%2?.69:.53;
+      const tint=['#337c63','#509468','#7ca36b'][j%3];
+      for(let f=1;f<=4;f++){
+        const t=f/4;
+        const lift=(Math.sin(t*Math.PI)*.19)-(t*t*.32);
+        pill(x+dx*t*len,h+lift,z+dz*t*len,.29*(1.3-t*.55),.087,.48*(1.22-t*.35),tint,0,Math.PI/2-a);
+      }
+    }
+  }
+  // Woven ketupat ornaments strung above the rear shops.
+  for(let j=0;j<12;j++){
+    const x=-5.39+j*.94,y=2.74-.28*Math.sin(Math.PI*j/11);
+    box(x,y,-1.89,.96,.023,.023,wood, -.075*Math.cos(Math.PI*j/11));
+    if(j%2===0){
+      box(x,y-.10,-1.89,.025,.20,.025,brass);
+      box(x,y-.26,-1.89,.19,.19,.12,j%4===0?jade:brass,Math.PI/4);
+      box(x-.033,y-.43,-1.89,.029,.18,.022,brass,-.14);
+      box(x+.043,y-.42,-1.89,.029,.14,.022,pale,.18);
+    }
+  }
   /*BUILD*/
   flush();
   const fixedCount=meshes.length;

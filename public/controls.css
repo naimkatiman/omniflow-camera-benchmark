@@ -28,3 +28,9 @@ body[data-stale="true"] #action { opacity:.56; }
 .actions .flow-keep { min-height:44px; padding:.5rem .7rem; cursor:pointer; border:0; border-bottom:1px solid currentColor; color:inherit; background:none; font:inherit; font-size:.8rem; }
 .flow-keep[hidden] { display:none; }
 .flow-keep:disabled { opacity:.5; cursor:default; }
+
+.flow-time { display:grid; grid-template-columns:1fr auto; align-items:center; gap:.35rem .55rem; }
+.flow-time[hidden] { display:none; }
+.flow-time label,.flow-time output { font-size:.77rem; margin:0; }
+.flow-time input { accent-color:#849d40; width:100%; min-width:50px; }
+.flow-time button { justify-self:end; }

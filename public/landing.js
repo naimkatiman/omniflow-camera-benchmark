@@ -45,7 +45,47 @@ keepLane.className = 'flow-keep';
 keepLane.textContent = 'Keep one lane';
 action.after(keepLane);
 keepLane.addEventListener('click', () => dispatch(1));
+panel.insertAdjacentHTML('beforeend', `<div class="flow-time" hidden><label for="raya-time">Response replay</label><output id="raya-clock" for="raya-time">60 s</output><input id="raya-time" type="range" min="0" max="60" value="60" step="1" aria-label="Seconds after the staffing choice"><button type="button" data-play>Play minute</button></div>`);
+const replayTools = extras.querySelector('.flow-time');
+const timeInput = byId('raya-time');
+const clock = byId('raya-clock');
+const play = extras.querySelector('[data-play]');
+let elapsed = 60;
+let timer = null;
+function pausePlayback() {
+  if (timer !== null) window.clearInterval(timer);
+  timer = null;
+}
+function togglePlayback() {
+  if (interrupted || stage !== 2) return;
+  if (timer !== null) pausePlayback();
+  else {
+    if (elapsed === 60) elapsed = 0;
+    timer = window.setInterval(() => {
+      elapsed = Math.min(60, elapsed + 1);
+      if (elapsed === 60) pausePlayback();
+      render();
+    }, 300);
+  }
+  render();
+}
+timeInput.addEventListener('input', () => {
+  if (interrupted || stage !== 2) return;
+  pausePlayback();
+  elapsed = Number(timeInput.value);
+  render();
+});
+play.addEventListener('click', togglePlayback);
+document.addEventListener('visibilitychange', () => { if (document.hidden && timer !== null) { pausePlayback(); render(); } });
 function updateTools() {
+  if (interrupted || stage !== 2) pausePlayback();
+  replayTools.hidden = stage !== 2;
+  timeInput.disabled = interrupted;
+  play.disabled = interrupted;
+  timeInput.value = String(elapsed);
+  clock.textContent = elapsed + ' s';
+  play.textContent = timer !== null ? 'Pause' : elapsed === 60 ? 'Play minute' : 'Resume';
+  timeInput.setAttribute('aria-valuetext', elapsed + ' seconds after the staffing choice');
   keepLane.hidden = stage !== 1;
   keepLane.disabled = interrupted;
   extras.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
@@ -84,7 +124,7 @@ function floorPlan({waiting, interrupted, lanes}) {
 }
 
 function current() {
-  return stage === 1 ? surge : simulateMinute(surge.waiting, arrivals, lanes);
+  return stage === 1 ? surge : simulateMinute(surge.waiting, arrivals, lanes, elapsed);
 }
 
 function render() {
@@ -95,7 +135,7 @@ function render() {
   byId('waiting').textContent = interrupted ? '—' : String(result.waiting);
   byId('lanes').textContent = String(result.lanes);
   byId('headline').textContent = interrupted ? 'Signal interrupted' : stage === 1 ? 'The queue is spilling.' : result.waiting > 5 ? 'The passage is still busy.' : 'The passage is clear.';
-  byId('instruction').textContent = interrupted ? 'Restore the feed to check the queue.' : stage === 1 ? 'A second staffed lane is ready.' : `${result.served} served in the next minute.`;
+  byId('instruction').textContent = interrupted ? 'Restore the feed to check the queue.' : stage === 1 ? 'A second staffed lane is ready.' : `${result.served} served in ${elapsed} seconds.`;
   byId('status').textContent = interrupted ? 'Last reading stale' : stage === 1 ? 'Spill detected' : result.waiting > 5 ? 'Passage occupied' : 'Flow restored';
   action.textContent = stage === 1 ? 'Open lane 2' : 'Replay rush';
   action.setAttribute('aria-disabled', String(interrupted));
@@ -115,6 +155,7 @@ function replay() {
 
 function dispatch(count) {
   if (stage !== 1 || interrupted) return;
+  elapsed = 60;
   stage = 2;
   lanes = count;
   render();

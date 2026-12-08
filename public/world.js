@@ -50,6 +50,15 @@ export function mountWorld(host, { onSelect } = {}) {
     batches.clear();
   }
 
+  // Feathered contact below the plinth keeps the model anchored in the page.
+  const shadowPaper=document.createElement('canvas');shadowPaper.width=256;shadowPaper.height=256;
+  const shade=shadowPaper.getContext('2d');
+  const grad=shade.createRadialGradient(128,128,38,128,128,127);
+  grad.addColorStop(0,'rgba(63,52,33,.42)');grad.addColorStop(.52,'rgba(69,61,42,.26)');grad.addColorStop(1,'rgba(78,58,36,0)');
+  shade.fillStyle=grad;shade.fillRect(0,0,256,256);
+  const shadowMap=new THREE.CanvasTexture(shadowPaper), shadowMat=new THREE.MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false,toneMapped:false});
+  const shadowPlane=new THREE.PlaneGeometry(18.5,11.4);
+  const shadow=new THREE.Mesh(shadowPlane,shadowMat);shadow.position.set(.25,-.465,.3);shadow.rotation.x=-Math.PI/2;scene.add(shadow);
   // The stepped plinth and veranda are built at the scale of the people.
   box(0,-.30,0,12.3,.30,6.55,ink);
   box(0,-.13,0,12.42,.12,6.69,brass);
@@ -90,6 +99,8 @@ export function mountWorld(host, { onSelect } = {}) {
     pill(x-.13,1.02,z,.48,.54,.45,'#77a76d');
   }
   function person(x,z,i,staff=false) {
+    // A ground contact ellipse gives the people weight on the limestone.
+    pill(x+.045,.123,z+.045,.37,.012,.26,'#ab9b7c');
     const skin=faces[i%faces.length],coat=staff?ink:coats[i%coats.length],floor=.12;
     for(const dir of [-1,1]){
       box(x+dir*.075,floor+.19,z,.11,.30,.13,ink);
@@ -158,6 +169,21 @@ export function mountWorld(host, { onSelect } = {}) {
     for(const dir of [-1,1])box(x,.116,1.72+dir*.09,.34,.017,.055,cream,0,dir*.55);
   }
   label('LALUAN',-2.8,.119,1.72,1.26,.32,jade,cream,true);
+  // Small quatrefoil border runs along the street-facing edge of the base.
+  for(let i=0;i<40;i++){
+    const x=-5.95+i*.305;
+    box(x,.06,3.08,.281,.017,.28,i%2===0?jade:pale);
+    box(x,.076,3.08,.146,.016,.146,cream,0,Math.PI/4);
+    box(x,.088,3.08,.066,.013,.066,brass,0,Math.PI/4);
+  }
+  for(const z of [2.89,3.27])box(0,.065,z,12.16,.02,.04,brass);
+  // Louvred shutters give the ceramic facades deep, legible recesses.
+  for(const p of [-4.15,-.48,3.55]){
+    for(const sign of [-1,1]){
+      const x=p+sign*.79;box(x,1.48,-2.49,.42,.72,.07,ink);
+      for(let i=0;i<6;i++)box(x,1.19+i*.105,-2.435,.37,.054,.07,pale,0,0,-.22);
+    }
+  }
   /*BUILD*/
   flush();
   const fixedCount=meshes.length;
@@ -225,6 +251,7 @@ export function mountWorld(host, { onSelect } = {}) {
   }
   function dispose(){
     observer.disconnect();cancelAnimationFrame(animation);
+    shadowPlane.dispose();shadowMat.dispose();shadowMap.dispose();
     printed.flat().forEach(resource=>resource.dispose());
     /*DISPOSE*/
     for(const mesh of meshes)mesh.dispose();

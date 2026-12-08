@@ -1,0 +1,313 @@
+{
+  "camera": {
+    "clip": "EnterExitCrossingPaths1cor",
+    "credit": "EC Funded CAVIAR project/IST 2001 37540",
+    "source_url": "https://groups.inf.ed.ac.uk/vision/DATASETS/CAVIAR/CAVIARDATA1/",
+    "annotation_url": "https://homepages.inf.ed.ac.uk/rbf/CAVIAR/gt.htm",
+    "frames": 383,
+    "fps": 25,
+    "exposure_s": 15.32,
+    "occupancy": {
+      "left": {
+        "mae": 1.268929503916449,
+        "exact_frames": 39,
+        "labelled_person_frames": 1183,
+        "predicted_person_frames": 1665
+      },
+      "right": {
+        "mae": 0.12532637075718014,
+        "exact_frames": 335,
+        "labelled_person_frames": 202,
+        "predicted_person_frames": 154
+      }
+    },
+    "observed_entries": 1,
+    "observed_exits": 1,
+    "labelled_crossings": 2,
+    "predicted_crossings": 2,
+    "matched_crossings": 2,
+    "match_tolerance_frames": 5,
+    "identity_caveat": "One tracker ID covered crossings by different labelled people.",
+    "entry_proxy": "Right-to-left crossings of the corridor centre line.",
+    "versions": {
+      "rfdetr": "1.13.0",
+      "trackers": "2.7.0",
+      "supervision": "0.32.3",
+      "torch": "2.15.0+cpu",
+      "av": "19.0.2",
+      "shapely": "2.2.0"
+    }
+  },
+  "cases": [
+    {
+      "assumptions": {
+        "observed_directional_crossings": 1,
+        "clip_exposure_s": 15.32,
+        "observed_passages_per_min": 3.9164490861618795,
+        "peak_factor": 3.0,
+        "checkout_share": 0.55,
+        "demand_multiplier": 1.0,
+        "checkout_arrivals_per_min": 6.462140992167102,
+        "arrival_window_s": 900,
+        "arrival_process": "Poisson arrivals during a 15-minute hypothetical peak, starting empty.",
+        "service_mean_s": 23.0,
+        "service_log_sigma": 0.4,
+        "service_distribution": "Lognormal, using the store twin's synthetic checkout parameters.",
+        "seed": 704,
+        "arrivals": 94,
+        "method": "The camera recorded 1 crossings in the selected direction over 15.32 s. Applying a hypothetical 3x peak, 55% checkout share and 1x demand gives 6.46 checkout arrivals per minute. Each option uses the same 15-minute arrival trace (seed 704) and lognormal service draws (seed 705, mean 23 s). Rerouting adds eight off-aisle waiting places and retains all shoppers and both cashiers.",
+        "scope": "One directional camera passage is a proxy for store entry. Conversion and peak scaling are assumptions.",
+        "measurement": "Counts and overflow are time averages during the arrival window. Waits include all arrivals through final service. FIFO, no abandonment."
+      },
+      "scenarios": [
+        {
+          "id": "baseline",
+          "label": "Keep two counters",
+          "counters": 2,
+          "off_aisle_waiting_places": 8,
+          "requirement": "Two staffed counters share one line with eight off-aisle waiting places.",
+          "arrivals": 94,
+          "mean_wait_s": 123.29081007866631,
+          "p95_wait_s": 247.84028135577114,
+          "mean_queue_people": 10.16204019214836,
+          "corridor_queue_people": 3.598663745931132,
+          "served": 94,
+          "served_within_surge": 71,
+          "drain_time_s": 248.5459807535135,
+          "corridor": {
+            "clear_width_m": 3.5502,
+            "mean_speed_m_s": 1.13816,
+            "mean_density_p_m2": 0.1327,
+            "completed_walkers": 24,
+            "total_walkers": 24,
+            "passage_crossings": 24,
+            "last_crossing_s": 13.4,
+            "observation_s": 45,
+            "measurement_bounds_m": [
+              8,
+              0.4498,
+              12,
+              4
+            ],
+            "overflow_beyond_footprint_people": 0.0
+          },
+          "target_ratio": 2.0653356779647596
+        },
+        {
+          "id": "extra_counter",
+          "label": "Open a third counter",
+          "counters": 3,
+          "off_aisle_waiting_places": 8,
+          "requirement": "Requires a third cashier at an equipped till when the surge begins.",
+          "arrivals": 94,
+          "mean_wait_s": 12.777739652302417,
+          "p95_wait_s": 48.17805396721428,
+          "mean_queue_people": 1.3241035222177138,
+          "corridor_queue_people": 0.0,
+          "served": 94,
+          "served_within_surge": 89,
+          "drain_time_s": 24.292187607203118,
+          "corridor": {
+            "clear_width_m": 4.0,
+            "mean_speed_m_s": 1.13884,
+            "mean_density_p_m2": 0.11764,
+            "completed_walkers": 24,
+            "total_walkers": 24,
+            "passage_crossings": 24,
+            "last_crossing_s": 13.3,
+            "observation_s": 45,
+            "measurement_bounds_m": [
+              8,
+              0.0,
+              12,
+              4
+            ],
+            "overflow_beyond_footprint_people": 0.0
+          },
+          "target_ratio": 0.9000000000000001
+        },
+        {
+          "id": "redirect",
+          "label": "Reroute the waiting line",
+          "counters": 2,
+          "off_aisle_waiting_places": 16,
+          "requirement": "Requires eight additional marked waiting places off the aisle. Everyone uses the same two tills.",
+          "arrivals": 94,
+          "mean_wait_s": 123.29081007866631,
+          "p95_wait_s": 247.84028135577114,
+          "mean_queue_people": 10.16204019214836,
+          "corridor_queue_people": 0.7719728877527006,
+          "served": 94,
+          "served_within_surge": 71,
+          "drain_time_s": 248.5459807535135,
+          "corridor": {
+            "clear_width_m": 3.9035,
+            "mean_speed_m_s": 1.13884,
+            "mean_density_p_m2": 0.12055,
+            "completed_walkers": 24,
+            "total_walkers": 24,
+            "passage_crossings": 24,
+            "last_crossing_s": 13.3,
+            "observation_s": 45,
+            "measurement_bounds_m": [
+              8,
+              0.0965,
+              12,
+              4
+            ],
+            "overflow_beyond_footprint_people": 0.0
+          },
+          "target_ratio": 2.0653356779647596
+        }
+      ],
+      "label": "Illustrative peak",
+      "demand_multiplier": 1.0,
+      "ranking": [
+        "extra_counter",
+        "redirect",
+        "baseline"
+      ]
+    },
+    {
+      "assumptions": {
+        "observed_directional_crossings": 1,
+        "clip_exposure_s": 15.32,
+        "observed_passages_per_min": 3.9164490861618795,
+        "peak_factor": 3.0,
+        "checkout_share": 0.55,
+        "demand_multiplier": 0.5,
+        "checkout_arrivals_per_min": 3.231070496083551,
+        "arrival_window_s": 900,
+        "arrival_process": "Poisson arrivals during a 15-minute hypothetical peak, starting empty.",
+        "service_mean_s": 23.0,
+        "service_log_sigma": 0.4,
+        "service_distribution": "Lognormal, using the store twin's synthetic checkout parameters.",
+        "seed": 704,
+        "arrivals": 43,
+        "method": "The camera recorded 1 crossings in the selected direction over 15.32 s. Applying a hypothetical 3x peak, 55% checkout share and 0.5x demand gives 3.23 checkout arrivals per minute. Each option uses the same 15-minute arrival trace (seed 704) and lognormal service draws (seed 705, mean 23 s). Rerouting adds eight off-aisle waiting places and retains all shoppers and both cashiers.",
+        "scope": "One directional camera passage is a proxy for store entry. Conversion and peak scaling are assumptions.",
+        "measurement": "Counts and overflow are time averages during the arrival window. Waits include all arrivals through final service. FIFO, no abandonment."
+      },
+      "scenarios": [
+        {
+          "id": "baseline",
+          "label": "Keep two counters",
+          "counters": 2,
+          "off_aisle_waiting_places": 8,
+          "requirement": "Two staffed counters share one line with eight off-aisle waiting places.",
+          "arrivals": 43,
+          "mean_wait_s": 5.6462277287341935,
+          "p95_wait_s": 24.275055334945165,
+          "mean_queue_people": 0.26976421370618925,
+          "corridor_queue_people": 0.0,
+          "served": 43,
+          "served_within_surge": 42,
+          "drain_time_s": 23.715688574290766,
+          "corridor": {
+            "clear_width_m": 4.0,
+            "mean_speed_m_s": 1.13884,
+            "mean_density_p_m2": 0.11764,
+            "completed_walkers": 24,
+            "total_walkers": 24,
+            "passage_crossings": 24,
+            "last_crossing_s": 13.3,
+            "observation_s": 45,
+            "measurement_bounds_m": [
+              8,
+              0.0,
+              12,
+              4
+            ],
+            "overflow_beyond_footprint_people": 0.0
+          },
+          "target_ratio": 0.9000000000000001
+        },
+        {
+          "id": "extra_counter",
+          "label": "Open a third counter",
+          "counters": 3,
+          "off_aisle_waiting_places": 8,
+          "requirement": "Requires a third cashier at an equipped till when the surge begins.",
+          "arrivals": 43,
+          "mean_wait_s": 0.4492159819872248,
+          "p95_wait_s": 2.5335642160111718,
+          "mean_queue_people": 0.02146254136161185,
+          "corridor_queue_people": 0.0,
+          "served": 43,
+          "served_within_surge": 42,
+          "drain_time_s": 23.715688574290766,
+          "corridor": {
+            "clear_width_m": 4.0,
+            "mean_speed_m_s": 1.13884,
+            "mean_density_p_m2": 0.11764,
+            "completed_walkers": 24,
+            "total_walkers": 24,
+            "passage_crossings": 24,
+            "last_crossing_s": 13.3,
+            "observation_s": 45,
+            "measurement_bounds_m": [
+              8,
+              0.0,
+              12,
+              4
+            ],
+            "overflow_beyond_footprint_people": 0.0
+          },
+          "target_ratio": 0.9000000000000001
+        },
+        {
+          "id": "redirect",
+          "label": "Reroute the waiting line",
+          "counters": 2,
+          "off_aisle_waiting_places": 16,
+          "requirement": "Requires eight additional marked waiting places off the aisle. Everyone uses the same two tills.",
+          "arrivals": 43,
+          "mean_wait_s": 5.6462277287341935,
+          "p95_wait_s": 24.275055334945165,
+          "mean_queue_people": 0.26976421370618925,
+          "corridor_queue_people": 0.0,
+          "served": 43,
+          "served_within_surge": 42,
+          "drain_time_s": 23.715688574290766,
+          "corridor": {
+            "clear_width_m": 4.0,
+            "mean_speed_m_s": 1.13884,
+            "mean_density_p_m2": 0.11764,
+            "completed_walkers": 24,
+            "total_walkers": 24,
+            "passage_crossings": 24,
+            "last_crossing_s": 13.3,
+            "observation_s": 45,
+            "measurement_bounds_m": [
+              8,
+              0.0,
+              12,
+              4
+            ],
+            "overflow_beyond_footprint_people": 0.0
+          },
+          "target_ratio": 0.9000000000000001
+        }
+      ],
+      "label": "Half demand",
+      "demand_multiplier": 0.5,
+      "ranking": [
+        "baseline",
+        "redirect",
+        "extra_counter"
+      ]
+    }
+  ],
+  "wait_target_s": 120,
+  "min_speed_share": 0.9,
+  "reference_speed_m_s": 1.13884,
+  "libraries": {
+    "rfdetr": "1.13.0",
+    "supervision": "0.32.3",
+    "trackers": "2.7.0",
+    "shapely": "2.2.0",
+    "simpy": "4.1.2",
+    "jupedsim": "1.4.3",
+    "pedpy": "1.5.1"
+  }
+}

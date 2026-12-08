@@ -1,0 +1,10 @@
+rfdetr==1.13.0
+torch==2.15.0
+torchvision==0.29.2
+supervision==0.32.3
+trackers==2.7.0
+av==19.0.2
+shapely==2.2.0
+simpy==4.1.2
+jupedsim==1.4.3
+pedpy==1.5.1

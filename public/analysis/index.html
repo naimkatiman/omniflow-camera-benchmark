@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout analysis | OmniFlow</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./analysis.js"></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="Navigation"><a href="../">← Store twin</a><a href="./results.json">Results JSON</a></nav>
+    <header>
+      <h1>Checkout analysis</h1>
+      <p>Compare checkout waits and walking speeds under a simulated surge.</p>
+    </header>
+    <p id="load-status" role="status">Loading recorded results…</p>
+    <div id="report" hidden>
+      <div class="top">
+        <section class="panel decision" aria-labelledby="recommendation" aria-live="polite">
+          <p class="eyebrow">Recommended action</p>
+          <h2 id="recommendation"></h2>
+          <p class="outcome" id="outcome"></p>
+          <p id="condition"></p>
+        </section>
+        <section class="panel" aria-labelledby="setup-heading">
+          <h2 id="setup-heading">Scenario inputs</h2>
+          <label for="demand">Projected demand</label>
+          <select id="demand"></select>
+          <fieldset><legend>Assumed resources</legend>
+            <label><input type="checkbox" id="cashier" checked> Trained cashier for counter 3</label>
+            <label><input type="checkbox" id="space" checked> Space for eight more waiting shoppers</label>
+          </fieldset>
+        </section>
+      </div>
+      <section class="panel" aria-labelledby="results-heading">
+        <h2 id="results-heading">Intervention comparison</h2>
+        <p id="targets"></p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Intervention results table">
+          <table>
+            <thead><tr><th scope="col">Action</th><th scope="col">95th percentile wait (s)</th><th scope="col">Mean aisle overflow (people)</th><th scope="col">Clear width (m)</th><th scope="col">Mean speed (m/s)</th><th scope="col">Mean density (people/m²)</th></tr></thead>
+            <tbody id="scenario-rows"></tbody>
+          </table>
+        </div>
+        <details><summary>How this comparison works</summary>
+          <p id="queue-method"></p>
+          <p>SimPy models service and waiting. JuPedSim sends the same 24 walkers through each 4 m wide corridor. Each shopper spilling into the aisle occupies 0.5 m² along a 4 m frontage, with a minimum clear width of 1 m. PedPy measures passage speed and density from the resulting trajectories.</p>
+          <p>The recommendation uses the first available option that meets both targets, preferring the current layout, then rerouting, then a third cashier. When every available option misses a target, it selects the smallest proportional shortfall on the worse measure. If those shortfalls tie, the option with fewer shoppers spilling into the aisle wins.</p>
+        </details>
+      </section>
+      <section class="panel" aria-labelledby="camera-heading">
+        <h2 id="camera-heading">Camera evidence</h2>
+        <p id="camera-sample"></p>
+        <dl class="measures">
+          <div><dt>Matched crossings</dt><dd id="matched"></dd></div>
+          <div><dt>Left-zone count error</dt><dd id="left-mae"></dd></div>
+          <div><dt>Right-zone count error</dt><dd id="right-mae"></dd></div>
+        </dl>
+        <p id="camera-limits"></p>
+        <details><summary>Source and measurement</summary>
+          <p>RF-DETR Nano detected people. Roboflow ByteTrack linked detections between frames, Supervision extracted foot-point coordinates and Shapely assigned them to image zones. Right-to-left crossings of the corridor centre are the proxy for entries. Count error is the mean absolute difference from the annotations per frame.</p>
+          <p id="camera-source"></p>
+          <p>Footage and hand annotations from the EC Funded CAVIAR project, IST 2001 37540. <a href="https://groups.inf.ed.ac.uk/vision/DATASETS/CAVIAR/CAVIARDATA1/">Dataset</a> · <a href="https://homepages.inf.ed.ac.uk/rbf/CAVIAR/gt.htm">Annotation scope</a></p>
+        </details>
+      </section>
+    </div>
+    <noscript>Enable JavaScript to compare interventions, or open the results JSON above.</noscript>
+  </main>
+</body>
+</html>

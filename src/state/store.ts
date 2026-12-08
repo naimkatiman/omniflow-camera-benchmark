@@ -9,7 +9,8 @@
  */
 import { create } from 'zustand'
 import { fixtureSnapshot } from '../dev/fixture'
-import { createSim, runMonteCarlo } from '../sim'
+import { createSim } from '../sim'
+import { runMonteCarloInBackground } from './monteCarlo'
 import type {
   ActionId, Decision, LinkProfileId, MonteCarloResult, Sim, Snapshot, StaffReply, StageId,
 } from '../sim/types'
@@ -200,11 +201,13 @@ export const useApp = create<AppState>((set, get) => {
     runMonteCarlo: () => {
       if (useFixture || get().monteCarloProgress > 0) return
       set({ monteCarloProgress: 0.01 })
-      // Deferred so the click paints first; the engine reports progress as it goes.
-      setTimeout(() => {
-        const result = runMonteCarlo(MONTE_CARLO_SEEDS, (done, total) => set({ monteCarloProgress: done / total }))
-        set({ monteCarlo: result, monteCarloProgress: 1 })
-      }, 30)
+      runMonteCarloInBackground(MONTE_CARLO_SEEDS, (done, total) => set({ monteCarloProgress: Math.max(0.01, done / total) }))
+        .then((result) => set({ monteCarlo: result, monteCarloProgress: 1 }))
+        .catch((error: unknown) => {
+          // Back to idle so the button can be pressed again; the failure itself goes to the page's error handlers.
+          set({ monteCarloProgress: 0 })
+          reportError(error)
+        })
     },
     advance: (wallDtS) => {
       const l = ensureLive()

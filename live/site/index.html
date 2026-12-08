@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Mobile uplink trial | OmniFlow</title>
+  <script defer src="./live.js"></script>
+  <style>
+    :root { color-scheme: light; --paper: #f5f4ee; --ink: #182e2b; --muted: #4c6158; --line: #c4cfc2; --accent: #006353; --panel: #fffef8; font: 100%/1.54 Inter, "Segoe UI", system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; color: var(--ink); background: var(--paper); }
+    main, header, footer { width: min(940px, calc(100% - 40px)); margin: auto; }
+    header, footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 18px 0; }
+    header { border-bottom: 1px solid var(--line); }
+    .brand { font-size: 1.3rem; font-weight: 750; letter-spacing: -.06em; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #9d531b; outline-offset: 3px; }
+    h1, h2, p, dl, dd { margin: 0; }
+    h1, h2 { font-family: "Instrument Serif", Georgia, serif; line-height: 1.06; font-weight: 500; letter-spacing: -.04em; }
+    h1 { font-size: clamp(2.6rem, 7vw, 5rem); }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.35rem); }
+    .intro { padding: clamp(24px, 5vw, 50px) 0 24px; }
+    .intro p { margin: 10px 0 0; color: var(--muted); max-width: 72ch; }
+    .panel { border: 1px solid var(--line); background: var(--panel); border-radius: 5px; padding: clamp(16px, 3.1vw, 28px); margin-bottom: 16px; }
+    .panel p, .actions, details { margin-top: 12px; }
+    .actions { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+    .note, .small, label, summary { font-size: .9rem; }
+    .note, .small { color: var(--muted); }
+    .readings { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; padding: 18px; margin: 16px 0; background: #e6eddf; border-radius: 3px; }
+    dt { font-size: .8rem; color: #43594d; font-weight: 650; }
+    dd { font-weight: 700; font-size: clamp(1rem,2.9vw,1.45rem); overflow-wrap: anywhere; }
+    input, select, button { font: inherit; color: inherit; }
+    input, select { border: 1px solid #8b9e90; border-radius: 3px; padding: 7px; background: white; }
+    input[readonly] { width: 100%; font-family: ui-monospace, monospace; font-size: .85rem; margin: 4px 0 8px; }
+    button { cursor: pointer; font-weight: 650; border: 1px solid #93a99b; background: var(--panel); border-radius: 4px; padding: 8px 13px; min-height: 42px; }
+    button.primary { background: var(--accent); color: white; border-color: var(--accent); }
+    button:hover:enabled { border-color: var(--ink); }
+    button:disabled { cursor: default; opacity: .55; }
+    summary { cursor: pointer; }
+    #health { font-weight: 700; font-size: 1.08rem; }
+    .warning { color: #82400b; }
+    .feedback { margin-block: 10px; font-weight: 650; }
+    footer { border-top: 1px solid var(--line); justify-content: flex-start; gap: 20px; font-size: .9rem; }
+    @media (max-width: 630px) { .readings { grid-template-columns: 1fr 1fr; } main, header, footer { width: calc(100% - 28px); } }
+  </style>
+</head>
+<body>
+  <header><span class="brand">OmniFlow</span><a href="https://omniflow-camera-benchmark.pages.dev/">Raya concourse</a></header>
+  <main>
+    <div class="intro"><h1>Mobile uplink trial</h1><p>Pair a sender with a supervisor to measure how quickly zone counts reach the service and how long a response takes.</p></div>
+    <noscript><p>This field trial needs JavaScript to send and receive samples.</p></noscript>
+    <section id="setup" class="panel">
+      <h2>Pair two devices</h2><p>Create a 30-minute session on the supervisor’s device, then open its private sender link on the phone. Keep the supervisor view open to review an alert.</p>
+      <div class="actions"><button type="button" id="create" class="primary">Create trial session</button></div>
+    </section>
+    <section id="pair" class="panel" hidden>
+      <h2>Private pairing links</h2><p>Share the sender link with the phone or edge device. Keep the supervisor link with the person authorised to record decisions. Use one sender per session.</p>
+      <div class="actions"><button id="copy-sender" type="button" hidden>Copy sender link</button><button id="copy-viewer" type="button">Copy supervisor link</button></div>
+      <details id="credentials"><summary>Show private links and CLI argument</summary>
+        <div id="sender-fields" hidden><label for="sender-url">Phone sender link</label><input id="sender-url" readonly autocomplete="off"><label for="cli">Python sender argument</label><input id="cli" readonly autocomplete="off"></div>
+        <label for="viewer-url">Supervisor link</label><input id="viewer-url" readonly autocomplete="off">
+      </details><p id="copy-status" class="small" role="status"></p>
+    </section>
+    <section id="sender" class="panel" hidden>
+      <h2>Phone sender</h2><p>Replay sampled RF-DETR counts from the Lisbon camera clip at one sample per second. The two demo zones represent checkout and passage. The clip has no verified checkout queue.</p>
+      <p>For a mobile 5G trial, switch off Wi-Fi, check that the phone shows 5G and keep this tab open. The operator declares the radio connection. The browser measures the HTTP round trip.</p>
+      <div class="actions"><label for="network">Connection</label><select id="network"><option value="unspecified">Unspecified</option><option value="5g-reported">5G reported by operator</option></select></div>
+      <div class="actions"><button id="replay" type="button" class="primary">Replay camera samples</button><button id="stop" type="button" disabled>Stop replay</button></div>
+      <dl class="readings"><div><dt>Source frame</dt><dd id="frame">Unknown</dd></div><div><dt>Latest HTTP RTT</dt><dd id="sender-rtt">Unknown</dd></div><div><dt>Samples acknowledged</dt><dd id="acked">0</dd></div><div><dt>Server receipt</dt><dd id="receipt">Unknown</dd></div></dl>
+      <p id="sender-state" role="status">Ready to send.</p>
+      <p id="summary" class="small"></p>
+      <div class="actions"><button id="download" type="button" disabled>Download trial results (CSV)</button></div>
+    </section>
+    <section id="viewer" class="panel" hidden>
+      <h2>Supervisor view</h2><p id="health" role="status">Waiting for the service.</p>
+      <dl class="readings"><div><dt>Checkout zone</dt><dd id="queue">Unknown</dd></div><div><dt>Passage zone</dt><dd id="passage">Unknown</dd></div><div><dt>Age since receipt</dt><dd id="age">Unknown</dd></div><div><dt>Previous sender RTT</dt><dd id="viewer-rtt">Unknown</dd></div></dl>
+      <p id="origin" class="small"></p><p id="lifetime" class="small"></p>
+      <p>For a candidate alert, inspect the location and record whether the floor team confirms the blockage.</p>
+      <div class="actions"><button id="confirm" class="primary" type="button" disabled>Confirm obstruction</button><button id="dismiss" type="button" disabled>Dismiss alert</button></div>
+      <p id="decision" role="status"></p>
+    </section>
+    <p id="message" class="feedback" role="status"></p>
+    <p id="restart" hidden><a href="./">Start another session</a></p>
+    <section class="panel"><h2>Data sent</h2><p class="note">The trial sends timestamped aggregate counts, sequence numbers and connection metadata. Camera footage stays off the uplink. A session expires after 30 minutes.</p></section>
+  </main>
+  <footer><a href="https://github.com/naimkatiman/omniflow-camera-benchmark#readme">Field trial instructions</a><a href="https://omniflow-camera-benchmark.pages.dev/benchmark.html">Lisbon benchmark</a></footer>
+</body>
+</html>

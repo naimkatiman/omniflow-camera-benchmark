@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { BadgeCheck, Check, Equal, Eye, Layers, Send, Timer, UserRound, Zap, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, Check, Equal, Eye, Layers, Send, Timer, TimerOff, UserRound, Zap, type LucideIcon } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { ActionId, Incident, IncidentStatus, StageId } from '../../sim/types'
-import { ACTIONS, FOLLOW_STEPS, MEASURES, confidenceWord, followWord, incidentTitle, stageIcon, verdict } from '../lib/copy'
-import { isDecided, stopwatchS, type GlyphKind } from '../lib/derive'
+import { ACTIONS, FOLLOW_STEPS, METRIC, confidenceWord, followWord, incidentTitle, stageIcon, verdict } from '../lib/copy'
+import { chasesDeclined, isDecided, stopwatchS, type GlyphKind } from '../lib/derive'
 import { mmss } from '../lib/format'
+import { useSnap } from '../lib/hooks'
 import { Ico, StateGlyph } from '../widgets/glyphs'
 import { OptionList } from './OptionList'
 import { Outcome, Receipt } from './Receipt'
@@ -42,22 +43,25 @@ export function discKind(incident: Incident, stageKind: GlyphKind): GlyphKind | 
 
 interface StopwatchProps { incident: Incident; nowS: number }
 
+/** The one name of the decision clock, running or stopped. */
+const CLOCK_WORD = 'Decision'
+
 /**
- * The decision clock, named in both of its states: "Undecided" while it runs from the alert, "Decision" once it has
- * frozen on the answer. Engine seconds, not a client clock.
+ * The decision clock under one name. It runs from the alert in full ink; once the manager has answered it stops on
+ * the answer, greyed, with a stopped-timer icon. Engine seconds, not a client clock.
  */
 export function Stopwatch({ incident, nowS }: StopwatchProps): ReactNode {
   const elapsed = stopwatchS(incident, nowS)
   if (isDecided(incident)) {
     return (
-      <span className="of-watch is-frozen" aria-label={`Decided in ${Math.round(elapsed)} seconds`} data-tip="Time from alert to decision, min:sec" data-tip-pos="left">
-        <Ico icon={Timer} size={14} /><span className="of-label">Decision</span><span className="of-strong">{mmss(elapsed)}</span>
+      <span className="of-watch is-frozen" aria-label={`Decided in ${Math.round(elapsed)} seconds`} data-tip="Time from alert to decision, min:sec" data-tip-pos="above">
+        <Ico icon={TimerOff} size={14} /><span className="of-label">{CLOCK_WORD}</span><span className="of-strong">{mmss(elapsed)}</span>
       </span>
     )
   }
   return (
-    <span className="of-watch" role="timer" aria-label={`Waiting for a decision for ${Math.round(elapsed)} seconds`} data-tip="Time since the alert, min:sec" data-tip-pos="left">
-      <Ico icon={Timer} size={14} /><span className="of-label">Undecided</span><span className="of-strong">{mmss(elapsed)}</span>
+    <span className="of-watch" role="timer" aria-label={`Waiting for a decision for ${Math.round(elapsed)} seconds`} data-tip="Time since the alert, min:sec" data-tip-pos="above">
+      <Ico icon={Timer} size={14} /><span className="of-label">{CLOCK_WORD}</span><span className="of-strong">{mmss(elapsed)}</span>
     </span>
   )
 }
@@ -70,7 +74,7 @@ export function Stopwatch({ incident, nowS }: StopwatchProps): ReactNode {
 function Confidence({ incident }: { incident: Incident }): ReactNode {
   const e = incident.evidence
   const chip = incident.confidence === 'high' ? 'of-pill--ink' : incident.confidence === 'likely' ? 'of-pill--line' : 'of-pill--uncertain'
-  const facts = incident.withheld ? '' : `. ${MEASURES[incident.stage].metric} ${e.waiting}, sustained ${Math.round(e.sustainedS)} s`
+  const facts = incident.withheld ? '' : `. ${METRIC[incident.stage]} ${e.waiting}, sustained ${Math.round(e.sustainedS)} s`
   return (
     <span className={`of-pill ${chip}`} data-tip={`Rule: ${incident.rule.replace(/_/g, ' ')}${facts}`} data-tip-pos="right">
       {confidenceWord[incident.confidence]}
@@ -78,12 +82,13 @@ function Confidence({ incident }: { incident: Incident }): ReactNode {
   )
 }
 
-/** A task nobody has accepted: the one fact is how long the phone has gone unanswered. */
+/** A task nobody has accepted: the one fact is how long it has waited since it was sent, refused or unanswered. */
 function NoReply({ incident }: { incident: Incident }): ReactNode {
+  const declined = chasesDeclined(useSnap(), incident)
   return (
     <div className="of-ev">
-      <span className="of-ev__item" data-tip="Since the task was sent" data-tip-pos="above">
-        <span className="of-label">No reply</span><span className="of-num">{mmss(incident.evidence.sustainedS)}</span>
+      <span className="of-ev__item" data-tip={declined ? 'Declined on the phone. Time since the task was sent' : 'Since the task was sent'} data-tip-pos="above">
+        <span className="of-label">{declined ? 'Declined, waiting' : 'No reply'}</span><span className="of-num">{mmss(incident.evidence.sustainedS)}</span>
       </span>
     </div>
   )
@@ -113,7 +118,7 @@ function Follow({ incident }: { incident: Incident }): ReactNode {
           // The last step carries a tick only when the engine found the action improved its measure.
           const icon = s.status === 'verified' && i === at && worked !== true ? (worked === false ? Equal : Eye) : STEP_ICON[s.status] ?? Check
           return (
-            <li key={s.status} className={i < at ? 'is-done' : i === at ? 'is-current' : ''}>
+            <li key={s.status} className={i < at ? 'is-done' : i === at ? 'is-current' : ''} data-tip={s.word} data-tip-pos="above">
               <span className="of-steps__node"><Ico icon={icon} size={14} /></span>
               {i === at && <span className="of-steps__word of-label">{word}</span>}
             </li>
@@ -121,7 +126,7 @@ function Follow({ incident }: { incident: Incident }): ReactNode {
         })}
       </ol>
       {incident.receipt && <Receipt receipt={incident.receipt} stage={incident.stage} fromS={incident.decidedAtS} />}
-      {incident.outcome && <Outcome outcome={incident.outcome} stage={incident.stage} />}
+      {incident.outcome && <Outcome outcome={incident.outcome} incident={incident} />}
     </>
   )
 }
@@ -144,7 +149,7 @@ function Decide({ incident, nowS }: DecideProps): ReactNode {
   return (
     <>
       {resend && <NoReply incident={incident} />}
-      <OptionList options={incident.options} selected={selected} onSelect={setPicked} scored={!resend} stage={incident.stage} lead={resend ? null : <Confidence incident={incident} />} />
+      <OptionList incident={incident} selected={selected} onSelect={setPicked} scored={!resend} lead={resend ? null : <Confidence incident={incident} />} />
       <div className="of-inc__actions">
         <button
           type="button" className="of-btn of-btn--primary of-inc__dispatch" data-testid="btn-dispatch" disabled={!selected}
@@ -198,22 +203,24 @@ export function IncidentCard({ incident, nowS, kind, more, onNext }: IncidentCar
   const waiting = incident.status === 'new' || incident.status === 'watching'
   const closedWord = CLOSED_WORD[incident.status]
   const uncertain = incident.withheld && waiting
-  // The clock stays in the title row until the action is in effect; after that the card is about the outcome.
+  // The clock stays under the title until the action is in effect; after that the card is about the outcome.
   const clocked = waiting || closedWord !== undefined || incident.status === 'dispatched' || incident.status === 'accepted'
   return (
     <article
       className={`of-inc of-card of-in of-in--right${uncertain ? ' of-inc--uncertain' : ''}`}
-      data-testid="incident-card" data-status={incident.status} aria-label={incidentTitle(incident)} data-panel="incident" data-panel-fill="1"
+      data-testid="incident-card" data-status={incident.status} aria-label={incidentTitle(incident)} data-panel="incident" data-panel-grows="1"
     >
       <header className="of-inc__head">
         <StageDisc stage={incident.stage} kind={discKind(incident, kind)} />
-        <h2 className="of-inc__title">{incidentTitle(incident)}</h2>
+        <div className="of-inc__text">
+          <h2 className="of-inc__title">{incidentTitle(incident)}</h2>
+          {clocked && <Stopwatch incident={incident} nowS={nowS} />}
+        </div>
         {more > 0 && (
           <button type="button" className="of-inc__stack" onClick={onNext} aria-label={`${more} more open. Show next`} data-tip="Next incident" data-tip-pos="left">
             <Ico icon={Layers} size={14} />{more}
           </button>
         )}
-        {clocked && <Stopwatch incident={incident} nowS={nowS} />}
       </header>
       {closedWord && <span className="of-inc__closed of-label">{closedWord}</span>}
       {waiting && (uncertain ? <Withheld incident={incident} /> : <Decide incident={incident} nowS={nowS} />)}

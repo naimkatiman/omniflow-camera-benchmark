@@ -46,6 +46,30 @@ function raisedKind(incident: Incident): GlyphKind {
   return incident.area === 'W' ? 'blocked' : 'spilling'
 }
 
+interface Mark { key: string; t: number; kind: GlyphKind; action: boolean; /** 0 is the top row; a mark too close to the one before it drops a row. */ lane: number }
+
+/** Room one marker needs, and the rows there are for markers that fall closer together than that. */
+const MARK_PX = 14
+const MARK_LANES = 3
+
+/** An alert's marker and the marker of its action, in time order, each in the highest row where it touches no other. */
+function layMarks(incidents: readonly Incident[], durationS: number, widthPx: number): Mark[] {
+  const marks = incidents
+    .flatMap((i) => [
+      { key: `r-${i.id}`, t: i.raisedAtS, kind: raisedKind(i), action: false },
+      ...(i.actionedAtS === null ? [] : [{ key: `a-${i.id}`, t: i.actionedAtS, kind: 'active' as const, action: true }]),
+    ])
+    .sort((a, b) => a.t - b.t)
+  const lastX: number[] = []
+  return marks.map((m) => {
+    const x = (m.t / durationS) * widthPx
+    let lane = 0
+    while (lane < MARK_LANES - 1 && lastX[lane] !== undefined && x - lastX[lane] < MARK_PX) lane += 1
+    lastX[lane] = x
+    return { ...m, lane }
+  })
+}
+
 function TimeChart(): ReactNode {
   const snap = useSnap()
   const seek = useApp((s) => s.seek)
@@ -82,6 +106,8 @@ function TimeChart(): ReactNode {
   const pct = (t: number): string => `${clamp(t / durationS, 0, 1) * 100}%`
   const ticks = Array.from({ length: Math.floor(durationS / TICK_EVERY_S) + 1 }, (_, i) => i * TICK_EVERY_S)
   const nowX = (snap.timeS / durationS) * W
+  // The chart's own width is known after the first paint; a snapshot arrives several times a second, so the rows settle at once.
+  const marks = layMarks(snap.incidents, durationS, ref.current?.clientWidth ?? W)
 
   return (
     <div
@@ -104,14 +130,9 @@ function TimeChart(): ReactNode {
         <path className="of-tl__observed" d={paths.observed} />
         {paths.backfilled && <path className="of-tl__backfilled" d={paths.backfilled} />}
       </svg>
-      {snap.incidents.map((i) => (
-        <span key={`r-${i.id}`} className="of-tl__mark" style={{ left: pct(i.raisedAtS) }}>
-          <StateGlyph kind={raisedKind(i)} size={12} />
-        </span>
-      ))}
-      {snap.incidents.filter((i) => i.actionedAtS !== null).map((i) => (
-        <span key={`a-${i.id}`} className="of-tl__mark of-tl__mark--action" style={{ left: pct(i.actionedAtS ?? 0) }}>
-          <StateGlyph kind="active" size={12} />
+      {marks.map((m) => (
+        <span key={m.key} className={`of-tl__mark${m.action ? ' of-tl__mark--action' : ''}`} data-lane={m.lane} style={{ left: pct(m.t) }}>
+          <StateGlyph kind={m.kind} size={12} />
         </span>
       ))}
       <span className="of-tl__head" style={{ left: pct(headS) }}>

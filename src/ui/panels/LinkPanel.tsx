@@ -4,7 +4,7 @@ import { useApp } from '../../state/store'
 import { LINK_PROFILES } from '../../sim/layout'
 import type { LinkProfileId } from '../../sim/types'
 import { useSnap } from '../lib/hooks'
-import { byteSize } from '../lib/format'
+import { DASH, byteSize } from '../lib/format'
 import { Ico, StateGlyph } from '../widgets/glyphs'
 
 const ORDER: readonly LinkProfileId[] = ['5g', '4g', 'poor4g', 'wifi']
@@ -17,8 +17,9 @@ const MAX_RTT_MS = Math.max(...ORDER.map((id) => LINK_PROFILES[id].rttMs))
 /**
  * Opened from the link chip, which already carries the age of the newest count. Here: the simulated profiles as
  * one delay scale with where the selected one's figures come from, and what the link carried against what video
- * would have needed. The outage is a small switch in the header. While the link is down the delays are greyed:
- * nothing is arriving, so a delay of 31 ms would contradict the chip.
+ * would have needed. The outage is a small switch in the header. While the link is down the delays are greyed and
+ * the profile in use is hatched with no delay at all: nothing is arriving, so a selected, healthy 31 ms would
+ * contradict the chip.
  */
 export function LinkPanel(): ReactNode {
   const snap = useSnap()
@@ -30,9 +31,12 @@ export function LinkPanel(): ReactNode {
   const sent = byteSize(link.bytesSent)
   const video = byteSize(link.bytesVideoEquivalent)
   const sentPct = Math.max(MIN_BAR_PCT, (link.bytesSent / Math.max(1, link.bytesVideoEquivalent)) * 100)
+  const source = LINK_PROFILES[profile].provenance
+  // The profile in use has no delay to show while nothing arrives over it.
+  const lost = (selected: boolean): boolean => selected && link.down
 
   return (
-    <section className={`of-panel of-card of-in${link.down ? ' is-down' : ''}`} data-testid="link-panel" data-panel="link" data-panel-fill="1" role="dialog" aria-label="Simulated link">
+    <section className={`of-panel of-card of-in${link.down ? ' is-down' : ''}`} data-testid="link-panel" data-panel="link" data-panel-grows="1" role="dialog" aria-label="Simulated link">
       <header className="of-panel__head">
         <span className="of-link__title" data-tip="Round trip time of each simulated profile" data-tip-pos="right">
           <span className="of-strong">Delay</span>
@@ -61,14 +65,14 @@ export function LinkPanel(): ReactNode {
             >
               <span className="of-radio" />
               <span className="of-strong">{p.label}</span>
-              <span className="of-link__scale"><i style={{ width: `${(p.rttMs / MAX_RTT_MS) * 100}%` }} /></span>
-              <span className="of-link__rtt">{p.rttMs}</span>
+              <span className="of-link__scale">{!lost(selected) && <i style={{ width: `${(p.rttMs / MAX_RTT_MS) * 100}%` }} />}</span>
+              <span className="of-link__rtt">{lost(selected) ? DASH : p.rttMs}</span>
             </button>
           )
         })}
       </div>
       {/* Where the selected profile's figures come from, in the panel itself and not only on hover. */}
-      <p className="of-link__source">Source: {LINK_PROFILES[profile].provenance}</p>
+      <p className="of-link__source" data-tip="Where the delay of the profile in use comes from" data-tip-pos="above">{source.charAt(0).toUpperCase() + source.slice(1)}</p>
       <div className="of-diet" aria-label={`Sent as counts: ${sent.value} ${sent.unit}. Continuous video would have needed ${video.value} ${video.unit}, and was never sent`}>
         <span className="of-diet__track" data-tip="Video was never sent. Size assumes 2 Mbps" data-tip-pos="above">
           <span className="of-diet__bar of-diet__bar--video" />

@@ -29,7 +29,10 @@ interface StateGlyphProps { kind: GlyphKind; size?: number }
 /**
  * One shape per state, so state never rests on colour alone: a ticked circle
  * (clear), a triangle (building), a diamond (spilling), a barred octagon
- * (blocked), a hatched circle with a question mark (uncertain).
+ * (blocked), a hatched circle with a question mark (uncertain). Those five are
+ * all a stage or a zone ever shows. The system arrow and the open ring belong
+ * to an answered alert and to timeline markers: an action under way, and one
+ * that changed nothing.
  */
 export function StateGlyph({ kind, size = 16 }: StateGlyphProps): ReactNode {
   return (
@@ -95,7 +98,7 @@ export function BrandMark({ size = 32 }: { size?: number }): ReactNode {
   )
 }
 
-/** Small mark that tags a value as simulated: a dashed ring, the same language as predicted lines. */
+/** The dashed ring of the Simulation pill, the same language as predicted lines. Used only beside that word. */
 export function SimMark({ size = 10 }: { size?: number }): ReactNode {
   return (
     <svg className="of-simmark" width={size} height={size} viewBox="0 0 10 10" role="img" aria-label="simulated">

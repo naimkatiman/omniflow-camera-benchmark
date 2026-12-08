@@ -43,11 +43,13 @@ export function FitDevice(): ReactNode {
           <Num className="of-num of-fit__count" value={f.free} />
           <span className="of-fit__of"><span className="of-label">/ {f.rooms.length}</span><span className="of-body of-strong">free</span></span>
         </div>
+        {/* A reading, not a control: a labelled chip, so it cannot be taken for a button. */}
         <span
-          className={`of-fit__attendant${f.attendant ? ' is-on' : ''}`} role="img"
-          aria-label={f.attendant ? 'Attendant on post' : 'No attendant on post'} data-tip={f.attendant ? 'Attendant on post' : 'No attendant'} data-tip-pos="left"
+          className={`of-pill ${f.attendant ? 'of-pill--system' : 'of-pill--line'} of-fit__attendant`}
+          data-tip={f.attendant ? 'An attendant is on post at the fitting rooms' : 'Nobody is on post at the fitting rooms'} data-tip-pos="left"
         >
-          <Ico icon={f.attendant ? UserRoundCheck : UserRoundX} size={22} />
+          <Ico icon={f.attendant ? UserRoundCheck : UserRoundX} size={16} />
+          {f.attendant ? 'Attendant' : 'No attendant'}
         </span>
       </div>
       <div className="of-fit__doors">
@@ -69,7 +71,7 @@ export function FitDevice(): ReactNode {
         </span>
         <span className="of-stat of-stat--named" data-tip="Average wait for a room, min:sec" data-tip-pos="above">
           <span className="of-label">Wait</span>
-          <span className="of-stat__row"><Num className="of-num" value={f.waitAvgS} format={mmss} /></span>
+          <span className="of-stat__row"><Num className="of-num" value={f.waitAvgS} format={mmss} /><span className="of-label">min</span></span>
         </span>
       </div>
     </DeviceShell>

@@ -1,27 +1,19 @@
-/** Pure readings of a snapshot: stage states for the rail and which incident deserves the one card slot. */
-import { color, zoneLook } from '../../theme/tokens'
-import type {
-  DataQuality, Incident, IncidentStatus, Snapshot, StageId, WalkwayLight, ZoneState,
-} from '../../sim/types'
+/** Pure readings of a snapshot: the look of each stage and which incident deserves the one card slot. */
+import { zoneLook } from '../../theme/tokens'
+import type { DataQuality, Incident, IncidentStatus, Snapshot, StageId, ZoneState } from '../../sim/types'
 
-/** Shapes the state glyph can draw: the four crowd states, the data-quality state, and the two staff states. */
+/**
+ * Shapes the state glyph can draw. A stage shows one of the four states or the data-quality shape and nothing else;
+ * 'active' and 'idle' belong to an answered alert (the action is under way, or it changed nothing).
+ */
 export type GlyphKind = ZoneState | 'uncertain' | 'active' | 'idle'
 
 export interface Look { kind: GlyphKind; color: string; word: string; uncertain: boolean }
 
-const RANK: Record<ZoneState, number> = { clear: 0, building: 1, spilling: 2, blocked: 3 }
 const QUALITY_RANK: Record<DataQuality, number> = { good: 0, stale: 1, lost: 2 }
-
-export function worstState(a: ZoneState, b: ZoneState): ZoneState {
-  return RANK[a] >= RANK[b] ? a : b
-}
 
 export function worstQuality(a: DataQuality, b: DataQuality): DataQuality {
   return QUALITY_RANK[a] >= QUALITY_RANK[b] ? a : b
-}
-
-export function lightState(light: WalkwayLight): ZoneState {
-  return light === 'red' ? 'blocked' : light === 'amber' ? 'building' : 'clear'
 }
 
 export function look(state: ZoneState, quality: DataQuality): Look {
@@ -29,20 +21,21 @@ export function look(state: ZoneState, quality: DataQuality): Look {
   return { kind: l.uncertain ? 'uncertain' : state, color: l.color, word: l.word, uncertain: l.uncertain }
 }
 
-export function stageLook(snap: Snapshot, stage: StageId): Look {
+/** How fresh the counts of a stage are. The staff stage is made of replies from phones, not of counts. */
+function stageQuality(snap: Snapshot, stage: StageId): DataQuality {
   const z = snap.zones
   switch (stage) {
-    case 'enter': return look(snap.store.state, snap.store.quality)
-    case 'browse': return look(worstState(z.A.state, z.B.state), worstQuality(z.A.quality, z.B.quality))
-    case 'fit': return look(z.C.state, z.C.quality)
-    case 'pay': return look(worstState(z.D.state, lightState(snap.walkway.light)), z.D.quality)
-    case 'staff': {
-      const onTask = snap.staff.some((s) => s.incidentId !== null && s.taskState !== 'working')
-      return onTask
-        ? { kind: 'active', color: color.system, word: 'On task', uncertain: false }
-        : { kind: 'idle', color: color.inkFaint, word: 'Ready', uncertain: false }
-    }
+    case 'enter': return snap.store.quality
+    case 'browse': return worstQuality(z.A.quality, z.B.quality)
+    case 'fit': return z.C.quality
+    case 'pay': return z.D.quality
+    case 'staff': return 'good'
   }
+}
+
+/** The one state of a stage, from the engine (Snapshot.stages): the rail, the cards and every state word show this. */
+export function stageLook(snap: Snapshot, stage: StageId): Look {
+  return look(snap.stages[stage].state, stageQuality(snap, stage))
 }
 
 const OPEN: readonly IncidentStatus[] = ['new', 'watching', 'dispatched', 'accepted', 'actioned', 'verified']
@@ -95,6 +88,14 @@ export function phoneIncident(snap: Snapshot): Incident | null {
   // A staff-stage incident is the manager's chase of an unanswered task, not a task: the phone shows the task itself.
   const open = snap.incidents.filter((i) => i.stage !== 'staff')
   return open.find((i) => i.status === 'dispatched') ?? open.find((i) => i.status === 'accepted') ?? null
+}
+
+/**
+ * A staff alert chases a task that was refused on the phone, not one left unanswered. The engine keeps one open staff
+ * alert for each area, so the task is the refused one in the alert's own area.
+ */
+export function chasesDeclined(snap: Snapshot, alert: Incident): boolean {
+  return snap.incidents.some((i) => i.stage !== 'staff' && i.declined && i.area === alert.area)
 }
 
 /** Seconds on the decision stopwatch: running until the decision, frozen after it. Engine time, not a client clock. */

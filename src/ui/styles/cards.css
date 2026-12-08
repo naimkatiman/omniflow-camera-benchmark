@@ -45,6 +45,14 @@
   gap: 10px;
   min-height: 36px;
 }
+/* The title on one line, the decision clock under it: the two never share a row, so the title never wraps. */
+.of-inc__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .of-inc__title {
   flex: 1;
   min-width: 0;
@@ -53,6 +61,11 @@
   line-height: 20px;
   letter-spacing: -0.015em;
   text-align: left;
+  white-space: nowrap;
+}
+.of-inc__text .of-watch {
+  font-size: 13px;
+  gap: 4px;
 }
 .of-inc__stack {
   display: inline-flex;
@@ -135,12 +148,19 @@ button.of-inc__stack:hover {
   min-height: 24px;
   margin-bottom: 2px;
 }
+/* The heading of the figures column, flush with the figures: what they are, then their unit. */
 .of-opts__head {
-  margin-left: auto;
-  /* It says what every figure in the column below it is, so it is set as strongly as the option names. */
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 12px 0 auto;
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
+}
+.of-opts__unit {
+  color: var(--ink-soft);
 }
 .of-opt {
   position: relative;
@@ -224,8 +244,11 @@ button.of-inc__stack:hover {
   border-radius: 1px;
   background: var(--ink-soft);
 }
+/* Under the figure: the gain against doing nothing, or the two words for why there is none. */
 .of-opt__saved {
   justify-self: end;
+  display: inline-flex;
+  gap: 4px;
   line-height: 12px;
   white-space: nowrap;
 }
@@ -437,7 +460,8 @@ button.of-inc__stack:hover {
   font-size: 12px;
   font-weight: 700;
 }
-.of-receipt__tick {
+.of-receipt__tick,
+.of-receipt__unit {
   fill: var(--ink-soft);
   font-size: 11px;
   font-weight: 600;
@@ -637,9 +661,14 @@ button.of-inc__stack:hover {
   font-weight: 700;
   text-align: right;
 }
-/* Nothing is arriving: the delays are greyed so they do not read as live. */
+/* Nothing is arriving: the delays are greyed so they do not read as live, and the profile in use is hatched, not picked out. */
 .of-panel.is-down .of-link__row[aria-checked='true'] {
-  background: var(--paper);
+  background: var(--hatch), var(--paper);
+  outline: 1px dashed var(--uncertain);
+  outline-offset: -1px;
+}
+.of-panel.is-down [aria-checked='true'] > .of-radio {
+  box-shadow: inset 0 0 0 1.5px var(--uncertain);
 }
 .of-panel.is-down .of-link__row[aria-checked='true'] .of-link__scale {
   background: var(--line);

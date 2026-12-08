@@ -43,6 +43,44 @@
   flex-direction: column;
   gap: var(--gap);
 }
+.of-bottom > .of-card {
+  position: relative;
+}
+/*
+ * The model never shows behind the top row or under, below or between the bottom bars: each row stands on a band
+ * of paper that fades out towards the scene. The bands are measured like panels, so the camera composes inside them.
+ */
+.of-veil {
+  position: absolute;
+  left: 0;
+  width: 100vw;
+  background: var(--paper);
+  pointer-events: none;
+}
+.of-veil::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--veil-fade);
+}
+.of-veil--top {
+  top: 0;
+  height: calc(var(--m) + var(--bar) + var(--veil-pad));
+}
+.of-veil--top::after {
+  top: 100%;
+  background: linear-gradient(to bottom, var(--paper), color-mix(in srgb, var(--paper) 62%, transparent) 35%, color-mix(in srgb, var(--paper) 18%, transparent) 72%, transparent);
+}
+.of-veil--bottom {
+  left: calc(var(--m) * -1);
+  top: calc(var(--veil-pad) * -1);
+  bottom: calc(var(--m) * -1);
+}
+.of-veil--bottom::after {
+  bottom: 100%;
+  background: linear-gradient(to top, var(--paper), color-mix(in srgb, var(--paper) 62%, transparent) 35%, color-mix(in srgb, var(--paper) 18%, transparent) 72%, transparent);
+}
 /* The comparison has no headline card: its scoreboard and the timeline run the full width, under both stores. */
 .of--compare .of-bottom {
   right: var(--m);
@@ -106,10 +144,6 @@
 }
 .of-rail__btn:active .of-rail__disc {
   transform: scale(0.94);
-}
-/* In the comparison the state shapes would be about one of the two stores without saying which, so the rail drops them. */
-.of--compare .of-rail__dot {
-  display: none;
 }
 .of-rail__dot {
   position: absolute;
@@ -301,6 +335,13 @@
   align-items: center;
   pointer-events: none;
 }
+/* Markers that fall closer together than their own width step down a row each, so none covers another. */
+.of-tl__mark[data-lane='1'] {
+  top: -1px;
+}
+.of-tl__mark[data-lane='2'] {
+  top: 12px;
+}
 .of-tl__mark::after {
   content: '';
   flex: 1;
@@ -432,9 +473,9 @@
 }
 .of-headline__cells {
   flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr 0.7fr;
-  gap: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
 }
 .of-headline__cell {
   display: flex;
@@ -445,6 +486,22 @@
   display: flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+}
+/* Link lost: the totals are the last ones that arrived. Greyed, and stamped once on the card's top edge. */
+.of-headline.is-stale {
+  border-style: dashed;
+  border-color: var(--uncertain);
+}
+.of-headline.is-stale .of-headline__num,
+.of-headline.is-stale .of-headline__label {
+  color: var(--ink-faint);
+}
+.of-headline__stamp {
+  position: absolute;
+  top: -12px;
+  right: 14px;
+  background: var(--hatch), var(--card);
 }
 .of-headline__num {
   font-size: 34px;
@@ -480,6 +537,22 @@
 .of-score__swatch--omni {
   background: var(--system);
 }
+/* The key to the two marks of every row: the thick bar and the thin line with its dot. */
+.of-score__marks {
+  margin-left: 10px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+  color: var(--ink);
+}
+.of-score__swatch--run {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ink-soft);
+}
+.of-score__key {
+  margin-left: 8px;
+  color: var(--ink);
+}
 .of-score__caveat {
   margin-left: auto;
 }
@@ -493,12 +566,6 @@
 }
 .of-score__run > * {
   position: relative;
-}
-.of-score__run.is-done {
-  opacity: 1;
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line);
-  background: var(--paper);
 }
 .of-score__progress {
   position: absolute !important;
@@ -548,53 +615,58 @@
   grid-template-columns: 1fr 44px;
   align-items: center;
   gap: 10px;
-  height: 18px;
+  height: 22px;
 }
 /* The arm that did better keeps full ink; the other steps back. No tick: a tick beside a prediction reads as "verified". */
 .of-score__metric:not(.is-equal) .of-score__arm:not(.is-win) .of-score__value {
   color: var(--ink-soft);
   font-weight: 600;
 }
+/* Two rows on one scale: the bar of the run on screen, and under it the line of the other runs. */
 .of-score__track {
   position: relative;
-  height: 10px;
+  height: 20px;
 }
 .of-score__bar {
   position: absolute;
   left: 0;
-  top: 0;
-  height: 10px;
+  top: 1px;
+  height: 8px;
   min-width: 4px;
-  border-radius: 5px;
+  border-radius: 4px;
   background: var(--ink-faint);
   transition: width 420ms var(--ease-out);
 }
 .of-score__arm--omni .of-score__bar {
   background: var(--system);
 }
-/* 30-seed quartiles and median, on the bar's own centre line. */
+/* The other 30 runs, under the bar and never on it: a line over their middle half with end stops, a dot at their median. */
 .of-score__spread {
   position: absolute;
-  inset: 0;
-  color: var(--ink);
+  left: 0;
+  right: 0;
+  top: 11px;
+  height: 8px;
+  color: var(--ink-soft);
+}
+.of-score__arm--omni .of-score__spread {
+  color: var(--system);
 }
 .of-score__iqr {
   position: absolute;
-  top: 4px;
+  top: 3px;
   height: 2px;
   background: currentColor;
-  box-shadow: 0 0 0 1px var(--card);
 }
 .of-score__iqr::before,
 .of-score__iqr::after {
   content: '';
   position: absolute;
-  top: -5px;
+  top: -3px;
   width: 2px;
-  height: 12px;
+  height: 8px;
   border-radius: 1px;
   background: currentColor;
-  box-shadow: 0 0 0 1px var(--card);
 }
 .of-score__iqr::before {
   left: 0;
@@ -605,15 +677,12 @@
 .of-score__median {
   position: absolute;
   top: 0;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
   border-radius: 50%;
   background: var(--card);
   border: 2px solid currentColor;
-}
-.of-score__key {
-  color: var(--ink);
 }
 .of-score__value {
   font-size: 15px;
@@ -621,6 +690,37 @@
   line-height: 18px;
   text-align: right;
   color: var(--ink);
+}
+/* The measures that are no headline, as a plain table under the three pairs. */
+.of-score__more {
+  margin-top: -4px;
+}
+.of-score__more-summary {
+  padding: 4px 0;
+  cursor: pointer;
+}
+.of-score__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.of-score__table caption {
+  padding: 4px 0;
+  text-align: left;
+}
+.of-score__table th,
+.of-score__table td {
+  padding: 5px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+.of-score__table thead th,
+.of-score__table tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+.of-score__table tbody th {
+  width: 100%;
 }
 
 /* Landing */
@@ -632,6 +732,16 @@
   place-items: center;
   background: color-mix(in srgb, var(--ink) 34%, transparent);
   pointer-events: auto;
+}
+/* The shared page switcher is a custom element, so it has to ask for the pointer like a button does. */
+.of-switch {
+  flex: none;
+  pointer-events: auto;
+}
+.of-switch--floating {
+  position: absolute;
+  top: var(--m);
+  right: var(--m);
 }
 .of-landing__card {
   width: 420px;
@@ -707,14 +817,26 @@
   .of-headline__num {
     font-size: 28px;
   }
+  /* The narrow column fits the three names or their icons, not both. */
+  .of-headline__label svg {
+    display: none;
+  }
   .of-score__grid {
     gap: 20px;
   }
   .of-score__change {
     font-size: 26px;
   }
-  /* The scoreboard reaches under the device column on a narrow screen, so the column stops above it. */
-  .of--compare .of-leftband {
-    bottom: calc(var(--m) + var(--timeline-h) + var(--gap) + 150px);
+}
+
+/* A short window: the comparison keeps its three pairs and gives the room of the extra table to the two stores. */
+@media (max-height: 820px) {
+  .of-score {
+    padding-top: 10px;
+    padding-bottom: 12px;
+    gap: 10px;
+  }
+  .of-score__more {
+    display: none;
   }
 }

@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { BadgeCheck, Check, Footprints, Zap } from 'lucide-react'
+import { BadgeCheck, Check, Footprints, Undo2, Zap } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { ActionId, Incident, Snapshot, StaffView } from '../../sim/types'
 import { fallbackLeft, isOnSite } from '../lib/arrival'
@@ -34,11 +34,11 @@ function useWalk(incident: Incident | null, who: StaffView | null): Walk {
 /** The training a task asks for, where the engine tracks one. Used to count the people who could take it. */
 const SKILL: Partial<Record<ActionId, 'cashier' | 'fitting'>> = { open_counter_3: 'cashier', assign_fitting_attendant: 'fitting' }
 
-type Phase = 'new' | 'walking' | 'arrived' | 'done'
-const PHASE_WORD: Record<Phase, string> = { new: 'New', walking: 'On the way', arrived: 'Arrived', done: ACTIVE_WORD }
+type Phase = 'new' | 'declined' | 'walking' | 'arrived' | 'done'
+const PHASE_WORD: Record<Phase, string> = { new: 'New', declined: 'Declined', walking: 'On the way', arrived: 'Arrived', done: ACTIVE_WORD }
 
 function phaseOf(incident: Incident, onSite: boolean): Phase {
-  if (incident.status === 'dispatched') return 'new'
+  if (incident.status === 'dispatched') return incident.declined ? 'declined' : 'new'
   if (incident.status !== 'accepted') return 'done'
   return onSite ? 'arrived' : 'walking'
 }
@@ -67,18 +67,24 @@ function Countdown({ leftS, totalS }: CountdownProps): ReactNode {
 
 interface TaskProps { incident: Incident; walk: Walk; /** Everyone sent is at the place of the task. */ onSite: boolean; /** Seconds until the engine acts without a tap, and out of how many. */ auto: CountdownProps | null }
 
-/** The task as it lands on the staff phone: what to do, why, when it was sent, and the one answer that moves it on. */
+const PHASE_PILL: Record<Phase, string> = { new: 'of-pill--system', declined: 'of-pill--line', walking: 'of-pill--system', arrived: 'of-pill--system', done: 'of-pill--ink' }
+
+/**
+ * The task as it lands on the staff phone: what to do, why, when it was sent, and the answer that moves it on. A new
+ * task can be accepted or declined; a declined one stays here, without answers, until the manager sends it elsewhere.
+ */
 function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
   const staffReply = useApp((s) => s.staffReply)
   const action = ACTIONS[incident.chosen ?? 'verify_on_floor']
   const verify = incident.chosen === 'verify_on_floor'
   const phase = phaseOf(incident, onSite)
+  const walking = phase === 'walking' || phase === 'arrived'
 
   return (
-    <div className={`of-task of-task--${phase} of-in`} key={`${incident.id}-${incident.status}`}>
+    <div className={`of-task of-task--${phase} of-in`} key={`${incident.id}-${incident.status}-${incident.declined}`}>
       <div className="of-task__head">
         <span className="of-task__icon"><Ico icon={phase === 'done' ? Zap : action.icon} size={22} /></span>
-        <span className={`of-pill ${phase === 'done' ? 'of-pill--ink' : 'of-pill--system'}`}>{PHASE_WORD[phase]}</span>
+        <span className={`of-pill ${PHASE_PILL[phase]}`}>{PHASE_WORD[phase]}</span>
       </div>
       <span className="of-task__title">{action.name}</span>
       {/* Why the task exists and when the manager sent it: the alert's own title and the scenario clock. */}
@@ -88,9 +94,9 @@ function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
       </div>
       {/* The walk still to do, in metres: the task name already says where. */}
       {!verify && phase !== 'done' && (
-        <div className={`of-task__walk${phase === 'new' ? '' : ' is-walking'}`} role="progressbar" aria-label="Walk to the task" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(walk.progress * 100)}>
+        <div className={`of-task__walk${walking ? ' is-walking' : ''}`} role="progressbar" aria-label="Walk to the task" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(walk.progress * 100)}>
           <Ico icon={Footprints} size={16} />
-          <span className="of-task__route"><i style={{ width: `${(phase === 'new' ? 0 : walk.progress) * 100}%` }} /></span>
+          <span className="of-task__route"><i style={{ width: `${(walking ? walk.progress : 0) * 100}%` }} /></span>
           {walk.leftM >= 1 ? <span className="of-task__dist">{Math.round(walk.leftM)} m</span> : <Ico icon={action.icon} size={16} />}
         </div>
       )}
@@ -100,13 +106,17 @@ function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
         </div>
       )}
       {phase === 'new' && (
-        <button type="button" className="of-btn of-btn--primary of-btn--block of-btn--lg" data-testid="staff-accept" onClick={() => staffReply(incident.id, 'accept')}>
-          Accept
-        </button>
+        <div className="of-task__reply">
+          <button type="button" className="of-btn of-btn--primary of-btn--lg" data-testid="staff-accept" onClick={() => staffReply(incident.id, 'accept')}>Accept</button>
+          <button type="button" className="of-btn of-btn--secondary of-btn--lg" data-testid="staff-decline" data-tip="Hands the task back to the manager" data-tip-pos="above" onClick={() => staffReply(incident.id, 'decline')}>Decline</button>
+        </div>
+      )}
+      {phase === 'declined' && (
+        <div className="of-task__back"><Ico icon={Undo2} size={16} /><span className="of-label">With the manager</span></div>
       )}
       {/* Dead until they are there: the engine ignores the reply before arrival. Once there, the ring is the time left
           before the engine goes ahead without the tap, so the screen moves on either way. */}
-      {!verify && (phase === 'walking' || phase === 'arrived') && (
+      {!verify && walking && (
         <button
           type="button" className="of-btn of-btn--primary of-btn--block of-btn--lg of-task__ready" data-testid="staff-ready" disabled={phase !== 'arrived'}
           aria-label={auto ? `Ready. Takes effect by itself in about ${Math.ceil(auto.leftS)} seconds` : 'Ready'}
@@ -117,7 +127,7 @@ function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
           {phase === 'arrived' && auto && <Countdown leftS={auto.leftS} totalS={auto.totalS} />}
         </button>
       )}
-      {verify && phase !== 'new' && phase !== 'done' && (
+      {verify && walking && (
         <div className="of-task__verdicts">
           <button type="button" className="of-btn of-btn--primary of-btn--block" data-testid="staff-confirm" onClick={() => staffReply(incident.id, 'confirm')}>Still there</button>
           <button type="button" className="of-btn of-btn--secondary of-btn--block" data-testid="staff-not-there" onClick={() => staffReply(incident.id, 'not_there')}>Not there</button>
@@ -175,7 +185,7 @@ export function StaffPhone(): ReactNode {
   const needs = incident ? ACTIONS[incident.chosen ?? 'verify_on_floor'].needs : ''
 
   return (
-    <section className="of-phone of-in of-in--left" aria-label="Staff phone" data-panel="device" data-panel-fill="1">
+    <section className="of-phone of-in of-in--left" aria-label="Staff phone" data-panel="device" data-panel-grows="1">
       <div className="of-phone__screen">
         <div className="of-phone__status">
           <span className="of-strong">{mmss(snap.timeS)}</span>

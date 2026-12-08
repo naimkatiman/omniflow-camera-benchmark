@@ -5,7 +5,8 @@ import { LINK_PROFILES, LOST_AFTER_S } from '../../sim/layout'
 import { zoneLook } from '../../theme/tokens'
 import { useSnap } from '../lib/hooks'
 import { mmss, tenths } from '../lib/format'
-import { Ico, SimMark, StateGlyph } from '../widgets/glyphs'
+import { Ico, StateGlyph } from '../widgets/glyphs'
+import { SiteSwitch } from './SiteSwitch'
 
 /**
  * Link chip: which simulated profile is in use. Opens the link panel. While counts arrive within a second or two
@@ -42,7 +43,6 @@ function LinkChip(): ReactNode {
           <span className="of-strong">{LINK_PROFILES[profile].label}</span>
         </>
       )}
-      <SimMark size={12} />
     </button>
   )
 }
@@ -61,12 +61,13 @@ function CompareToggle(): ReactNode {
   )
 }
 
-/** Top right: the compare toggle beside the link chip. */
+/** Top right: the compare toggle, the link chip, and the way to the other OmniFlow pages. */
 export function TopRight(): ReactNode {
   return (
-    <div className="of-tr" data-panel="links" data-panel-row="1">
+    <div className="of-tr" data-panel="links">
       <CompareToggle />
       <LinkChip />
+      <SiteSwitch />
     </div>
   )
 }

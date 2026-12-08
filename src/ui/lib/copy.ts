@@ -6,7 +6,8 @@ import {
   CircleSlash, Coffee, CreditCard, DoorOpen, Eye, Route, Shirt, Signpost, SquarePlus, Store, Tag, TrendingUp,
   UserRoundCheck, Users, type LucideIcon,
 } from 'lucide-react'
-import type { ActionId, Confidence, Incident, IncidentStatus, StaffTask, StageId } from '../../sim/types'
+import type { ActionId, Confidence, Incident, IncidentStatus, Measure, StaffTask, StageId } from '../../sim/types'
+import { mmss } from './format'
 
 export interface StageCopy { id: StageId; label: string; /** The place in the store, for the tooltip. */ place: string; icon: LucideIcon; hotkey: string }
 
@@ -37,11 +38,13 @@ export const ACTIONS: Record<ActionId, ActionCopy> = {
 /**
  * The engine's rule keys (Incident.rule). The early checkout warning turns into the walkway alert in place, so the
  * title follows the rule, not the stage. A title uses a state word (Blocked, Building) only where the zone is in
- * that state whenever the rule fires, so a title never disagrees with the zone's own marker.
+ * that state whenever the rule fires, so a title never disagrees with the zone's own marker. An alert can change
+ * rule while it is open (the two early checkout warnings), so the title is read from the rule every time.
  */
 const RULE_TITLES: Record<string, string> = {
   queue_spill_forecast: 'Queue will reach walkway',
   queue_in_walkway_10s: 'Queue blocks walkway',
+  checkout_lanes_short: 'Long checkout wait',
   zone_a_over_capacity_20s: 'Zone A blocked',
   fitting_queue_4_for_30s: 'Long fitting queue',
   store_may_reach_capacity_5min: 'Nearing capacity',
@@ -84,28 +87,82 @@ export function blockerWords(blocker: string | null): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+const NO_GAIN: Record<string, { words: string; tip: string }> = {
+  line_stays_in_walkway: { words: 'Line stays', tip: 'The line stays in the walkway as long as with no action' },
+  zone_stays_over_limit: { words: 'Still over', tip: 'The zone stays over its limit as long as with no action' },
+  queue_stays_long: { words: 'Queue stays', tip: 'The queue stays as long as with no action' },
+  wait_no_shorter: { words: 'No shorter', tip: 'The wait is no shorter than with no action' },
+  peak_no_lower: { words: 'No lower', tip: 'The peak is no lower than with no action' },
+  none_expected: { words: 'None expected', tip: 'None is predicted, with or without this action' },
+}
+
+/** Two words for why a possible action gains nothing over doing nothing (ActionOption.noGain), and the sentence behind them. */
+export function noGainCopy(reason: string): { words: string; tip: string } {
+  const known = NO_GAIN[reason]
+  if (known) return known
+  const words = reason.split('_').filter(Boolean).slice(0, 2).join(' ')
+  return { words: words.charAt(0).toUpperCase() + words.slice(1), tip: 'No better than doing nothing' }
+}
+
 export const confidenceWord: Record<Confidence, string> = { high: 'Confident', likely: 'Likely', uncertain: 'Uncertain' }
 
 export interface MeasureCopy {
-  /** Names the seconds the rule's symptom holds: an option's predicted.blockedS and the outcome's blockedS. */
-  symptom: string
-  /** The same, under a card whose title already names the place. */
-  symptomShort: string
-  symptomTip: string
-  /** What the rule counts (evidence.waiting) and the forecast receipt plots, for tooltips and for screen readers. */
-  metric: string
+  /** What the number is, with its place: the heading over an alert's option values. */
+  name: string
+  /** The unit, printed once beside the name. */
+  unit: string
+  tip: string
+  format: (value: number) => string
+  /** A difference against doing nothing as a figure and its word, in reading order: 'saves' '1:00', '3' 'fewer'. */
+  gain: (difference: number) => readonly [string, string]
+  /** Which of the two parts of a gain is the figure. */
+  gainFigure: 0 | 1
+}
+
+const duration = (name: string, tip: string): MeasureCopy => ({
+  name, tip, unit: 'min:sec', format: mmss, gain: (d) => [d > 0 ? 'saves' : 'adds', mmss(Math.abs(d))], gainFigure: 1,
+})
+const headCount = (name: string, tip: string): MeasureCopy => ({
+  name, tip, unit: 'people', format: (v) => String(Math.round(v)),
+  gain: (d) => [String(Math.round(Math.abs(d))), d > 0 ? 'fewer' : 'more'], gainFigure: 0,
+})
+
+const WALKWAY = duration('Walkway blocked', 'Time the walkway is blocked')
+const CHECKOUT_WAIT = duration('Checkout wait', 'Average checkout wait')
+const CHECKOUT_PEAK = headCount('Longest queue', 'Longest checkout queue')
+
+/**
+ * The engine predicts three numbers for every option and lists an alert by one of them (Incident.compare). What
+ * each number is depends on the rule: blockedS is the seconds the rule's own symptom holds, waitS the average wait
+ * at the checkout (at the fitting rooms for the fitting rule), peak the highest count of what the rule counts.
+ */
+const MEASURES: Record<StageId, Record<Measure, MeasureCopy>> = {
+  pay: { blockedS: WALKWAY, waitS: CHECKOUT_WAIT, peak: CHECKOUT_PEAK },
+  browse: {
+    blockedS: duration('Zone A over limit', 'Time zone A is over its limit'),
+    waitS: CHECKOUT_WAIT,
+    peak: headCount('Zone A peak', 'Most people in zone A'),
+  },
+  fit: {
+    blockedS: duration('Long fitting queue', 'Time the fitting queue is four or more'),
+    waitS: duration('Fitting wait', 'Average wait for a fitting room'),
+    peak: headCount('Longest queue', 'Longest fitting queue'),
+  },
+  enter: { blockedS: WALKWAY, waitS: CHECKOUT_WAIT, peak: headCount('Peak inside', 'Most people in the store') },
+  staff: { blockedS: WALKWAY, waitS: CHECKOUT_WAIT, peak: CHECKOUT_PEAK },
+}
+
+/** The words for one of an alert's three predicted numbers; by default the one the alert is listed by. */
+export function measureCopy(incident: Pick<Incident, 'stage' | 'compare'>, measure: Measure = incident.compare): MeasureCopy {
+  return MEASURES[incident.stage][measure]
 }
 
 /**
- * Each rule counts its own thing, so each stage has its own words for the engine's shared fields. The count itself
- * is printed once, on the device card of the stage, which is always open beside the full alert.
+ * What each rule counts (evidence.waiting) and its forecast receipt plots. The count itself is printed once, on the
+ * device card of the stage, which is always open beside the full alert.
  */
-export const MEASURES: Record<StageId, MeasureCopy> = {
-  pay: { symptom: 'Walkway blocked', symptomShort: 'Blocked', symptomTip: 'Time the walkway is blocked', metric: 'Checkout queue' },
-  browse: { symptom: 'Zone A blocked', symptomShort: 'Blocked', symptomTip: 'Time zone A is over its limit', metric: 'People in zone A' },
-  fit: { symptom: 'Long queue', symptomShort: 'Long queue', symptomTip: 'Time the fitting queue is four or more', metric: 'Fitting queue' },
-  enter: { symptom: 'Walkway blocked', symptomShort: 'Walkway blocked', symptomTip: 'Time the walkway is blocked', metric: 'People in the store' },
-  staff: { symptom: 'Walkway blocked', symptomShort: 'Blocked', symptomTip: 'Time the walkway is blocked', metric: 'Checkout queue' },
+export const METRIC: Record<StageId, string> = {
+  pay: 'Checkout queue', browse: 'People in zone A', fit: 'Fitting queue', enter: 'People in the store', staff: 'Checkout queue',
 }
 
 /** The word for an action that is in effect, on the manager's card and on the staff phone. */

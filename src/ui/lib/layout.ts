@@ -19,13 +19,12 @@ export const SAFE_MARGIN_PX = 20
 export const SAFE_GAP_PX = 16
 
 const PANEL = '[data-panel]'
-/** A panel inside a band owns the band's whole height for composition, so a card growing by a row does not move the camera. */
-const BAND = '[data-band]'
 /**
- * A panel marked `data-panel-row="1"` owns its strip across the whole window: the top bar. Without this the camera
- * would compose a tall subject up beside the brand card, and its far end would show cut off above and between the bars.
+ * A card marked `data-panel-grows="1"` changes height as its content does (an alert gains a row, a gauge appears).
+ * For composition its box is rounded outward to this grid, so the camera does not shift each time a row comes or goes.
  */
-const ROW = 'panelRow'
+const GROWS = 'panelGrows'
+const GROW_STEP_PX = 40
 
 interface Measured { panels: PanelRect[]; obstacles: ScreenRect[]; viewport: ViewportSize }
 
@@ -73,10 +72,9 @@ function measure(): void {
     const box = boxOf(el, within)
     if (!box) return
     panels.push({ name: el.dataset.panel ?? '', ...box })
-    const bandEl = el.dataset.panelFill === '1' ? el.closest<HTMLElement>(BAND) : null
-    const band = bandEl ? boxOf(bandEl, within) : null
-    if (el.dataset[ROW] === '1') obstacles.push({ left: 0, right: viewport.width, top: box.top, bottom: box.bottom })
-    else obstacles.push(band ? { left: box.left, right: box.right, top: band.top, bottom: band.bottom } : box)
+    obstacles.push(el.dataset[GROWS] === '1'
+      ? { left: box.left, right: box.right, top: Math.floor(box.top / GROW_STEP_PX) * GROW_STEP_PX, bottom: Math.ceil(box.bottom / GROW_STEP_PX) * GROW_STEP_PX }
+      : box)
   })
   const next = { panels, obstacles, viewport }
   if (same(measured, next)) return
@@ -93,7 +91,7 @@ function schedule(): void {
 export function watchLayout(el: HTMLElement): () => void {
   root = el
   const mutations = new MutationObserver(schedule)
-  mutations.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-panel', 'data-panel-fill', 'data-panel-row'] })
+  mutations.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-panel', 'data-panel-grows'] })
   const sizes = new ResizeObserver(schedule)
   sizes.observe(el)
   // Cards change height without any node being added (a number gains a digit, a list gains a row).
@@ -137,55 +135,14 @@ export function panelRects(): readonly PanelRect[] {
   return measured.panels
 }
 
-function overlaps(a: ScreenRect, b: ScreenRect): boolean {
-  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
-}
-
 /**
- * The largest rectangle of the window that no panel touches, with the safe
- * margin and gap already taken off. `aspect` (width over height) is the shape
- * of what will be placed there: the rectangle returned is the one in which
- * that shape comes out largest. Without it the largest area wins.
- *
- * `viewport` is only needed before the interface has mounted or when it is
- * switched off; then the whole window less the margin is free.
+ * What the camera composes around: the part of the window a subject may use (the window less the safe margin) and
+ * every interface piece inside it, each with the safe gap already added. `viewport` is only needed before the
+ * interface has mounted or when it is switched off; then the whole window less the margin is clear.
  */
-export function freeRect(aspect?: number, viewport?: ViewportSize): ScreenRect {
+export function clearSpace(viewport?: ViewportSize): { bounds: ScreenRect; blocks: ScreenRect[] } {
   const vp = measured.viewport.width > 0 ? measured.viewport : viewport ?? { width: window.innerWidth, height: window.innerHeight }
   const bounds: ScreenRect = { left: SAFE_MARGIN_PX, top: SAFE_MARGIN_PX, right: vp.width - SAFE_MARGIN_PX, bottom: vp.height - SAFE_MARGIN_PX }
-  const blocks = measured.obstacles
-    .map((o) => ({ left: o.left - SAFE_GAP_PX, top: o.top - SAFE_GAP_PX, right: o.right + SAFE_GAP_PX, bottom: o.bottom + SAFE_GAP_PX }))
-    .filter((o) => overlaps(o, bounds))
-  if (blocks.length === 0) return bounds
-
-  const inX = (v: number): boolean => v > bounds.left && v < bounds.right
-  const inY = (v: number): boolean => v > bounds.top && v < bounds.bottom
-  const lefts = [bounds.left, ...blocks.map((b) => b.right).filter(inX)]
-  const rights = [bounds.right, ...blocks.map((b) => b.left).filter(inX)]
-  const tops = [bounds.top, ...blocks.map((b) => b.bottom).filter(inY)]
-  const bottoms = [bounds.bottom, ...blocks.map((b) => b.top).filter(inY)]
-
-  let best = bounds
-  let bestScore = -1
-  for (const left of lefts) {
-    for (const right of rights) {
-      if (right - left < 1) continue
-      for (const top of tops) {
-        for (const bottom of bottoms) {
-          if (bottom - top < 1) continue
-          const candidate = { left, top, right, bottom }
-          if (blocks.some((b) => overlaps(candidate, b))) continue
-          const w = right - left
-          const h = bottom - top
-          // Size at which the shape fits, with a whisper of area so equal fits prefer the roomier rectangle.
-          const score = aspect === undefined ? w * h : Math.min(w, h * aspect) + w * h * 1e-6
-          if (score > bestScore) {
-            bestScore = score
-            best = candidate
-          }
-        }
-      }
-    }
-  }
-  return best
+  const blocks = measured.obstacles.map((o) => ({ left: o.left - SAFE_GAP_PX, top: o.top - SAFE_GAP_PX, right: o.right + SAFE_GAP_PX, bottom: o.bottom + SAFE_GAP_PX }))
+  return { bounds, blocks }
 }

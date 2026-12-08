@@ -2,11 +2,10 @@ import type { ReactNode } from 'react'
 import { BellRing, Check, Loader, Minus, Plus, Users, type LucideIcon } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { CounterState } from '../../sim/types'
-import { stateColor } from '../../theme/tokens'
-import { lightState, stageLook } from '../lib/derive'
+import { stageLook } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
 import { DASH, clamp } from '../lib/format'
-import { Ico, StateGlyph } from '../widgets/glyphs'
+import { Ico } from '../widgets/glyphs'
 import { Num } from '../widgets/Num'
 import { DeviceShell } from './DeviceShell'
 
@@ -30,21 +29,22 @@ function SpillThreshold(): ReactNode {
       <button type="button" className="of-iconbtn of-stepper__btn" aria-label="More people" disabled={value >= THRESHOLD_MAX} onClick={() => set(clamp(value + 1, THRESHOLD_MIN, THRESHOLD_MAX))}>
         <Ico icon={Plus} size={16} />
       </button>
+      <span className="of-label">people</span>
     </div>
   )
 }
 
 /**
- * The checkout screen: counters, the line, and the walkway. The walkway is one figure, the clear width left for
- * people passing the queue, out of its full width: 0.0 m is a blocked walkway. While it is still open a second
- * row gives the chance of the queue reaching it; once the queue stands in it that forecast has nothing left to say.
+ * The checkout screen: counters, the line, and the walkway. The walkway is one measurement, the width left for
+ * people passing the queue, out of its full width: 0.0 m is a blocked walkway. It is drawn in ink and carries no
+ * state shape, so the card has one state, the one in its header. While the walkway is still open a second row
+ * gives the chance of the queue reaching it; once the queue stands in it that forecast has nothing left to say.
  */
 export function PayDevice(): ReactNode {
   const snap = useSnap()
   const c = snap.checkout
   const w = snap.walkway
   const look = stageLook(snap, 'pay')
-  const walk = lightState(w.light)
   const lit = Math.round(clamp(c.pSpill5, 0, 1) * GAUGE_SEGMENTS)
   const lanes = Math.max(c.counters.length, c.lanesNeeded)
 
@@ -77,13 +77,12 @@ export function PayDevice(): ReactNode {
           </span>
         </span>
       </div>
-      <div className="of-meter" data-tip="Width left for people passing the queue" data-tip-pos="above" aria-label={`Clear walkway width ${w.clearWidthM.toFixed(1)} of ${w.fullWidthM} metres`}>
-        <span className="of-label">Walkway clear</span>
-        <span className="of-dim">
-          <i style={{ width: `${clamp(w.clearWidthM / w.fullWidthM, 0, 1) * 100}%`, background: look.uncertain ? undefined : stateColor[walk] }} />
+      <div className="of-meter" data-tip="Width left for people passing the queue, of the full walkway" data-tip-pos="above" aria-label={`Clear walkway width ${w.clearWidthM.toFixed(1)} of ${w.fullWidthM} metres`}>
+        <span className="of-label">Walkway width</span>
+        <span className={`of-dim${look.uncertain ? ' is-uncertain' : ''}`}>
+          <i style={{ width: `${clamp(w.clearWidthM / w.fullWidthM, 0, 1) * 100}%` }} />
         </span>
         <span className="of-meter__value">
-          <StateGlyph kind={look.uncertain ? 'uncertain' : walk} size={14} />
           <span className="of-num">{look.uncertain ? DASH : w.clearWidthM.toFixed(1)}</span><span className="of-label">/ {w.fullWidthM} m</span>
         </span>
       </div>

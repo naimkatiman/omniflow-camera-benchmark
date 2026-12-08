@@ -43,7 +43,7 @@ function InsideSpark({ snap, uncertain }: { snap: Snapshot; uncertain: boolean }
 
 interface RateProps { icon: LucideIcon; word: string; tip: string; value: number; uncertain: boolean }
 
-/** One door rate with its own name. The two rates share one unit, printed once under them. */
+/** One door rate with its own name. The two rates share one unit, printed once as the heading over both figures. */
 function Rate({ icon, word, tip, value, uncertain }: RateProps): ReactNode {
   return (
     <span className="of-enter__rate" data-tip={tip} data-tip-pos="right">
@@ -56,8 +56,8 @@ function Rate({ icon, word, tip, value, uncertain }: RateProps): ReactNode {
 
 /**
  * The manager screen at the entrance: how many are inside against the store limit, how fast people come and go,
- * and where the count will be in five minutes. The measured count is the large figure; the forecast is smaller
- * and set as a prediction.
+ * and where the count will be in five minutes. The measured count is the large figure in the ring, with one tick
+ * where the forecast puts it; the forecast figure is smaller and set as a prediction.
  */
 export function EnterDevice(): ReactNode {
   const snap = useSnap()
@@ -66,11 +66,11 @@ export function EnterDevice(): ReactNode {
   return (
     <DeviceShell stage="enter" name="Entrance" look={look}>
       <div className="of-enter__top">
-        <CountRing count={s.inside} capacity={s.capacity} look={look} size={124} forecast={s.forecast5} tag="inside" />
+        <CountRing count={s.inside} capacity={s.capacity} look={look} size={124} forecast={s.forecast5} />
         <div className="of-enter__rates" aria-label={`${s.inPerMin} in and ${s.outPerMin} out per minute`}>
+          <span className="of-label of-enter__unit">/min</span>
           <Rate icon={LogIn} word="In" tip="Entering per minute" value={s.inPerMin} uncertain={look.uncertain} />
           <Rate icon={LogOut} word="Out" tip="Leaving per minute" value={s.outPerMin} uncertain={look.uncertain} />
-          <span className="of-label of-faint of-enter__unit">/min</span>
         </div>
       </div>
       <div className="of-enter__ahead" aria-label={`Forecast ${Math.round(s.forecast5)} inside in 5 minutes, between ${Math.round(s.forecastLo)} and ${Math.round(s.forecastHi)}`}>

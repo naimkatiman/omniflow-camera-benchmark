@@ -6,8 +6,9 @@
  * copy of the fixture so each of them can be looked at. Nothing here runs
  * without ?fixture=1, and nothing here is read by the engine or the scene.
  *
- *   ?ui=sent | accepted | arrived | effect | verified | watching | withheld | verify | blockedopt | stack | linkdown | backfill | signon
+ *   ?ui=sent | declined | accepted | arrived | effect | verified | watching | withheld | verify | blockedopt | stack | linkdown | backfill | signon
  *       | start (time zero: no incidents, empty series) | manyopts (all seven options, one infeasible)
+ *       | nogain (an action no better than doing nothing) | bywait | bypeak (the alert listed by wait, by peak)
  *   &stage=pay  &panel=link|privacy  &compare=1  &mc=1  &landing=1  &theme=raya
  */
 import { useApp, type Panel } from '../../state/store'
@@ -61,6 +62,9 @@ function build(snap: Snapshot, state: string): Snapshot {
   switch (state) {
     case 'sent':
       return withIncident(snap, { ...decided, status: 'dispatched', receipt: receipt(1) }, { staff: walking(snap, 'assigned', ROUTE) })
+    // Refused on the phone: still out with the same person, no answer left to give.
+    case 'declined':
+      return withIncident(snap, { ...decided, status: 'dispatched', declined: true, receipt: receipt(1) }, { staff: walking(snap, 'assigned', ROUTE) })
     case 'accepted':
       return withIncident(snap, { ...decided, status: 'accepted', receipt: receipt(3) }, { staff: walking(snap, 'moving', ROUTE.slice(3)) })
     // At the counter, logging in: the phone waits for Ready and counts down to the engine going ahead by itself.
@@ -106,6 +110,18 @@ function build(snap: Snapshot, state: string): Snapshot {
           o.id === 'open_counter_3' ? { ...o, feasible: false, blocker: 'no_cashier_available', recommended: false }
             : o.id === 'reorganise_queue' ? { ...o, recommended: true } : o),
       })
+    // A possible action that gains nothing over doing nothing, with the engine's reason for it.
+    case 'nogain':
+      return withIncident(snap, {
+        options: snap.incidents[0].options.map((o) =>
+          o.id === 'open_counter_3' ? { ...o, recommended: false, predicted: { ...o.predicted, blockedS: 300 }, noGain: 'line_stays_in_walkway' }
+            : o.id === 'reorganise_queue' ? { ...o, recommended: true } : o),
+      })
+    // The same alert listed by its other two numbers: the average wait, and the peak count.
+    case 'bywait':
+      return withIncident(snap, { rule: 'checkout_lanes_short', compare: 'waitS' })
+    case 'bypeak':
+      return withIncident(snap, { compare: 'peak' })
     case 'stack':
       return {
         ...snap,

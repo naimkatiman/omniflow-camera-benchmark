@@ -9,7 +9,7 @@ interface CountRingProps {
   capacity: number
   look: Look
   size: number
-  /** Predicted count; drawn as a dashed system-blue arc running on from the observed one. */
+  /** Predicted count; drawn as one system-blue tick across the ring where the arc is predicted to end. */
   forecast?: number
   /** Letter or word under the capacity, for example the zone id. */
   tag?: string
@@ -30,7 +30,6 @@ export function CountRing({ count, capacity, look, size, forecast, tag }: CountR
   const cOver = 2 * Math.PI * rOver
   const fill = clamp(count / capacity, 0, 1)
   const over = clamp((count - capacity) / capacity, 0, 1)
-  const ahead = forecast === undefined ? 0 : clamp(forecast / capacity, 0, 1)
   const numeral = Math.round(size * (shown > 99 ? 0.27 : 0.32))
 
   return (
@@ -51,7 +50,7 @@ export function CountRing({ count, capacity, look, size, forecast, tag }: CountR
             />
           )}
         </g>
-        {!look.uncertain && ahead > fill && <ForecastArc size={size} r={r} from={fill} to={ahead} width={Math.max(2, stroke * 0.4)} />}
+        {!look.uncertain && forecast !== undefined && <ForecastTick size={size} r={r} at={clamp(forecast / capacity, 0, 1)} reach={stroke / 2 + 3} />}
       </svg>
       <div className="of-ring__text">
         <span className="of-num" style={{ fontSize: numeral }}>{look.uncertain ? DASH : shown}</span>
@@ -62,23 +61,17 @@ export function CountRing({ count, capacity, look, size, forecast, tag }: CountR
   )
 }
 
-interface ForecastArcProps { size: number; r: number; from: number; to: number; width: number }
+interface ForecastTickProps { size: number; r: number; /** Fraction of the ring, clockwise from the top. */ at: number; /** How far the tick reaches either side of the ring's centre line. */ reach: number }
 
-/** Dashed arc from the observed fraction to the predicted one. An explicit path, so the dashes do not shift as the count moves. */
-function ForecastArc({ size, r, from, to, width }: ForecastArcProps): ReactNode {
-  const point = (k: number): [number, number] => {
-    const a = k * 2 * Math.PI - Math.PI / 2
-    return [size / 2 + r * Math.cos(a), size / 2 + r * Math.sin(a)]
-  }
-  // A full circle cannot be drawn as one arc; stop a hair short.
-  const end = Math.min(to, from + 0.999)
-  const [x0, y0] = point(from)
-  const [x1, y1] = point(end)
-  const large = end - from > 0.5 ? 1 : 0
+/** Where the count is predicted to be: a tick across the ring, edged in the card colour so it reads over the arc. */
+function ForecastTick({ size, r, at, reach }: ForecastTickProps): ReactNode {
+  const a = at * 2 * Math.PI - Math.PI / 2
+  const point = (radius: number): string => `${(size / 2 + radius * Math.cos(a)).toFixed(2)} ${(size / 2 + radius * Math.sin(a)).toFixed(2)}`
+  const d = `M${point(r - reach)}L${point(r + reach)}`
   return (
-    <path
-      d={`M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`}
-      fill="none" stroke={color.system} strokeWidth={width} strokeDasharray="2.5 3.5" strokeLinecap="round"
-    />
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke={color.card} strokeWidth="6" />
+      <path d={d} stroke={color.system} strokeWidth="3" />
+    </g>
   )
 }

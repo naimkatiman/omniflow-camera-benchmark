@@ -103,9 +103,10 @@
 .of-enter__way {
   width: 22px;
 }
-/* Under the two figures, in line with them: past the icon and the name. */
+/* The heading of the two figures, in line with them: past the icon and the name. */
 .of-enter__unit {
-  margin: -4px 0 0 52px;
+  margin: 0 0 -4px 52px;
+  color: var(--ink-soft);
 }
 .of-enter__rate .of-num {
   font-size: 26px;
@@ -290,18 +291,8 @@
   padding-bottom: 6px;
 }
 .of-fit__attendant {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 1.5px dashed var(--ink-faint);
-  color: var(--ink-faint);
-}
-.of-fit__attendant.is-on {
-  border: 0;
-  background: var(--system);
-  color: var(--card);
+  align-self: flex-start;
+  margin-top: 8px;
 }
 /* The eight doors as a small map with its key: which rooms, not how many. The count above is the figure. */
 .of-fit__doors {
@@ -397,7 +388,7 @@
 .of-meter__value .of-num {
   font-size: 20px;
 }
-/* A dimension line: end stops for the full walkway, the clear part filled in its traffic-light colour. */
+/* A dimension line: end stops for the full walkway, the part left clear filled in ink. A measurement, so no state colour. */
 .of-dim {
   position: relative;
   height: 14px;
@@ -419,8 +410,11 @@
   top: 3px;
   height: 8px;
   border-radius: 0 3px 3px 0;
+  background: var(--ink-soft);
+  transition: width 420ms var(--ease-out);
+}
+.of-dim.is-uncertain i {
   background: var(--hatch);
-  transition: width 420ms var(--ease-out), background-color 260ms var(--ease-out);
 }
 .of-gauge {
   display: grid;
@@ -573,14 +567,9 @@
   background: var(--card);
   box-shadow: var(--shadow-card);
 }
-/* The card takes the room between the owner row and the team, so the screen is full in every state. */
-.of-phone__screen > .of-task {
+/* A task card is as tall as what it says; the team row keeps to the foot of the screen. Only the empty state fills the room between. */
+.of-phone__screen > .of-task--idle {
   flex: 1;
-}
-.of-task__walk,
-.of-task__done,
-.of-task__verdicts {
-  margin-top: auto;
 }
 .of-task__done {
   display: flex;
@@ -650,8 +639,32 @@
   font-weight: 700;
   white-space: nowrap;
 }
+.of-task--declined .of-task__icon {
+  background: var(--ink-faint);
+}
 .of-task .of-btn--lg {
   margin-top: 4px;
+}
+/* The two answers to a new task, side by side: Accept leads and is the wider. */
+.of-task__reply {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 6px;
+}
+.of-task__reply .of-btn--lg {
+  padding: 0 8px;
+}
+/* Declined: where the task is now, in the place and at the height of the two answers, so the card does not jump. */
+.of-task__back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  margin-top: 4px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-soft);
 }
 /* The countdown sits at the end of the button, so the word stays centred whether or not the ring is there. */
 .of-task__ready {

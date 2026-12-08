@@ -7,7 +7,7 @@ import { BrandMark, Ico, SimMark } from '../widgets/glyphs'
 
 /**
  * Top left: the mark, the name, the Simulation pill, the scenario clock, and three quiet icon switches. The pill
- * carries the dashed ring that tags simulated values everywhere else, so this is where that ring gets its word.
+ * says once, for the whole screen, that every figure is simulated; its dashed ring appears nowhere without that word.
  */
 export function Brand(): ReactNode {
   const snap = useSnap()
@@ -20,7 +20,7 @@ export function Brand(): ReactNode {
   const nextTheme = theme === 'cny' ? 'raya' : 'cny'
 
   return (
-    <header className="of-brand of-card" data-panel="brand" data-panel-row="1">
+    <header className="of-brand of-card" data-panel="brand">
       <BrandMark size={32} />
       <span className="of-brand__name">OmniFlow</span>
       <span className="of-pill of-pill--sim"><SimMark />Simulation</span>

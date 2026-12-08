@@ -16,6 +16,8 @@
   --rail: 76px;
   --dev: 304px;
   --timeline-h: 92px;
+  --veil-pad: 6px;
+  --veil-fade: 22px;
   --hatch: repeating-linear-gradient(
     135deg,
     color-mix(in srgb, var(--uncertain) 30%, transparent) 0 1.5px,
@@ -130,6 +132,12 @@
 }
 .of-fade {
   animation: of-fade 260ms var(--ease-out) both;
+}
+/* A card that opens with a change of view waits for the camera (--arrive, from the glide time), then eases in. */
+.of--arriving .of-leftband > .of-in,
+.of--arriving .of-right > .of-inc,
+.of--arriving .of-right > .of-incpill {
+  animation-delay: var(--arrive);
 }
 @keyframes of-in {
   from { opacity: 0; transform: translateY(10px) scale(0.985); }

@@ -27,7 +27,12 @@ extras.querySelectorAll('[data-demand]').forEach(button => button.addEventListen
   render();
 }));
 panel.insertAdjacentHTML('beforeend', `<figure class="flow-compare"><figcaption>60-second forecast · same arrivals</figcaption><div class="flow-arm" data-arm="1"><b>1 lane</b><span class="flow-track"><i></i></span><output></output></div><div class="flow-arm" data-arm="2"><b>2 lanes</b><span class="flow-track"><i></i></span><output></output></div></figure>`);
+panel.insertAdjacentHTML('beforeend', `<div class="flow-link"><span>Simulated uplink</span><button type="button" data-link>Cut signal</button></div>`);
+const linkButton = extras.querySelector('[data-link]');
+linkButton.addEventListener('click', () => { interrupted = !interrupted; render(); });
 function updateTools() {
+  linkButton.textContent = interrupted ? 'Restore signal' : 'Cut signal';
+  linkButton.setAttribute('aria-pressed', String(interrupted));
   extras.querySelectorAll('[data-arm]').forEach(row => {
     const estimate = simulateMinute(surge.waiting, arrivals, Number(row.dataset.arm));
     row.querySelector('i').style.width = interrupted ? '0%' : estimate.waiting / 16 * 100 + '%';
@@ -61,7 +66,7 @@ function current() {
 
 function render() {
   const result = current();
-  const state = { stage, waiting: result.waiting, lanes: result.lanes, interrupted };
+  const state = { stage, waiting: interrupted ? 0 : result.waiting, lanes: result.lanes, interrupted };
   document.body.dataset.stage = String(stage);
   document.body.dataset.stale = String(interrupted);
   byId('waiting').textContent = interrupted ? '—' : String(result.waiting);

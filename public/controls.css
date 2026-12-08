@@ -18,3 +18,6 @@
 .flow-track i { display: block; height: 100%; background: #cd784c; transition: width .3s; }
 .flow-arm[data-arm="2"] .flow-track i { background: #52896d; }
 @media (prefers-reduced-motion:reduce) { .flow-track i { transition:none; } }
+
+.flow-link { display:flex; align-items:center; justify-content:space-between; gap:.7rem; font-size:.78rem; }
+body[data-stale="true"] #action { opacity:.56; }

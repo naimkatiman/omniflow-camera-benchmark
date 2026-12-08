@@ -1,0 +1,169 @@
+/**
+ * The fitting area: eight rooms and one queue.
+ *
+ * The point of this module is the hidden capacity from the deck. A room
+ * that a shopper leaves is not usable again until a member of staff has
+ * checked it ('reset'). With nobody posted here, rooms wait for a floor
+ * member's next round and the queue grows beside rooms that are empty.
+ * With an attendant on post, a room is checked at once and the next
+ * shopper is waved straight in. No camera is modelled inside this zone:
+ * the engine knows room states because staff set them.
+ */
+import { FITTING_ROOM_COUNT, fittingRoomCentre, fittingRoomDoor, type Pt } from './layout'
+import { detour } from './nav'
+import { decideToBuy } from './journey'
+import { DT_S, FITTING } from './params'
+import { FIT_SLOTS, slotAt } from './queues'
+import { STREAM, randRange } from './rng'
+import {
+  FIT_ENTER, FIT_IN_ROOM, FIT_LEAVE, FIT_TO_DOOR, PH, shopperById, type FittingSim, type Shopper, type World,
+} from './world'
+
+export function createFitting(): FittingSim {
+  return {
+    rooms: Array.from({ length: FITTING_ROOM_COUNT }, () => ({ state: 'free' as const, sinceS: 0, shopperId: 0, claimedBy: null })),
+    queue: [],
+    noticeS: -1,
+    nextRoundS: FITTING.floorRoundEveryS * 0.5,
+    waitSumS: 0,
+    waitCount: 0,
+    recentWaits: [],
+    balked: 0,
+  }
+}
+
+/** True while a fitting-trained member of staff is posted here and has arrived. */
+export function attendantOnDuty(w: World): boolean {
+  for (const s of w.staff) if (s.task === 'fitting' && s.taskState === 'working') return true
+  return false
+}
+
+export function freeRoomCount(w: World): number {
+  let n = 0
+  for (const r of w.fitting.rooms) if (r.state === 'free') n++
+  return n
+}
+
+/** The vacated room that has waited longest and that nobody is already heading for, or -1. */
+export function oldestUnclaimedReset(w: World): number {
+  let best = -1
+  let since = Infinity
+  w.fitting.rooms.forEach((r, i) => {
+    if (r.state === 'reset' && r.claimedBy === null && r.sinceS < since) { since = r.sinceS; best = i }
+  })
+  return best
+}
+
+/** A member of staff has checked the room: it can be used again. */
+export function markRoomReady(w: World, room: number): void {
+  const r = w.fitting.rooms[room]
+  if (r.state !== 'reset') return
+  r.state = 'free'
+  r.sinceS = w.timeS
+  r.claimedBy = null
+}
+
+/** How long a queue this shopper will still join, from their patience. */
+function balkLength(s: Shopper): number {
+  return FITTING.balkMin + Math.floor(s.patienceU * (FITTING.balkMax - FITTING.balkMin + 1))
+}
+
+/** A shopper has walked up to the fitting queue: join it, or give up on trying on if it is too long. */
+export function arriveAtFitting(w: World, s: Shopper): void {
+  const f = w.fitting
+  if (f.queue.length >= balkLength(s)) {
+    f.balked++
+    s.tried = false
+    decideToBuy(w, s)
+    return
+  }
+  f.queue.push(s.id)
+  s.phase = PH.fitQueue
+  s.path = []
+  s.waitFromS = w.timeS
+}
+
+function recordWait(f: FittingSim, waitS: number): void {
+  f.waitSumS += waitS
+  f.waitCount++
+  f.recentWaits = [...f.recentWaits.slice(-(FITTING.recentWaits - 1)), waitS]
+}
+
+/** Sends the head of the queue to a free room once they have noticed it (or been waved in). */
+export function stepFitting(w: World): void {
+  const f = w.fitting
+  if (f.queue.length === 0 || freeRoomCount(w) === 0) {
+    f.noticeS = -1
+    return
+  }
+  const head = shopperById(w, f.queue[0])
+  if (head === null) {
+    f.queue.shift()
+    return
+  }
+  // Only the person actually standing at the front can be called.
+  const front = slotAt(FIT_SLOTS, 0)
+  if (Math.hypot(head.x - front[0], head.z - front[1]) > 1.6) return
+  if (f.noticeS < 0) {
+    f.noticeS = attendantOnDuty(w)
+      ? FITTING.attendantNoticeS
+      : randRange(w.rng, STREAM.movement, FITTING.noticeMinS, FITTING.noticeMaxS)
+  }
+  f.noticeS -= DT_S
+  if (f.noticeS > 1e-9) return
+  f.noticeS = -1
+  let room = -1
+  let nearest = Infinity
+  f.rooms.forEach((r, i) => {
+    const d = Math.abs(fittingRoomDoor(i)[0] - head.x)
+    if (r.state === 'free' && d < nearest) { nearest = d; room = i }
+  })
+  if (room < 0) return
+  f.queue.shift()
+  const r = f.rooms[room]
+  r.state = 'occupied'
+  r.sinceS = w.timeS
+  r.shopperId = head.id
+  recordWait(f, w.timeS - head.waitFromS)
+  head.phase = PH.fitting
+  head.sub = FIT_TO_DOOR
+  head.room = room
+  head.path = detour([head.x, head.z], fittingRoomDoor(room))
+}
+
+/** Handles the end of each walking leg of the fitting phase. */
+export function onFittingArrive(w: World, s: Shopper): void {
+  const door: Pt = fittingRoomDoor(s.room)
+  if (s.sub === FIT_TO_DOOR) {
+    s.sub = FIT_ENTER
+    s.noclip = true
+    s.path = [fittingRoomCentre(s.room)]
+  } else if (s.sub === FIT_ENTER) {
+    s.sub = FIT_IN_ROOM
+    s.timerS = s.fitS
+    s.face = 0
+  } else if (s.sub === FIT_LEAVE) {
+    const r = w.fitting.rooms[s.room]
+    r.state = 'reset'
+    r.sinceS = w.timeS
+    r.shopperId = 0
+    r.claimedBy = null
+    s.noclip = false
+    s.room = -1
+    s.tried = true
+    s.x = door[0]
+    s.z = door[1]
+    decideToBuy(w, s)
+  }
+}
+
+/** Time in the room is up: walk back out through the door. */
+export function leaveRoom(s: Shopper): void {
+  s.sub = FIT_LEAVE
+  s.path = [fittingRoomDoor(s.room)]
+}
+
+/** Average wait of everyone who has been given a room so far, seconds. */
+export function averageFitWait(f: FittingSim): number {
+  return f.waitCount > 0 ? f.waitSumS / f.waitCount : 0
+}

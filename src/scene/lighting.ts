@@ -37,6 +37,14 @@ function luma(c: Color): number {
   return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
 }
 
+/**
+ * What is left of the key light inside its own shadow, as a share of its colour. It stands in for the light a path
+ * tracer bounces into a shadow from the sunlit floor and walls around it: about a fifth of the key, and warmer than
+ * the key, since it has been off a warm-lit surface once. Measured against the offline targets: the counter shadows
+ * of S02 were a quarter darker in linear light without it. Read by shadowFilter.ts.
+ */
+export const BOUNCE = new Color('#ffffff').lerp(new Color(color.gold), 0.4).multiplyScalar(0.19)
+
 /** Light arriving on an upward face in full key light, as a multiple of albedo. */
 export const E_UP =
   (KEY_INTENSITY * KEY_DIR.y * luma(KEY_COLOR) + FILL_INTENSITY * FILL_DIR.y * luma(FILL_COLOR) + SKY_INTENSITY * luma(SKY_COLOR)) / Math.PI
@@ -103,15 +111,28 @@ export function unlit(hex: string): Color {
  * the fill casts no shadow, so on its own it leaves the floor under a rack or along a wall base almost as bright as
  * open floor. Open surfaces bake to 1 and are untouched, which keeps the paint calibration above true.
  */
-export const CONTACT_SHADE = 0.5
+export const CONTACT_SHADE = 0.4
 
-/** Adds the contact shade to a standard material's program. Call from onBeforeCompile. */
+/**
+ * Share of the baked occlusion that an upright face or an underside keeps; a face that looks straight up keeps all
+ * of it. The bake knows only the sky. In the offline targets the sunlit floor throws its light back onto every wall,
+ * counter side and shelf front that stands on it, which more than makes up for the sky those faces cannot see: a wall
+ * behind the counters renders white there, and came out mid grey here at the full share.
+ */
+export const UPRIGHT_SHADE = 0.3
+
+/**
+ * Replaces the renderer's use of the baked map in a standard material's program with the two rules above.
+ * Call from onBeforeCompile.
+ */
 export function addContactShade(shader: { fragmentShader: string }): void {
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <aomap_fragment>',
-    `#include <aomap_fragment>
-#ifdef USE_AOMAP
-  reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, ${CONTACT_SHADE.toFixed(3)});
+    `#ifdef USE_AOMAP
+  float faceUp = saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
+  float ambientOcclusion = ( texture2D( aoMap, vAoMapUv ).r - 1.0 ) * aoMapIntensity * mix( ${UPRIGHT_SHADE.toFixed(3)}, 1.0, faceUp ) + 1.0;
+  reflectedLight.indirectDiffuse *= ambientOcclusion;
+  reflectedLight.directDiffuse *= mix( 1.0, ambientOcclusion, ${CONTACT_SHADE.toFixed(3)} );
 #endif`,
   )
 }

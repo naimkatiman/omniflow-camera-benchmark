@@ -11,16 +11,19 @@
  * The walk mirrors blender/figures/figure_pose.py (the Cycles review renders
  * are posed by the Python copy) and src/scene/bake/exportFigures.ts (the
  * offline target renders): change them together. What a standing figure does
- * (weight shift, head, phone, reaching at a rack) exists only here.
+ * (weight shift, stance, where the hands rest, head, phone, reaching at a
+ * rack) exists only here.
  *
  * Per instance: aGait = cycle, walking 0 to 1, lean, seed; aLook = tone
  * indices of top, bottom, hair and skin; aState = bag, emphasis, stride
  * length as a share of the full step, activity (above 0 browsing at a rack,
  * below 0 waiting in a queue).
  */
-import { Color, MeshDepthMaterial, MeshStandardMaterial, Vector2, Vector4, type IUniform } from 'three'
+import { Color, MeshDepthMaterial, MeshStandardMaterial, Vector2, Vector3, Vector4, type IUniform } from 'three'
 import type { FigureVariant } from './manifest'
-import { EMPHASIS_STRENGTH, EMPHASIS_TONE, EMPHASIS_TRIM_SHARE, FIGURE_TONES, GHOST_FLATTEN, TONE, TONE_COUNT } from './palette'
+import {
+  EMPHASIS_STRENGTH, EMPHASIS_STRENGTH_PALE, EMPHASIS_TONE, EMPHASIS_TRIM_SHARE, FIGURE_TONES, GHOST_FLATTEN, GHOST_FLATTEN_PALE, GHOST_RIM, TONE, TONE_COUNT,
+} from './palette'
 
 /** Seconds, for the slow weight shift of standing figures. Shared by every crowd; set through setFigureClock. */
 const clock: IUniform<number> = { value: 0 }
@@ -55,6 +58,7 @@ uniform vec4 uArms;
 uniform vec4 uHand;
 uniform vec4 uGaitK;
 uniform vec2 uNeck;
+uniform vec3 uSide;
 uniform float uFigTime;
 uniform float uFigMotion;
 uniform float uFigGait;
@@ -84,9 +88,24 @@ const float PHONE_ELBOW = 1.7;
 const float PHONE_ACROSS = 0.75;
 const float PHONE_NOD = 0.38;
 const float BROWSE_NOD = 0.15;
-const float REACH_ARM = 1.0;
-const float REACH_ELBOW = 0.35;
+const float REACH_ARM = 0.62;
+const float REACH_ELBOW = 0.8;
 const float REACH_LEAN = 0.07;
+// Where the hands rest. An arm at rest hangs within HANG_SWING of straight down with the elbow let go.
+const float HANG_SWING = 0.07;
+const float HANG_ELBOW = 0.1;
+// Hands together in front of the body, and behind it: shoulder, elbow, and the forearm turned in across the body.
+const float CLASP_ARM = 0.04;
+const float CLASP_ELBOW = 0.28;
+const float CLASP_IN = 0.62;
+const float BEHIND_ARM = 0.36;
+const float BEHIND_IN = 0.55;
+// A garment held up in both hands at a rack.
+const float HOLD_ARM = 0.22;
+const float HOLD_ELBOW = 0.8;
+const float HOLD_IN = 0.75;
+// One foot a little ahead of the other.
+const float STANCE = 0.09;
 
 // Fore and aft position of one foot through the cycle (-1 to 1) and its lift (0 to 1).
 // Planted for the first half, travelling back at a constant rate so it does not slide;
@@ -110,6 +129,15 @@ void figTurn(inout vec3 p, inout vec3 n, vec2 pivot, float angle) {
   vec2 d = p.yz - pivot;
   p.yz = pivot + vec2(d.x * c + d.y * s, -d.x * s + d.y * c);
   n.yz = vec2(n.y * c + n.z * s, -n.y * s + n.z * c);
+}
+
+// Turn about a fore and aft axis through pivot (sideways, height). Positive swings a hanging limb to the figure's left.
+void figRoll(inout vec3 p, inout vec3 n, vec2 pivot, float angle) {
+  float c = cos(angle);
+  float s = sin(angle);
+  vec2 d = p.xy - pivot;
+  p.xy = pivot + vec2(d.x * c - d.y * s, d.x * s + d.y * c);
+  n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c);
 }
 
 // Turn about the vertical through a point fore or aft of the centre line. Positive turns the front to the figure's left.
@@ -145,6 +173,15 @@ void figPose(inout vec3 p, inout vec3 n) {
   // Some of the people waiting in a queue take out a phone for a while. Nobody does anywhere else: at a rack they reach for a garment.
   float phone = step(r.y, PHONE_SHARE) * smoothstep(-0.25, 0.15, sin(t * 0.12 + seed * 3.7)) * queue;
   float reach = browse * smoothstep(0.76, 0.94, sin(t * (0.52 + 0.3 * r.z) + seed * 4.3));
+  // At a rack about half the people, some of the time, hold a garment in both hands in front of them.
+  float hold = browse * step(0.45, r.w) * smoothstep(0.5, 0.8, sin(t * (0.23 + 0.12 * r.x) + seed * 6.1)) * (1.0 - reach);
+  // Away from the racks and with nothing to carry, each person has a habit: about a quarter fold their hands in
+  // front, one in six hold them behind the back, the rest let them hang. Staff stand with their hands behind them,
+  // which is how a member of staff is told from a customer in a line.
+  float settled = (1.0 - browse) * (1.0 - aState.x);
+  float resting = smoothstep(-0.5, -0.1, sin(t * 0.07 + seed * 2.9));
+  float clasp = step(PHONE_SHARE, r.y) * step(r.y, 0.66) * settled * resting * (1.0 - uSide.z);
+  float behind = max(step(0.84, r.y) * settled * resting, uSide.z);
   float headYaw = still * HEAD_TURN * look * (0.55 + 0.45 * r.w) * (1.0 - 0.3 * queue) * (1.0 - 0.75 * phone) * (1.0 - 0.6 * reach);
   float headNod = still * (HEAD_NOD * (r.z + 0.5 * sin(t * 0.47 + seed * 1.3)) + BROWSE_NOD * browse + PHONE_NOD * phone);
   // The hand that is free: the one without the bag, otherwise this person's own.
@@ -162,7 +199,9 @@ void figPose(inout vec3 p, inout vec3 n) {
     // A short step bends the knee less. Standing, the leg that carries no weight is let go at the knee.
     float gamma = uGaitK.y * walk * (0.45 + 0.55 * stride) * foot.y;
     float slack = still * IDLE_KNEE * max(0.0, -shift * legSide);
-    float beta = asin(clamp(halfStep * foot.x / leg, -0.95, 0.95)) + THIGH_LIFT * (gamma + slack);
+    // Nobody stands with their feet side by side: one is a little ahead, by person.
+    float stance = still * STANCE * (2.0 * r.w - 1.0) * legSide;
+    float beta = asin(clamp(halfStep * foot.x / leg, -0.95, 0.95)) + THIGH_LIFT * (gamma + slack) + stance;
     // A planted shoe stays level on the floor; a lifted one hangs a little from the shin.
     if (region > 3.5 && region < 4.5) {
       float walking = beta - THIGH_LIFT * slack - gamma;
@@ -183,12 +222,22 @@ void figPose(inout vec3 p, inout vec3 n) {
       float hang = still * (1.0 - 0.8 * carries);
       float own = side > 0.0 ? r.x : r.w;
       float busy = step(0.0, side * freeSide);
-      float arm = side * uGaitK.z * walk * stride * swing * ease
-        + hang * (0.1 * (own - 0.4) + 0.05 * sin(t * 0.53 + seed * (side + 2.0)) + busy * (PHONE_ARM * phone + REACH_ARM * reach));
-      float flex = walk * (ELBOW_REST + ELBOW_SWING * stride * max(0.0, side * swing)) * ease
-        + hang * (0.08 + 0.3 * own * (1.0 - busy * phone) + busy * (PHONE_ELBOW * phone + REACH_ELBOW * reach));
+      float oneHand = busy * max(phone, reach);
+      float loose = (1.0 - clasp) * (1.0 - behind) * (1.0 - hold);
+      // Each person swings the arms a little more or less than the next, and carries the elbows differently.
+      float arm = side * uGaitK.z * walk * stride * swing * ease * (0.72 + 0.4 * r.z)
+        + hang * (loose * (HANG_SWING * (2.0 * own - 1.0) + 0.03 * sin(t * 0.53 + seed * (side + 2.0)))
+          + busy * (PHONE_ARM * phone + REACH_ARM * reach)
+          + (1.0 - oneHand) * (CLASP_ARM * clasp - BEHIND_ARM * behind + HOLD_ARM * hold));
+      float flex = walk * (ELBOW_REST * (0.6 + 0.8 * own) + ELBOW_SWING * stride * max(0.0, side * swing)) * ease
+        + hang * (0.03 + HANG_ELBOW * own * loose * (1.0 - oneHand)
+          + busy * (PHONE_ELBOW * phone + REACH_ELBOW * reach)
+          + (1.0 - oneHand) * (CLASP_ELBOW * clasp + HOLD_ELBOW * hold));
+      float across = hang * (1.0 - oneHand) * (CLASP_IN * clasp + BEHIND_IN * behind + HOLD_IN * hold);
       if (isBag) figTurn(p, n, uHand.xy, -(arm + flex) * BAG_HANG);
       figTurn(p, n, uArms.zw, flex * _fig.z);
+      // Folded hands: the forearm turns in across the body about the elbow.
+      figRoll(p, n, vec2(-side * uSide.y, uArms.z), side * across * _fig.z);
       // A phone is held in front of the chest: the forearm turns in across the body.
       float armX = -side * abs(uHand.w);
       p.x -= armX;
@@ -230,10 +279,17 @@ void figTone() {
   else if (region < 4.5) index = ${TONE.shoes};
   else if (region < 5.5) index = ${TONE.bag};
   vec3 tone = uFigTones[index];
+  float light = dot(tone, vec3(0.2126, 0.7152, 0.0722));
   // Emphasis moves the clothes towards the blocked tone and leaves head and bag mostly alone, so it still reads as a person.
+  // Pale cloth is moved further: at the same share it would stop at pink, which reads as a figure half faded out.
   float cloth = (region > 1.5 && region < 3.5) ? 1.0 : (region > 0.5 && region < 4.5) ? ${EMPHASIS_TRIM_SHARE.toFixed(2)} : 0.0;
-  tone = mix(tone, uFigEmphasis, clamp(aState.y, 0.0, 1.0) * cloth * ${EMPHASIS_STRENGTH.toFixed(2)});
-  vFigTone = mix(tone, uFigTones[${TONE.ghost}], uFigGhost);
+  float share = mix(${EMPHASIS_STRENGTH.toFixed(2)}, ${EMPHASIS_STRENGTH_PALE.toFixed(2)}, smoothstep(0.12, 0.5, light));
+  tone = mix(tone, uFigEmphasis, clamp(aState.y, 0.0, 1.0) * cloth * share);
+  // Held at the last seen place: the colour goes and every part is drawn in towards the uncertain grey, but a pale
+  // shirt stays paler than dark trousers, so a held crowd is still separate people.
+  float grey = dot(tone, vec3(0.2126, 0.7152, 0.0722));
+  vec3 held = mix(vec3(grey), uFigTones[${TONE.ghost}], mix(${GHOST_FLATTEN.toFixed(2)}, ${GHOST_FLATTEN_PALE.toFixed(2)}, smoothstep(0.1, 0.6, grey)));
+  vFigTone = mix(tone, held, uFigGhost);
 }
 `
 
@@ -262,6 +318,8 @@ interface PoseUniforms {
   uHand: IUniform<Vector4>
   uGaitK: IUniform<Vector4>
   uNeck: IUniform<Vector2>
+  /** Sideways position of the left shoulder and elbow, and 1 for a staff body. */
+  uSide: IUniform<Vector3>
 }
 
 function poseUniforms(v: FigureVariant): PoseUniforms {
@@ -272,6 +330,7 @@ function poseUniforms(v: FigureVariant): PoseUniforms {
     uHand: { value: new Vector4(p.hand[0], p.hand[1], v.gait.bagSide, v.gait.bagX) },
     uGaitK: { value: new Vector4(v.gait.halfStep, v.gait.kneeFlex, v.gait.armSwing, p.hip[0] / REFERENCE_HIP_M) },
     uNeck: { value: new Vector2(p.neck[0], p.neck[1]) },
+    uSide: { value: new Vector3(v.arm.shoulderX, v.arm.elbowX, v.kind === 'staff' ? 1 : 0) },
   }
 }
 
@@ -300,7 +359,8 @@ export function createFigureMaterial(variant: FigureVariant, options: FigureMate
       uFigLive: { value: options.ghost ? 0 : 1 },
       uFigTones: tones,
       uFigEmphasis: emphasisTone,
-      uFigGhost: { value: options.ghost ? GHOST_FLATTEN : 0 },
+      uFigGhost: { value: options.ghost ? 1 : 0 },
+      uFigRim: { value: options.ghost ? GHOST_RIM : 0 },
     })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${POSE}\n${TONE_VERTEX}`)
@@ -311,8 +371,13 @@ export function createFigureMaterial(variant: FigureVariant, options: FigureMate
       .replace('#include <begin_vertex>', 'vec3 transformed = figP;')
       .replace('#include <shadowmap_vertex>', `${SHADOW_SKIP}\n#include <shadowmap_vertex>`)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vFigTone;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFigTone;\nuniform float uFigRim;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFigTone;')
+      // A held figure gets a paler edge, so one grey body in front of another, or of a rack, keeps its outline.
+      .replace(
+        '#include <opaque_fragment>',
+        'outgoingLight += uFigRim * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5);\n#include <opaque_fragment>',
+      )
   }
   material.customProgramCacheKey = () => 'omniflow-figure'
   return material

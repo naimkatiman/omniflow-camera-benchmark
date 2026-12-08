@@ -12,7 +12,7 @@
  *   perf=1                      measure frame intervals and show them; the page is ready when the measurement ends
  *   still=1                     force reduced motion on
  *   ghost=1                     draw everyone in the ghost look (areas the store cannot see)
- *   focus=<variant>, side=<degrees>, dist=<metres>, row=back   move the sheet camera in on one figure
+ *   focus=<variant>, side=<degrees>, dist=<metres>, row=back, z=<metres>, y=<metres>, tilt=<degrees>   move the sheet camera in on one figure
  *
  * window.__ready turns true once the meshes are loaded and drawn.
  */
@@ -28,7 +28,7 @@ import { Studio } from '../Studio'
 import { SLAB, SLAB_RECT } from '../dims'
 import { paint } from '../lighting'
 import { createFigureCrowd, setFigureReducedMotion } from './crowd'
-import { buildCast, writeCast, type PreviewView } from './previewCast'
+import { SHEET_COUNT, SHEET_PITCH_M, buildCast, writeCast, type PreviewView } from './previewCast'
 
 // The product's post chain is being reworked in this wave; if it fails to load the preview falls back to a plain render.
 const Effects = lazy(() => import('../Effects').then((m) => ({ default: m.Effects })))
@@ -68,8 +68,11 @@ const FOCUS = query.has('focus') ? Number(query.get('focus')) : null
 const SIDE = Number(query.get('side') ?? 1.5) || 0
 /** dist=<metres> overrides how far back the focus camera stands, for looking at one joint. */
 const DIST = Number(query.get('dist') ?? 7.4) || 7.4
+/** y=<metres> is the height the focus camera looks at, tilt=<degrees> how far down it looks. */
+const HEIGHT = Number(query.get('y') ?? 0.86) || 0.86
+const TILT = Number(query.get('tilt') ?? 14) || 14
 /** row=back aims the focus camera at the walking row instead of the standing one. */
-const ROW_Z = query.get('row') === 'back' ? -1.7 : 0.6
+const ROW_Z = query.has('z') ? Number(query.get('z')) || 0 : query.get('row') === 'back' ? -1.7 : 0.6
 
 // The product fits its framings to the store at run time, so the preview keeps fixed copies: the overview's and the pay
 // shot's angles from src/scene/camera.ts, at distances that draw a figure the size it has in those shots (about 50 and
@@ -78,7 +81,7 @@ const CAMERAS: Record<PreviewView, CameraPose> = {
   wide: orbit([1.9, 0, 1.9], 24, 38, 66, 24),
   close: orbit([10.0, 0.5, 3.7], -18, 40, 17.5, 22),
   // Low and level, like a model photographed from the table edge.
-  sheet: FOCUS === null ? orbit([0, 0.78, -0.2], SIDE, 12, 18, 20) : orbit([(FOCUS - 4.5) * 1.02, 0.86, ROW_Z], SIDE, 14, DIST, 20),
+  sheet: FOCUS === null ? orbit([0, 0.78, -0.2], SIDE, 12, 20, 20) : orbit([(FOCUS - (SHEET_COUNT - 1) / 2) * SHEET_PITCH_M, HEIGHT, ROW_Z], SIDE, TILT, DIST, 20),
 }
 
 interface PerfResult { frames: number; meanMs: number; p95Ms: number; maxMs: number; writeMs: number }

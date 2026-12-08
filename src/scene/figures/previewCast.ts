@@ -44,7 +44,11 @@ function mulberry(seed: number): () => number {
 }
 
 const QUEUE_LENGTH = 14
-const SHOPPER_VARIANTS = 8
+const SHOPPER_VARIANTS = 11
+const STAFF_VARIANTS = 2
+/** The sheet: every body once, this far apart. */
+export const SHEET_COUNT = SHOPPER_VARIANTS + STAFF_VARIANTS
+export const SHEET_PITCH_M = 0.86
 /** Length of the beat a stop-and-go figure paces. */
 const PACE_M = 2.4
 
@@ -119,10 +123,10 @@ function loadCast(count: number): Actor[] {
 /** Every variant alone: front row standing and facing the camera, back row caught mid-stride from the side. */
 function sheetCast(): Actor[] {
   const cast: Actor[] = []
-  for (let v = 0; v < 10; v++) {
+  for (let v = 0; v < SHEET_COUNT; v++) {
     const staff = v >= SHOPPER_VARIANTS
     const variant = staff ? v - SHOPPER_VARIANTS : v
-    const x = (v - 4.5) * 1.02
+    const x = (v - (SHEET_COUNT - 1) / 2) * SHEET_PITCH_M
     // The standing row alternates queueing and browsing, so both sets of gestures can be checked on every body.
     cast.push({ ...stander(x, 1.5, 0.35, variant), staff, bag: !staff && v % 2 === 1, activity: staff ? 0 : v % 2 === 0 ? -1 : 1 })
     cast.push({

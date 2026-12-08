@@ -10,7 +10,7 @@ from math import asin, cos, pi, radians, sin, sqrt
 
 from figure_geo import (
     ACCENT, ARM_L, BAG, BOTTOM, HAIR, LEG_L, LEG_R, NONE, SHOES, SKIN, TOP,
-    Geo, add, aring, cap_rings, hring, lerp, lerp3, mul, norm, smoothstep, sub,
+    Geo, add, aring, cap_rings, cross, dot, hring, lerp, lerp3, mul, norm, smoothstep, sub,
 )
 
 # Round enough that no flat face shows on a head or a shoulder at the closest shot (a figure about 250 px tall).
@@ -19,7 +19,16 @@ HEAD_SEGMENTS = 12
 LEG_SEGMENTS = 8
 ARM_SEGMENTS = 8
 NECK_SEGMENTS = 8
+HAND_SEGMENTS = 6
 HEM_HANG = 0.007
+# The face is one flat plane from brow to chin, set this share of the head's depth forward of its centre and leaning
+# back by this slope, so it takes the light from above as one value and the cheeks beside it as another. It carries
+# no features: no eyes, nose or mouth.
+FACE_FORWARD = 0.90
+FACE_SLOPE = 0.12
+# The arms hang as close to the body as the clothes allow: the least angle out from the side, in degrees, at which
+# the hand clears the cloth beside it by HAND_CLEAR of the height.
+ABDUCT_MIN, ABDUCT_MAX, HAND_CLEAR = 6.0, 14.0, 0.010
 
 
 def _sections(female, bw, bd, bs):
@@ -90,17 +99,51 @@ class Body:
         k = max(0.0, 1.0 - abs(x / hw) ** power)
         return zc + hd * k ** (1.0 / power)
 
+    def outer(self, yf):
+        """Half width of whatever is worn at height fraction yf, as a fraction of the height: what a hanging hand must clear."""
+        sp = self.sp
+        top = sp['top']
+        hem = top['hem']
+        hw = self.section(yf)[0] / self.H
+        if yf >= hem:
+            low = smoothstep(0.53, hem, yf) if hem < 0.5 else 0.0
+            return hw + top.get('ease', 0.004) + top.get('flare', 0.0) * low + (HEM_HANG if yf - hem < 0.03 else 0.0)
+        skirt = self.skirt_spec()
+        if skirt and yf >= skirt['hem']:
+            return lerp(hw, skirt['hw'], smoothstep(0.52, skirt['hem'], yf)) + 0.004
+        return 0.052 + 0.049 * self.bl
+
+    def skirt_spec(self):
+        """The skirt this figure wears, if any: hem and top as height fractions, half width and half depth at the hem."""
+        sp = self.sp
+        if sp.get('skirt'):
+            return sp['skirt']
+        if sp['bottom'] == 'hidden':
+            return {'hem': sp.get('skirt_hem', 0.058), 'hw': sp.get('skirt_hw', 0.098), 'hd': sp.get('skirt_hd', 0.074), 'top': 0.36}
+        return None
+
     def _arm_chain(self):
         H = self.H
-        abduct = radians(self.sp.get('abduct', 11.5))
-        bend = radians(13.0)
+        bend = radians(9.0)
         s = self.shoulder
-        d_upper = norm((sin(abduct), -cos(abduct), 0.0))
-        d_fore = norm((sin(abduct) * 0.45, -cos(bend), sin(bend)))
-        self.elbow = add(s, mul(d_upper, 0.168 * H))
-        self.wrist = add(self.elbow, mul(d_fore, 0.142 * H))
-        self.hand_c = add(self.wrist, mul(d_fore, 0.040 * H))
-        self.hand_tip = add(self.wrist, mul(d_fore, 0.066 * H))
+        degrees = self.sp.get('abduct')
+        steps = [degrees] if degrees is not None else [ABDUCT_MIN + 0.5 * k for k in range(int((ABDUCT_MAX - ABDUCT_MIN) * 2) + 1)]
+        for degrees in steps:
+            abduct = radians(degrees)
+            d_upper = norm((sin(abduct), -cos(abduct), 0.0))
+            d_fore = norm((sin(abduct) * 0.45, -cos(bend), sin(bend)))
+            elbow = add(s, mul(d_upper, 0.168 * H))
+            wrist = add(elbow, mul(d_fore, 0.142 * H))
+            hand_c = add(wrist, mul(d_fore, 0.040 * H))
+            # The side of the hand that faces the thigh, against the cloth at that height and at the hem above it.
+            inner = hand_c[0] / H - 0.012
+            if inner - max(self.outer(hand_c[1] / H), self.outer(wrist[1] / H)) >= HAND_CLEAR:
+                break
+        self.abduct_deg = degrees
+        self.elbow = elbow
+        self.wrist = wrist
+        self.hand_c = hand_c
+        self.hand_tip = add(wrist, mul(d_fore, 0.078 * H))
         self.d_upper = d_upper
         self.d_fore = d_fore
 
@@ -250,26 +293,53 @@ class Body:
         pole = add(s, mul(du, -0.86 * rs))
         deltoid = aring(add(s, mul(du, -0.58 * rs)), du, rs * 0.76, rs * 0.80, ARM_SEGMENTS)
         at_joint = aring(add(s, mul(du, 0.10 * rs)), du, rs, rs * 1.04, ARM_SEGMENTS)
-        # A mitten: palm towards the thigh, wider than the wrist, a short taper and a flat end. A hand drawn
-        # to a point, however blunt, reads as a sharpened stick.
-        hand = aring(self.hand_c, df, 0.0190 * H, 0.0250 * H, ARM_SEGMENTS)
-        knuckles = aring(self.hand_tip, df, 0.0150 * H, 0.0200 * H, ARM_SEGMENTS)
         if sleeves == 'short':
             cuff_at = add(s, mul(du, 0.090 * H))
             cuff = aring(cuff_at, du, rs * 0.99, rs * 1.03, ARM_SEGMENTS)
             g.loft([deltoid, at_joint, cuff], self.fixed(ARM_L, 1.0, 0.0, sleeve_region), start='pole', start_pt=pole)
             inner = aring(add(s, mul(du, 0.070 * H)), du, rs * 0.82, rs * 0.86, ARM_SEGMENTS)
-            rings = [inner, aring(e, mid, r_elbow, r_elbow * 1.04, ARM_SEGMENTS), aring(w, df, r_wrist, r_wrist * 1.1, ARM_SEGMENTS), hand, knuckles]
-            weights = [0.0, 0.5, 1.0, 1.0, 1.0]
-            g.loft(rings, lambda _p, i: (ARM_L, 1.0, weights[i], SKIN), end='flat')
+            rings = [inner, aring(e, mid, r_elbow, r_elbow * 1.04, ARM_SEGMENTS), aring(w, df, r_wrist, r_wrist * 1.1, ARM_SEGMENTS)]
+            weights = [0.0, 0.5, 1.0]
+            g.loft(rings, lambda _p, i: (ARM_L, 1.0, weights[i], SKIN))
+            self._hand(-0.008, r_wrist * 0.9)
         else:
             cuff_at = add(w, mul(df, -0.012 * H))
             rings = [deltoid, at_joint, aring(e, mid, r_elbow * 1.08, r_elbow * 1.12, ARM_SEGMENTS), aring(cuff_at, df, r_wrist * 1.42, r_wrist * 1.50, ARM_SEGMENTS)]
             weights = [0.0, 0.0, 0.5, 1.0]
             g.loft(rings, lambda _p, i: (ARM_L, 1.0, weights[i], sleeve_region), start='pole', start_pt=pole)
-            inner = aring(add(w, mul(df, -0.024 * H)), df, r_wrist, r_wrist * 1.1, ARM_SEGMENTS)
-            g.loft([inner, hand, knuckles], self.fixed(ARM_L, 1.0, 1.0, SKIN), end='flat')
+            self._hand(-0.024, r_wrist)
         g.mirror_from(mark)
+
+    def _hand(self, start, r_wrist):
+        """
+        The left hand, hanging with the palm towards the thigh: a wrist, a flat palm, the fingers as one block
+        that curls in a little at the tips, and a thumb along the front edge. No single fingers: at the nearest
+        camera a hand is a dozen pixels, and what has to read is palm, fingers and thumb. start is where the
+        wrist begins, as a height fraction along the forearm from the wrist joint (negative is up the sleeve).
+        """
+        H, g, w = self.H, self.g, self.wrist
+        axis = norm(self.d_fore)
+        fore = norm(sub((0.0, 0.0, 1.0), mul(axis, dot((0.0, 0.0, 1.0), axis))))
+        out = cross(fore, axis)
+
+        def at(along, inward=0.0, forward=0.0):
+            return add(w, add(mul(axis, along * H), add(mul(out, -inward * H), mul(fore, forward * H))))
+
+        curl = norm(add(axis, mul(out, -0.4)))
+        # Broad and blunt: a hand that tapers reads as a blade. The fingers end square.
+        rings = [
+            aring(at(start), axis, r_wrist, r_wrist * 1.1, HAND_SEGMENTS),
+            aring(at(0.022), axis, 0.0125 * H, 0.0245 * H, HAND_SEGMENTS),
+            aring(at(0.050, 0.001), axis, 0.0120 * H, 0.0245 * H, HAND_SEGMENTS, power=2.6),
+            aring(at(0.078, 0.010, 0.002), curl, 0.0105 * H, 0.0215 * H, HAND_SEGMENTS, power=2.6),
+        ]
+        rig = self.fixed(ARM_L, 1.0, 1.0, SKIN)
+        g.loft(rings, rig, end='flat')
+        # The thumb leaves the palm at its front edge and stands off it, pointing forward and down.
+        d = norm(add(mul(axis, 0.62), add(mul(fore, 0.76), mul(out, -0.18))))
+        base = at(0.018, 0.002, 0.019)
+        thumb = [aring(base, d, 0.0082 * H, 0.0090 * H, 4), aring(add(base, mul(d, 0.022 * H)), d, 0.0072 * H, 0.0078 * H, 4)]
+        g.loft(thumb, rig, end='pole', end_pt=add(base, mul(d, 0.034 * H)))
 
     # ----- head -------------------------------------------------------------------
 
@@ -281,13 +351,23 @@ class Body:
             a = radians(lat)
             k = cos(a)
             zc = cz
+            narrow = 1.0
             if lat < 0:
-                # The jaw narrows and sits forward of the skull.
+                # The jaw sits forward of the skull and narrows to the chin, more from side to side than front to back.
                 k *= 1.0 + 0.16 * sin(a)
-                zc += -0.010 * H * sin(a)
+                narrow = 1.0 + 0.22 * sin(a)
+                zc += -0.012 * H * sin(a)
             else:
                 zc -= 0.005 * H * sin(a)
-            rings.append(hring(cx, cy + self.head_ry * sin(a), zc, self.head_rx * k, self.head_rz * k, HEAD_SEGMENTS, egg=-0.05))
+            y = cy + self.head_ry * sin(a)
+            ring = hring(cx, y, zc, self.head_rx * k * narrow, self.head_rz * k, HEAD_SEGMENTS, egg=-0.05)
+            if -40.0 < lat < 30.0:
+                # The face: the three points at the front are put on one plane, so it meets the cheeks beside it
+                # along an edge the light can turn on.
+                plane = cz + FACE_FORWARD * self.head_rz - FACE_SLOPE * (y - cy)
+                for i in (HEAD_SEGMENTS - 1, 0, 1):
+                    ring[i] = (ring[i][0], y, plane)
+            rings.append(ring)
         # The head turns and nods as one piece (upper weight 1); the neck follows from nothing at its base.
         skin = self.fixed(NONE, 1.0, 0, SKIN)
         # No crown: every figure wears hair, a hat or a scarf over it.
@@ -310,27 +390,53 @@ class Body:
             """Rig for hair or cloth that hangs from the head: it follows the head at `high` and stays on the body at `low`."""
             return lambda p, _i: (NONE, smoothstep(low * H, high * H, p[1]), 0.0, HAIR)
 
-        def cap(delta, rim, centre=(0.0, 0.002, -0.006), tall=0.0, bands=3):
+        def cap(delta, rim, centre=(0.0, 0.002, -0.006), tall=0.0, bands=3, tuck=0.3):
+            """
+            A cap of hair. delta is how far it stands off the head; tuck is the share of that left at the
+            hairline, so the hair has its body over the crown and closes in on the head at its edge.
+            """
             c = (cx + centre[0] * H, cy + centre[1] * H, cz + centre[2] * H)
             # Close to the head at the sides, fuller on top and behind: hair, not a helmet.
             r = (rx + delta * 0.75 * H, ry + (delta + tall) * H, rz + delta * 1.25 * H)
-            pole, rings = cap_rings(c, r, rim, HEAD_SEGMENTS, bands)
+            edge = (rx + delta * tuck * 0.75 * H, ry + (delta * tuck + tall) * H, rz + delta * tuck * 1.25 * H)
+            pole, rings = cap_rings(c, r, rim, HEAD_SEGMENTS, bands, r_rim=edge)
+            # Over the brow the hair lies on the face plane, not on the ball the head would be without it:
+            # otherwise the fringe stands off the forehead like the brim of a helmet.
+            for ring, lip in zip(rings[-2:], (0.012, 0.004)):
+                for i, q in enumerate(ring):
+                    plane = cz + FACE_FORWARD * rz - FACE_SLOPE * (q[1] - cy) + lip * H
+                    if q[2] > plane:
+                        ring[i] = (q[0], q[1], plane)
             g.loft(rings, rig, start='pole', start_pt=pole)
 
-        def rim3(front, side, back):
-            """The hairline as degrees down from the crown at the brow, over the ear and at the nape."""
+        def hairline(front, temple, cheek, ear, behind, low, nape, part=0.0):
+            """
+            The hairline as degrees down from the crown, at the seven places a twelve-sided cap has a point
+            between the middle of the brow and the nape. part lowers it over one temple and raises it over the
+            other: hair that falls to one side.
+            """
+            table = (front, temple, cheek, ear, behind, low, nape)
+            sweep = (0.0, 1.0, 0.6, 0.0, 0.0, 0.0, 0.0)
+
             def rim(th):
-                s = sin(th)
-                # Eased between the three, so the hairline is one curve and not three straight runs.
-                return radians(side + (front - side) * smoothstep(0.0, 1.0, s) + (back - side) * smoothstep(0.0, 1.0, -s))
+                k = int(round((th - pi / 2) / (pi / 6))) % 12
+                d = min(k, 12 - k)
+                # Points 1 to 5 are on the figure's right.
+                return radians(table[d] + (part if k < 6 else -part) * sweep[d])
             return rim
 
         if style == 'short':
-            cap(0.012, rim3(60, 87, 120))
+            cap(0.013, hairline(58, 60, 74, 88, 100, 110, 114, part=6), tall=0.003)
         elif style == 'full':
-            cap(0.017, rim3(63, 92, 126))
+            cap(0.019, hairline(64, 66, 80, 95, 106, 118, 122, part=-7), tall=0.004, tuck=0.4)
+        elif style == 'fringe':
+            # Cut straight across the brow and worn forward.
+            cap(0.016, hairline(72, 70, 80, 92, 103, 113, 118, part=3), centre=(0.0, 0.002, -0.002), tall=0.002, tuck=0.45)
+        elif style == 'crop':
+            # Very short and going back at the temples.
+            cap(0.007, hairline(60, 60, 72, 87, 98, 107, 110), tuck=0.5)
         elif style == 'long':
-            cap(0.013, rim3(60, 100, 124))
+            cap(0.014, hairline(58, 64, 84, 100, 112, 122, 124, part=6), tall=0.002)
             fall = [
                 hring(0.0, 0.925 * H, -0.030 * H, 0.050 * H, 0.034 * H, 8),
                 hring(0.0, 0.850 * H, -0.044 * H, 0.060 * H, 0.032 * H, 8),
@@ -338,21 +444,31 @@ class Body:
             ]
             g.loft(list(reversed(fall)), hanging(0.745, 0.935), start='pole', start_pt=(0.0, 0.735 * H, -0.058 * H))
         elif style == 'bob':
-            # Centre lowered and height raised by the same amount: the crown stays put, the sides reach the jaw.
-            cap(0.014, rim3(62, 112, 126), centre=(0.0, -0.020, -0.008), tall=0.020)
-        elif style == 'bun':
-            cap(0.011, rim3(57, 93, 120))
-            c = (0.0, cy + 0.052 * H, cz - 0.052 * H)
-            r = 0.027 * H
-            rings = [hring(c[0], c[1] + r * sin(radians(a)), c[2], r * cos(radians(a)), r * cos(radians(a)), 6) for a in (-35.0, 35.0)]
-            g.loft(rings, rig, start='pole', start_pt=(c[0], c[1] - r, c[2]), end='pole', end_pt=(c[0], c[1] + r, c[2]))
+            # Centre lowered and height raised by the same amount: the crown stays put, the sides reach the jaw
+            # and turn in under it.
+            cap(0.015, hairline(63, 70, 102, 113, 118, 124, 126, part=-6), centre=(0.0, -0.020, -0.008), tall=0.020, tuck=0.55)
+        elif style in ('bun', 'ponytail'):
+            cap(0.012, hairline(57, 60, 76, 92, 104, 115, 119, part=5))
+            if style == 'bun':
+                c = (0.0, cy + 0.052 * H, cz - 0.052 * H)
+                r = 0.027 * H
+                rings = [hring(c[0], c[1] + r * sin(radians(a)), c[2], r * cos(radians(a)), r * cos(radians(a)), 6) for a in (-35.0, 35.0)]
+                g.loft(rings, rig, start='pole', start_pt=(c[0], c[1] - r, c[2]), end='pole', end_pt=(c[0], c[1] + r, c[2]))
+            else:
+                # Tied high at the back: it stands off the head, then hangs to the shoulders.
+                tail = [
+                    aring((0.0, cy + 0.040 * H, cz - 0.060 * H), (0.0, -0.45, -1.0), 0.021 * H, 0.022 * H, 5),
+                    aring((0.0, cy - 0.015 * H, cz - 0.090 * H), (0.0, -1.0, -0.12), 0.025 * H, 0.025 * H, 5),
+                    aring((0.0, cy - 0.075 * H, cz - 0.086 * H), (0.0, -1.0, 0.1), 0.019 * H, 0.019 * H, 5),
+                ]
+                g.loft(tail, rig, start='pole', start_pt=(0.0, cy + 0.050 * H, cz - 0.046 * H), end='pole', end_pt=(0.0, cy - 0.100 * H, cz - 0.080 * H))
         elif style in ('hijab', 'hijab_long'):
             # The scarf is a shell set back from the face: where the head pushes through it is the face opening,
             # a clean oval with no edge to model. It covers the brow and wraps under the chin.
             rings = [
                 hring(0.0, cy + 0.74 * ry, cz - 0.014 * H, (rx + 0.011 * H) * 0.72, (rz + 0.012 * H) * 0.78, HEAD_SEGMENTS),
-                hring(0.0, cy + 0.10 * ry, cz - 0.012 * H, rx + 0.012 * H, rz + 0.004 * H, HEAD_SEGMENTS),
-                hring(0.0, cy - 0.80 * ry, cz - 0.012 * H, rx + 0.006 * H, rz + 0.004 * H, HEAD_SEGMENTS),
+                hring(0.0, cy + 0.10 * ry, cz - 0.019 * H, rx + 0.012 * H, rz + 0.004 * H, HEAD_SEGMENTS),
+                hring(0.0, cy - 0.80 * ry, cz - 0.017 * H, rx + 0.006 * H, rz + 0.004 * H, HEAD_SEGMENTS),
             ]
             if style == 'hijab':
                 # Worn round: it rests on the shoulders and falls in a soft curve over the chest and back.
@@ -370,14 +486,14 @@ class Body:
             # The part round the head turns with it; what lies on the shoulders stays there.
             g.loft(rings, hanging(0.852, 0.880), start='pole', start_pt=(0.0, cy + ry + 0.009 * H, cz - 0.014 * H))
         elif style == 'songkok':
-            cap(0.006, rim3(46, 84, 114), bands=2)
+            cap(0.006, hairline(46, 50, 68, 84, 96, 108, 114), bands=2, tuck=0.6)
             rings = [
                 hring(0.0, cy + 0.36 * ry, cz - 0.004 * H, rx * 0.985 + 0.004 * H, rz * 0.985 + 0.004 * H, HEAD_SEGMENTS, power=2.3),
                 hring(0.0, cy + ry + 0.030 * H, cz - 0.004 * H, rx * 0.90, rz * 0.93, HEAD_SEGMENTS, power=2.3),
             ]
             g.loft(rings, rig, end='flat')
         elif style == 'cap':
-            cap(0.011, rim3(66, 84, 104))
+            cap(0.011, hairline(66, 70, 78, 84, 92, 100, 104), tuck=0.7)
             # The peak: a thin closed lens over the brow.
             y = cy + (ry + 0.011 * H) * cos(radians(66)) + 0.002 * H
             z0 = cz - 0.006 * H + (rz + 0.014 * H) * sin(radians(66)) * 0.86
@@ -494,17 +610,57 @@ class Body:
             rings.append(pts)
         g.loft(rings, rig, closed=False, ref=(0.0, 0.5 * H, -0.3 * H))
 
+    def band(self, top, low, region, lift=0.012):
+        """Staff mark: a band of cloth right round the body between two height fractions, so the mark shows from behind too."""
+        H, g = self.H, self.g
+        off = lift * H + self.sp['top'].get('ease', 0.004) * H
+        rings = []
+        for yf in (low, top):
+            hw, hd, zc = self.section(yf)
+            rings.append(hring(0.0, yf * H, zc, hw + off, hd + off, TORSO_SEGMENTS, power=self.sp['top'].get('power', 2.5), phase=0.5))
+        g.loft(rings, self.drape(region))
+
+    def backpack(self):
+        """
+        A small pack on the back with a strap over each shoulder. It takes the tone of the trousers, which the
+        palette always sets against the top, so it shows from every side without a tone of its own.
+        """
+        H, g = self.H, self.g
+        rig = self.fixed(NONE, 0, 0, BOTTOM)
+        rings = []
+        for yf, rx, rz in ((0.580, 0.058, 0.026), (0.615, 0.074, 0.040), (0.765, 0.070, 0.038), (0.805, 0.052, 0.024)):
+            _hw, hd, zc = self.section(yf)
+            # Each ring leans on the back at its own height and is sunk a little into it.
+            rings.append(hring(0.0, yf * H, zc - hd - (rz - 0.010) * H, rx * H, rz * H, 6, power=3.2, phase=0.5))
+        g.loft(rings, rig, start='flat', end='flat')
+        lift = 0.006 * H + self.sp['top'].get('ease', 0.004) * H
+        half = 0.011 * H
+        for side in (1.0, -1.0):
+            left, right = [], []
+            for xf, yf in ((0.052, 0.842), (0.062, 0.790), (0.074, 0.715)):
+                x = side * xf * H
+                for edge, bucket in ((-half, left), (half, right)):
+                    px = x + edge
+                    bucket.append((px, yf * H, self.front(px, yf) + lift))
+            g.begin(ref=(0.0, 0.76 * H, -0.2 * H))
+            ids_l = [g.point(p, rig(p, 0)) for p in left]
+            ids_r = [g.point(p, rig(p, 0)) for p in right]
+            for k in range(2):
+                g.f.append((ids_l[k], ids_r[k], ids_r[k + 1], ids_l[k + 1]))
+            g.end()
+
     # ----- assembly ---------------------------------------------------------------
 
     def build(self):
         sp = self.sp
         self.torso()
         bottom = sp['bottom']
+        skirt = self.skirt_spec()
         if bottom == 'trousers' and sp['top']['hem'] > 0.46:
             # Under a tunic the seat is never seen, and the cloth swinging back with the rear leg would show it.
             self.pelvis()
-        elif bottom == 'hidden':
-            self.skirt(sp.get('skirt_hem', 0.058), BOTTOM, sp.get('skirt_hw', 0.098), sp.get('skirt_hd', 0.074), top=0.36)
+        elif skirt:
+            self.skirt(skirt['hem'], BOTTOM, skirt['hw'], skirt['hd'], top=skirt['top'])
         self.legs()
         self.arms()
         self.head(with_neck=sp['hair'] not in ('hijab', 'hijab_long'))
@@ -513,6 +669,10 @@ class Body:
             self.lanyard()
         if sp.get('apron'):
             self.apron()
+        for top, low in sp.get('bands', ()):
+            self.band(top, low, ACCENT)
+        if sp.get('backpack'):
+            self.backpack()
         if sp.get('bag'):
             self.bag()
         self.g.orient()
@@ -541,6 +701,10 @@ class Body:
             # Sideways position of the hand that carries the bag: where the bag folds away to.
             'bagX': (1.0 if sp.get('bag', 'R') == 'L' else -1.0) * self.hand_c[0],
             'shoulderWidth': 2 * (self.shoulder[0] + 0.034 * H * self.bl),
+            # Sideways position of the left shoulder and elbow joints: what the arms turn about when they fold across the body.
+            'shoulderX': self.shoulder[0],
+            'elbowX': self.elbow[0],
+            'abductDeg': self.abduct_deg,
             'footprint': sqrt((0.05 * H) ** 2 + (0.075 * H) ** 2),
         }
 

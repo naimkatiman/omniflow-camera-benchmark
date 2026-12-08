@@ -119,13 +119,13 @@ export function StoreScene(): ReactNode {
       <Studio onTableClick={() => useApp.getState().setStage(null)} />
       <CameraRig />
       <group ref={main}>
-        <StoreModel label="OmniFlow">
+        <StoreModel label="OmniFlow" arm="main">
           <LiveSlot arm="main" />
         </StoreModel>
       </group>
       {baselineMounted && (
         <group ref={baseline} position={[-COMPARE_HALF_GAP - BASELINE_TRAVEL, 0, 0]}>
-          <StoreModel label="Baseline">
+          <StoreModel label="Baseline" arm="shadow">
             <LiveSlot arm="shadow" />
           </StoreModel>
         </group>

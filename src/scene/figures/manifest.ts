@@ -40,6 +40,8 @@ export interface FigureVariant {
     bagX: number
   }
   shoulderWidth: number
+  /** Sideways position of the left shoulder and elbow joints, metres: what the arms turn about when the hands fold across the body. */
+  arm: { shoulderX: number; elbowX: number }
 }
 
 export interface FigureManifest {
@@ -112,6 +114,7 @@ function parseVariant(raw: unknown, index: number): FigureVariant {
   if (headwear !== 'none' && headwear !== 'scarf' && headwear !== 'hat') throw new Error(`figures.json: ${where}.headwear is ${headwear}`)
   const pivots = record(raw, 'pivots', where)
   const gait = record(raw, 'gait', where)
+  const arm = record(raw, 'arm', where)
   return {
     index,
     mesh: text(raw, 'mesh', where),
@@ -139,6 +142,7 @@ function parseVariant(raw: unknown, index: number): FigureVariant {
       bagX: num(gait, 'bagX', where),
     },
     shoulderWidth: num(raw, 'shoulderWidth', where),
+    arm: { shoulderX: num(arm, 'shoulderX', where), elbowX: num(arm, 'elbowX', where) },
   }
 }
 

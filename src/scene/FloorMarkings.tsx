@@ -3,6 +3,7 @@ import { Text } from '@react-three/drei'
 import { COUNTERS, ENTRANCE, EXIT, STORE, ZONES, ZONE_ORDER } from '../sim/layout'
 import type { ZoneId } from '../sim/types'
 import { COUNTER, SLAB, WALL } from './dims'
+import { useDetailSwap } from './detail'
 import { FONT } from './font'
 import { floorLetterPaint, printWhiteOnTop, slabWordPaint } from './materials'
 
@@ -16,6 +17,8 @@ const PAINT_Y = 0.003
  */
 const DOOR_WORD_Z = STORE.z1 + WALL.thickness + (SLAB.lip - 0.045) / 2
 const DOOR_WORD_SIZE = 0.3
+/** The door words are lettered while a metre covers this many pixels. Below that (overview, comparison) they are smudges. */
+const DOOR_WORD_PIXELS_PER_METRE = 34
 
 /** Bay-marking size per zone, fitted to the room each one has. */
 const LETTER_SIZE: Record<ZoneId, number> = { A: 4.6, B: 3.7, C: 2.7, D: 4.0 }
@@ -25,6 +28,7 @@ const LETTER_SIZE: Record<ZoneId, number> = { A: 4.6, B: 3.7, C: 2.7, D: 4.0 }
  * base outside the doors, and the counter numbers.
  */
 export function FloorMarkings(): ReactNode {
+  const { fine: doorWords } = useDetailSwap(DOOR_WORD_PIXELS_PER_METRE)
   return (
     <>
       {ZONE_ORDER.map((id) => (
@@ -43,22 +47,24 @@ export function FloorMarkings(): ReactNode {
           {id}
         </Text>
       ))}
-      {([['Entrance', ENTRANCE.centre[0]], ['Exit', EXIT.centre[0]]] as const).map(([word, x]) => (
-        <Text
-          key={word}
-          font={FONT.semibold}
-          fontSize={DOOR_WORD_SIZE}
-          letterSpacing={0.06}
-          material={slabWordPaint}
-          position={[x, SLAB.top + 0.002, DOOR_WORD_Z]}
-          rotation={FLAT}
-          anchorX="center"
-          anchorY="middle"
-          renderOrder={-10}
-        >
-          {word}
-        </Text>
-      ))}
+      <group ref={doorWords} position={[0, SLAB.top + 0.002, DOOR_WORD_Z]}>
+        {([['Entrance', ENTRANCE.centre[0]], ['Exit', EXIT.centre[0]]] as const).map(([word, x]) => (
+          <Text
+            key={word}
+            font={FONT.semibold}
+            fontSize={DOOR_WORD_SIZE}
+            letterSpacing={0.06}
+            material={slabWordPaint}
+            position={[x, 0, 0]}
+            rotation={FLAT}
+            anchorX="center"
+            anchorY="middle"
+            renderOrder={-10}
+          >
+            {word}
+          </Text>
+        ))}
+      </group>
       {COUNTERS.map((c) => (
         <Text
           key={c.id}

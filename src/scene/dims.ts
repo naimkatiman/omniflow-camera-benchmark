@@ -12,8 +12,12 @@ export const WALL = {
   thickness: 0.18,
   /** Height of the ink line inlaid along the top of every cut wall. It stands a hair proud so it reads as inlay. */
   cap: 0.006,
-  /** Width of that line. A hairline down the middle of the cut, not a lid: the wall top itself stays white. */
-  capWidth: 0.065,
+  /**
+   * Width of that line, on store walls, cubicle panels and display panels alike. A hairline down the middle of the
+   * cut, not a lid: the wall top itself stays white. Three centimetres is a pixel from the overview and three in the
+   * closest shot; at twice that it read as tape along the wall.
+   */
+  capWidth: 0.03,
 } as const
 
 export const SLAB = {
@@ -81,10 +85,6 @@ export const STAND = {
   postTop: 1.42,
 } as const
 
-/** Height of the ceiling that has been cut away: camera pucks hang from here. */
-export const CEILING_Y = 3.3
-/** Matches PROP.cameraPuckY in the live layers. */
-export const CAMERA_PUCK_Y = 2.75
 /** Underside of the entrance people counter bar. Matches PROP.counterBarY in the live layers. */
 export const COUNTER_BAR_Y = 2.3
 

@@ -8,6 +8,7 @@ import { FITTING_ROOM, FITTING_ROOM_COUNT, fittingRoomCentre } from '../../sim/l
 import { CUBICLE, SLAB, WALL } from '../dims'
 import { tone } from '../materials'
 import { between, chance, mulberry32, seedFrom } from '../rand'
+import { hangOnPeg } from './garments'
 import type { Batches } from './shell'
 
 export function buildFitting(b: Batches): void {
@@ -22,7 +23,7 @@ export function buildFitting(b: Batches): void {
   // the middle, as the store walls do: a lid of ink on every edge made the rooms the darkest thing in the model.
   const wall = 0.1
   const cap = WALL.cap
-  const line = 0.026
+  const line = WALL.capWidth
   const zBackLine = zBack - wall / 2
   const zFrontLine = doorZ - panel / 2
 
@@ -67,5 +68,19 @@ export function buildFitting(b: Batches): void {
     }
     // Small round mat, a quiet stone disc.
     b.matte.cyl(0.3, 0.3, 0.012, cx - side * 0.08, 0.006, zBack + 1.12, tone.stone, undefined, 24)
+    // A stool by the door on the peg side, clear of where a person stands: through an open curtain it and its
+    // shadow are what says the room is furnished.
+    const sx = cx - side * (inner / 2 - 0.22)
+    const sz = zBack + 1.5 + between(rand, -0.05, 0.05)
+    b.matte.cyl(0.165, 0.165, 0.045, sx, 0.455, sz, tone.whiteTop, undefined, 20)
+    b.satin.cyl(0.15, 0.15, 0.012, sx, 0.427, sz, tone.ink, undefined, 20)
+    const turn = between(rand, 0, Math.PI / 2)
+    for (let leg = 0; leg < 3; leg++) {
+      const a = turn + (leg * Math.PI * 2) / 3
+      b.satin.rod(sx + Math.cos(a) * 0.1, 0.42, sz + Math.sin(a) * 0.1, sx + Math.cos(a) * 0.17, 0, sz + Math.sin(a) * 0.17, 0.012, tone.ink, 6)
+    }
+    b.satin.cyl(0.125, 0.125, 0.01, sx, 0.16, sz, tone.ink, undefined, 16)
+    // Something left on a peg in most rooms: a tried piece, in the stock's own tones.
+    if (chance(rand, 0.75)) hangOnPeg(b, rand, cx - side * (inner / 2 - 0.05), 1.53, zBack + 0.75, (side * Math.PI) / 2, 1.0)
   }
 }

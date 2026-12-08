@@ -30,6 +30,14 @@ export const color = {
 
 export type Theme = 'cny' | 'raya'
 
+/**
+ * How much of their colour the festive props keep while the link is stale or lost. In that state the people and the
+ * zones go grey, and props at full colour became the loudest things on screen, ahead of the Uncertain marks.
+ * The share is of the paint before light and tone curve, where a given cut shows about half as strongly: on screen
+ * this is a fifth less saturated.
+ */
+export const FESTIVE_SATURATION_UNSEEN = 0.6
+
 export const stateColor: Record<ZoneState, string> = {
   clear: color.clear,
   building: color.building,

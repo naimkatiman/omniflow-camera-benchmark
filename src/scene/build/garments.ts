@@ -22,14 +22,28 @@ function silhouette(points: [number, number][]): Shape {
   return s
 }
 
+/** Below the shoulder a hanging piece thins to this share of its thickness at the hem: cloth, not card. */
+const HEM_THICKNESS = 0.42
+/** The hanger holds the cloth apart down to here, metres below the neck. */
+const SHOULDER_DROP = 0.07
+
 function cut(points: [number, number][], thickness: number): CutSpec {
   const bevel = Math.min(0.014, thickness * 0.3)
-  const geo = new ExtrudeGeometry(silhouette(points), {
+  const length = -Math.min(...points.map((p) => p[1]))
+  const extruded = new ExtrudeGeometry(silhouette(points), {
     depth: thickness - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 1,
   })
-  geo.translate(0, 0, -(thickness - bevel * 2) / 2)
+  extruded.translate(0, 0, -(thickness - bevel * 2) / 2)
+  const geo = extruded.index ? extruded.toNonIndexed() : extruded
+  if (geo !== extruded) extruded.dispose()
+  // Full thickness over the hanger, then the cloth falls together: seen along a rail the pieces part towards the hem.
+  const position = geo.getAttribute('position')
+  for (let i = 0; i < position.count; i++) {
+    const below = Math.min(Math.max((-position.getY(i) - SHOULDER_DROP) / (length - SHOULDER_DROP), 0), 1)
+    position.setZ(i, position.getZ(i) * (1 - (1 - HEM_THICKNESS) * Math.sqrt(below)))
+  }
+  geo.computeVertexNormals()
   const width = Math.max(...points.map((p) => p[0])) * 2
-  const length = -Math.min(...points.map((p) => p[1]))
   return { geo, width, length, thickness }
 }
 
@@ -98,18 +112,20 @@ export function hangAlongRail(b: Batches, rand: Rand, x0: number, x1: number, ra
     runLeft--
     const spec = CUTS[weighted(rand, MIX[o.mix].map((m) => m[0]), MIX[o.mix].map((m) => m[1]))]
     const sx = between(rand, 0.88, 1.12)
-    const sz = between(rand, 0.8, 1.35)
-    const sy = Math.min(between(rand, 0.84, 1.18), (o.maxDrop - hook) / spec.length)
-    const step = spec.thickness * sz + between(rand, 0.018, 0.05)
+    const sz = between(rand, 0.75, 1.2)
+    const sy = Math.min(between(rand, 0.8, 1.2), (o.maxDrop - hook) / spec.length)
+    const step = spec.thickness * sz + between(rand, 0.022, 0.06)
     x += step / 2
     if (x > x1 - 0.02) break
-    // Across the rail, with a little swing and twist as if just touched.
-    const yaw = Math.PI / 2 + between(rand, -0.16, 0.16)
-    const swing = between(rand, -0.05, 0.05)
+    // Across the rail, with a little swing and twist as if just touched; now and then one is left half turned.
+    const yaw = Math.PI / 2 + (chance(rand, 0.12) ? between(rand, 0.3, 0.55) * (chance(rand, 0.5) ? 1 : -1) : between(rand, -0.2, 0.2))
+    const swing = between(rand, -0.06, 0.06)
+    // Hangers are not all one make: the neck sits a centimetre or two higher or lower.
+    const neck = hook + between(rand, -0.012, 0.018)
     // A stray piece inside a run keeps the eye from reading the run as one block.
     const piece = chance(rand, 0.14) ? garmentTone(rand) : runTone
-    b.matte.add(spec.geo, x, railY - hook, between(rand, -0.012, 0.012), piece, { ry: yaw, rz: swing }, sx, sy, sz)
-    b.satin.cyl(0.007, 0.007, hook + 0.02, x, railY - hook / 2 + 0.01, 0, tone.ink, undefined, 5)
+    b.matte.add(spec.geo, x, railY - neck, between(rand, -0.012, 0.012), piece, { ry: yaw, rz: swing }, sx, sy, sz)
+    b.satin.cyl(0.007, 0.007, neck + 0.02, x, railY - neck / 2 + 0.01, 0, tone.ink, undefined, 5)
     if (chance(rand, o.tagShare)) {
       const side = chance(rand, 0.5) ? 1 : -1
       b.satin.box(0.004, 0.085, 0.055, x + (spec.thickness * sz) / 2 + 0.004, railY - hook - 0.3 * sy, side * spec.width * sx * 0.3, tone.gold, { rx: between(rand, -0.2, 0.2) })
@@ -128,6 +144,16 @@ export function hangFaceOut(b: Batches, rand: Rand, x: number, railY: number, z:
     b.matte.add(spec.geo, px, railY - 0.075 - i * 0.012, z, piece, { ry: Math.PI / 2 + between(rand, -0.05, 0.05) }, 1, sy, 1)
     b.satin.cyl(0.007, 0.007, 0.09, px, railY - 0.03 - i * 0.012, z, tone.ink, undefined, 5)
   }
+}
+
+/**
+ * One piece on a peg: flat against a wall, the hanger neck at (x, y, z), its face turned by `ry` (0 faces +z).
+ * Returns nothing; the peg itself belongs to whoever built the wall.
+ */
+export function hangOnPeg(b: Batches, rand: Rand, x: number, y: number, z: number, ry: number, maxDrop: number): void {
+  const spec = CUTS[weighted(rand, MIX.mixed.map((m) => m[0]), MIX.mixed.map((m) => m[1]))]
+  const sy = Math.min(between(rand, 0.9, 1.1), maxDrop / spec.length)
+  b.matte.add(spec.geo, x, y, z, garmentTone(rand), { ry: ry + between(rand, -0.06, 0.06), rz: between(rand, -0.04, 0.04) }, 0.92, sy, 0.8)
 }
 
 /**

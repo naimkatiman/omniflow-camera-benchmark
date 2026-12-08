@@ -146,6 +146,8 @@ def export(figures):
                 'bagX': round(piv['bagX'], 4),
             },
             'shoulderWidth': round(piv['shoulderWidth'], 4),
+            # Sideways position of the left shoulder and elbow joints, metres; how far the arm hangs out from the side, degrees.
+            'arm': {'shoulderX': round(piv['shoulderX'], 4), 'elbowX': round(piv['elbowX'], 4), 'abductDeg': piv['abductDeg']},
             'lowestWalkPoint': round(low, 4),
         })
         print('  %-28s %4d tris %4d verts  height %.3f  lowest walking point %+.4f at u=%.2f' % (fig['name'], triangles, vertices, hi[1], low, at))

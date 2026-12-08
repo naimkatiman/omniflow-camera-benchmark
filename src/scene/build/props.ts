@@ -5,10 +5,11 @@
  * so nobody is ever routed through it.
  */
 import { ENTRANCE, FITTING_ROOM, FITTING_ROOM_COUNT, STORE } from '../../sim/layout'
+import { WALL } from '../dims'
 import { tone } from '../materials'
 import { between, chance, mulberry32, pick, seedFrom, type Rand } from '../rand'
-import { foldedStack, hangFaceOut } from './garments'
-import { topper } from './racks'
+import { foldedStack, hangAlongRail, hangFaceOut } from './garments'
+import { RAIL_R, endFrame, topper } from './racks'
 import type { Batches } from './shell'
 
 /** A taped delivery carton with its base centred on (x, y, z). Returns its height so the next one can sit on it. */
@@ -54,7 +55,7 @@ function featureWall(b: Batches): void {
   b.satin.box(width - 0.08, 0.06, 0.4, cx, 0.03, zWall + 0.25, tone.ink)
   b.matte.rbox(width, plinth - 0.06, 0.5, 0.014, cx, 0.06 + (plinth - 0.06) / 2, zWall + 0.25, tone.white, undefined, 1)
   b.matte.box(width, height - plinth, 0.08, cx, plinth + (height - plinth) / 2, zWall + 0.04, tone.white)
-  b.satin.box(width, 0.006, 0.026, cx, height + 0.003, zWall + 0.04, tone.inkTop)
+  b.satin.box(width, WALL.cap, WALL.capWidth, cx, height + WALL.cap / 2, zWall + 0.04, tone.inkTop)
 
   // Three waterfall arms off the panel, each showing its pieces face out to the aisle.
   const railY = 1.68
@@ -181,8 +182,33 @@ function baskets(b: Batches): void {
   }
 }
 
+/**
+ * The fitting area's return rail and a waiting pouf, against the west wall beside the attendant's post: what people
+ * hand back when they come out. Half empty, as such a rail is, and in whatever order it was handed over.
+ */
+function fittingReturns(b: Batches): void {
+  const rand = mulberry32(seedFrom('fitting-returns'))
+  const x = STORE.x0 + 0.42
+  const zc = -5.25
+  const half = 0.85
+  const top = 1.6
+  b.at(x, 0, zc, Math.PI / 2 + 0.03, () => {
+    endFrame(b, -half + 0.07, 0.56, top + 0.03)
+    endFrame(b, half - 0.07, 0.56, top + 0.03)
+    b.satin.rod(-half + 0.01, top, 0, half - 0.01, top, 0, RAIL_R, tone.ink)
+    b.satin.rod(-half + 0.07, 0.2, 0, half - 0.07, 0.2, 0, 0.011, tone.ink)
+    hangAlongRail(b, rand, -half + 0.12, half - 0.12, top, { mix: 'mixed', maxDrop: top - 0.26, tagShare: 0.2, runLength: [1, 2], gapChance: 0.34 })
+  })
+  // Pouf: a low round seat in stone on an ink plinth.
+  const pz = zc + half + 0.62
+  b.satin.cyl(0.24, 0.24, 0.05, x + 0.02, 0.025, pz, tone.ink, undefined, 24)
+  b.matte.cyl(0.27, 0.28, 0.36, x + 0.02, 0.05 + 0.18, pz, tone.stone, undefined, 24)
+  b.matte.cyl(0.25, 0.27, 0.03, x + 0.02, 0.05 + 0.36 + 0.015, pz, tone.whiteTop, undefined, 24)
+}
+
 export function buildProps(b: Batches): void {
   featureWall(b)
+  fittingReturns(b)
   stockCorner(b)
   eastWall(b)
   baskets(b)

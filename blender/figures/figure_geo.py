@@ -228,15 +228,18 @@ class Geo:
 CROWN_SPAN = 75.0 * pi / 180.0
 
 
-def cap_rings(c, r, rim, n, bands):
+def cap_rings(c, r, rim, n, bands, r_rim=None):
     """
     Rings of an ellipsoid cap that hangs from the top pole down to a rim whose
     depth changes around the head. rim(theta) is the polar angle of the rim in
-    radians at azimuth theta (pi / 2 is the front). Returns (pole, rings).
+    radians at azimuth theta (pi / 2 is the front). r_rim, if given, is the
+    ellipsoid the rim ring lies on: smaller than r, the cap closes in on the
+    head at its edge, the way hair does and a helmet does not. Returns (pole, rings).
     """
     rings = []
     for j in range(1, bands + 1):
         t = j / bands
+        e = r_rim if (r_rim is not None and j == bands) else r
         pts = []
         for k in range(n):
             th = pi / 2 + 2 * pi * k / n
@@ -244,6 +247,6 @@ def cap_rings(c, r, rim, n, bands):
             if j < bands:
                 # Pull the inner rings towards level circles, so the crown is a round dome whatever the rim does.
                 ph = 0.5 * ph + 0.5 * CROWN_SPAN * t
-            pts.append((c[0] + r[0] * sin(ph) * cos(th), c[1] + r[1] * cos(ph), c[2] + r[2] * sin(ph) * sin(th)))
+            pts.append((c[0] + e[0] * sin(ph) * cos(th), c[1] + e[1] * cos(ph), c[2] + e[2] * sin(ph) * sin(th)))
         rings.append(pts)
     return (c[0], c[1] + r[1], c[2]), rings

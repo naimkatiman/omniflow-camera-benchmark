@@ -51,6 +51,33 @@ for (const material of [matte, satin]) {
   material.customProgramCacheKey = () => 'omniflow-model'
 }
 
+/**
+ * The same lacquer for parts that carry no lightmap coordinates (the festive frames and cords). They must not share
+ * `satin`: once the baked sky light is on it, a mesh without those coordinates reads one arbitrary texel of it.
+ */
+export const satinUnbaked = new MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0 })
+
+/**
+ * Colour strength of the festive props: 1, eased to FESTIVE_SATURATION_UNSEEN while the link is down (Festive.tsx
+ * drives it). `saturation` is the number, for whoever paints a festive colour on a canvas; `uniform` is the same
+ * number for the materials patched by `withFestiveSaturation`.
+ */
+export const festiveLook = { saturation: 1, uniform: { value: 1 } }
+
+/** Lets a lit material follow `festiveLook`: its base colour is pulled towards its own grey by the missing share. */
+export function withFestiveSaturation<T extends MeshStandardMaterial>(material: T): T {
+  // The shot export (bake/exportScene.ts) cannot carry the patch, so it reads this mark and writes the number down.
+  material.userData.festive = true
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uFestive = festiveLook.uniform
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uFestive;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, uFestive );')
+  }
+  material.customProgramCacheKey = () => 'omniflow-festive'
+  return material
+}
+
 /** Hairline borders around zones. Tinted per instance, so each border owns a clone of this. */
 export const borderInk = new MeshStandardMaterial({ color: paint(color.ink, E_UP), roughness: 0.6 })
 export const borderSelected = paint(color.system, E_UP)
@@ -75,7 +102,7 @@ function print(c: Color): MeshStandardMaterial {
 export const printInk = print(paint(color.ink, E_SIDE))
 export const printInkOnTop = print(paint(color.ink, E_UP))
 export const printWhiteOnTop = print(paint(color.model, E_UP))
-export const printGold = print(paint(blend(color.gold, color.model, 0.25), E_SIDE))
+export const printGold = withFestiveSaturation(print(paint(blend(color.gold, color.model, 0.25), E_SIDE)))
 /** Lettering on the white base slab. Not floor paint: the floor's own paint is baked into its texture for the offline renders. */
 export const slabWordPaint = print(paint(color.inkFaint, E_UP))
 

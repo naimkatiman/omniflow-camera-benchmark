@@ -1,12 +1,18 @@
 /**
- * Free-standing things: display posts, the privacy notice totem, sensors, the
- * 5G mast, staff lockers, and the rigging the festive
+ * Free-standing things: display posts, the privacy notice totem, the entrance
+ * people counter, the 5G mast, staff lockers, and the rigging the festive
  * ornaments hang from. Screens, lamps and ornaments themselves are elsewhere.
+ *
+ * The zone sensors are ceiling devices and the ceiling of this model is cut
+ * away, so they are not built: a puck on a stem that hangs from nothing read
+ * as a plate floating over people's heads and left a shadow with no caster.
  */
 import {
-  CAMERA_NODES, CHECKOUT_SCREEN, ENTRANCE, ENTRANCE_SENSOR, FITTING_DISPLAY, PRIVACY_NOTICE, SALE_SIGN, STORE, type Pt,
+  CHECKOUT_SCREEN, ENTRANCE, ENTRANCE_SENSOR, FITTING_DISPLAY, PRIVACY_NOTICE, SALE_SIGN, STORE, type Pt,
 } from '../../sim/layout'
-import { CAMERA_PUCK_Y, CEILING_Y, COUNTER_BAR_Y, FESTIVE, STAND, WALL } from '../dims'
+import { COUNTER_BAR_Y, FESTIVE, STAND, WALL } from '../dims'
+import { blend, paint } from '../lighting'
+import { color } from '../../theme/tokens'
 import { tone } from '../materials'
 import type { GeoBatch } from './GeoBatch'
 import type { Batches } from './shell'
@@ -62,28 +68,25 @@ function privacyTotem(b: Batches): void {
   })
 }
 
-function cameraPucks(b: Batches): void {
-  for (const node of CAMERA_NODES) {
-    // The fitting zone is counted from its lane; it never gets a device.
-    if (node.area === 'C') continue
-    b.matte.cyl(0.075, 0.075, 0.014, node.x, CEILING_Y - 0.007, node.z, tone.white, undefined, 16)
-    b.satin.cyl(0.008, 0.008, CEILING_Y - CAMERA_PUCK_Y - 0.03, node.x, (CEILING_Y + CAMERA_PUCK_Y + 0.03) / 2, node.z, tone.ink, undefined, 6)
-    b.matte.cyl(0.15, 0.165, 0.07, node.x, CAMERA_PUCK_Y, node.z, tone.white, undefined, 24)
-    b.satin.cyl(0.165, 0.165, 0.008, node.x, CAMERA_PUCK_Y - 0.039, node.z, tone.ink, undefined, 24)
-    b.satin.ball(0.06, node.x, CAMERA_PUCK_Y - 0.043, node.z, tone.ink, 1, 0.6, 1)
-  }
-}
-
+/**
+ * The people counter over the entrance: a portal of two square posts on weighted feet carrying the sensor bar. Built
+ * heavy enough to read as a gate from the overview: on thin rods the bar looked like the top edge of a pane of glass.
+ */
 function entranceCounter(b: Batches): void {
   const z = ENTRANCE_SENSOR[1]
   const x0 = ENTRANCE.x0 + 0.06
   const x1 = ENTRANCE.x1 - 0.06
-  const barH = 0.075
+  const barH = 0.11
+  const barD = 0.18
+  const post = 0.07
   for (const x of [x0, x1]) {
-    b.satin.cyl(0.07, 0.085, 0.018, x, 0.009, z, tone.ink, undefined, 16)
-    b.satin.cyl(0.02, 0.02, COUNTER_BAR_Y + barH, x, (COUNTER_BAR_Y + barH) / 2, z, tone.ink, undefined, 10)
+    b.satin.rbox(0.3, 0.03, 0.34, 0.01, x, 0.015, z, tone.ink, undefined, 1)
+    b.satin.rbox(post, COUNTER_BAR_Y, post, 0.012, x, COUNTER_BAR_Y / 2, z, tone.ink, undefined, 1)
   }
-  b.matte.rbox(x1 - x0 + 0.1, barH, 0.13, 0.016, (x0 + x1) / 2, COUNTER_BAR_Y + barH / 2, z, tone.white, undefined, 1)
+  // The bar: a white housing over an ink shadow line, with a gold end cap where each post meets it.
+  b.satin.box(x1 - x0 + post, 0.012, barD - 0.04, (x0 + x1) / 2, COUNTER_BAR_Y + 0.006, z, tone.ink)
+  b.matte.rbox(x1 - x0 + 0.16, barH, barD, 0.02, (x0 + x1) / 2, COUNTER_BAR_Y + 0.012 + barH / 2, z, tone.white, undefined, 1)
+  for (const x of [x0 - 0.085, x1 + 0.085]) b.satin.box(0.006, barH - 0.04, barD - 0.05, x, COUNTER_BAR_Y + 0.012 + barH / 2, z, tone.gold)
   // Sensor windows on the underside, evenly across the opening.
   for (let i = 0; i < 4; i++) {
     const x = x0 + ((i + 0.5) * (x1 - x0)) / 4
@@ -129,6 +132,14 @@ function staffCorner(b: Batches): void {
   }
 }
 
+/** Pale brass of the festive frames and the cord between them: the gold token let down with white, then a touch of ink. */
+const brass = paint(blend(blend(color.gold, color.model, 0.42), color.ink, 0.14))
+
+/**
+ * The frames are brass, not ink: four metres of black rod over a pale floor read as stray lines drawn across the
+ * walkway. Everything above the weighted feet goes into `fine` and casts no shadow: a post this tall throws a
+ * stripe two metres long, a step away from its own foot.
+ */
 function festiveRigging(b: Batches, fine: GeoBatch): void {
   const { x0, x1, zNorth, zSouth, postHeight, rows } = FESTIVE
   const barY = postHeight - 0.03
@@ -137,22 +148,22 @@ function festiveRigging(b: Batches, fine: GeoBatch): void {
     // A goal frame at each end: two posts on weighted feet, a cross bar, and a knee brace in each corner.
     for (const z of [zNorth, zSouth]) {
       const inward = z === zNorth ? 1 : -1
-      b.satin.cyl(0.15, 0.19, 0.03, x, 0.015, z, tone.ink, undefined, 24)
-      b.satin.cyl(0.04, 0.05, 0.09, x, 0.075, z, tone.ink, undefined, 12)
-      b.satin.cyl(0.022, 0.028, postHeight, x, postHeight / 2, z, tone.ink, undefined, 10)
-      b.satin.ball(0.038, x, postHeight + 0.012, z, tone.gold)
-      fine.rod(x, barY - brace, z, x, barY, z + inward * brace, 0.011, tone.ink, 6)
+      b.satin.cyl(0.17, 0.2, 0.035, x, 0.0175, z, tone.ink, undefined, 24)
+      b.satin.cyl(0.05, 0.062, 0.1, x, 0.085, z, tone.ink, undefined, 14)
+      fine.cyl(0.04, 0.05, postHeight - 0.13, x, 0.13 + (postHeight - 0.13) / 2, z, brass, undefined, 12)
+      fine.ball(0.062, x, postHeight + 0.03, z, tone.gold)
+      fine.rod(x, barY - brace, z, x, barY, z + inward * brace, 0.02, brass, 6)
     }
-    b.satin.rod(x, barY, zNorth, x, barY, zSouth, 0.017, tone.ink)
+    fine.rod(x, barY, zNorth, x, barY, zSouth, 0.03, brass)
     // A gold eye on the bar where each thread is tied off.
-    for (const z of rows) b.satin.ball(0.026, x, barY, z, tone.gold)
+    for (const z of rows) fine.ball(0.042, x, barY, z, tone.gold)
   }
   const steps = 30
   for (const z of rows) {
     for (let i = 0; i < steps; i++) {
       const ax = x0 + ((x1 - x0) * i) / steps
       const bx = x0 + ((x1 - x0) * (i + 1)) / steps
-      fine.rod(ax, threadY(ax), z, bx, threadY(bx), z, 0.011, tone.ink, 5)
+      fine.rod(ax, threadY(ax), z, bx, threadY(bx), z, 0.012, brass, 5)
     }
   }
 }
@@ -169,13 +180,12 @@ function bannerFrame(b: Batches): void {
   b.satin.rod(BANNER.x - BANNER.width / 2 - 0.07, top - 0.05, BANNER.z, BANNER.x + BANNER.width / 2 + 0.07, top - 0.05, BANNER.z, 0.013, tone.ink)
 }
 
-/** `fine` takes the hairline parts: drawn like the rest, but too thin to cast a shadow that reads as anything but a stripe. */
+/** `fine` takes the tall thin parts: drawn like the rest, but their shadow would read as nothing but a stripe on the floor. */
 export function buildFixtures(b: Batches, fine: GeoBatch): void {
   stand(b, SALE_SIGN)
   stand(b, FITTING_DISPLAY)
   stand(b, CHECKOUT_SCREEN)
   privacyTotem(b)
-  cameraPucks(b)
   entranceCounter(b)
   mast(b)
   staffCorner(b)

@@ -3,8 +3,8 @@ import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, Spherical, Vector3, type PerspectiveCamera } from 'three'
 import { useApp } from '../state/store'
-import { freeRect, layoutVersion } from '../ui/lib/layout'
-import { CAMERA_PRESETS, GLIDE_SECONDS, ORBIT_LIMITS, choosePreset, frame, subjectAspect, type CameraPose, type PresetId, type Rect } from './camera'
+import { clearSpace, layoutVersion } from '../ui/lib/layout'
+import { CAMERA_PRESETS, GLIDE_SECONDS, ORBIT_LIMITS, choosePreset, frame, type CameraPose, type PresetId } from './camera'
 import { COMPARE_HALF_GAP } from './dims'
 
 /** Read by the post effects each frame. Lives outside React so the glide never re-renders anything. */
@@ -28,7 +28,15 @@ function settle(s: Spring, goal: number, smoothTime: number, dt: number): number
   return s.value
 }
 
-interface Pose { tx: Spring; ty: Spring; tz: Spring; radius: Spring; polar: Spring; azimuth: Spring; fov: Spring }
+/** A view as an orbit about its look-at point: what the glide interpolates. */
+interface Orbit { tx: number; ty: number; tz: number; radius: number; polar: number; azimuth: number; fov: number }
+const ORBIT_KEYS = ['tx', 'ty', 'tz', 'radius', 'polar', 'azimuth', 'fov'] as const
+const orbit = (): Orbit => ({ tx: 0, ty: 0, tz: 0, radius: 1, polar: 1, azimuth: 0, fov: 24 })
+
+/** Slow out of the old view, slow into the new one, and at rest when the time is up: no creeping tail. */
+const easeInOut = (k: number): number => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2)
+/** A goal that moves this early in a glide (the cards of the new view being measured) is taken over without a restart. */
+const RETARGET_FREE_S = 0.12
 /** Where the camera is heading: the solved view, and the same view as an orbit about its look-at point. */
 interface Goal { pose: CameraPose; radius: number; polar: number; azimuth: number }
 
@@ -37,15 +45,14 @@ interface Goal { pose: CameraPose; radius: number; polar: number; azimuth: numbe
  * offline renderer reads it to match the still). Position, look-at point and
  * vertical field of view describe it completely: no lens shift is used.
  */
-interface PublishedCamera extends CameraPose { preset: PresetId; width: number; height: number; free: Rect }
+interface PublishedCamera extends CameraPose { preset: PresetId; width: number; height: number }
 
-const spring = (): Spring => ({ value: 0, velocity: 0 })
 const scratch = new Vector3()
 const sph = new Spherical()
 
 /**
  * Owns the camera. It composes each preset for the window and the panels that
- * are open (see camera.ts), glides between views on a damped spring, cuts when
+ * are open (see camera.ts), glides between views on a timed ease, cuts when
  * a capture shot is set, and hands control to the pointer the moment the user
  * touches the scene.
  */
@@ -58,7 +65,10 @@ export function CameraRig(): ReactNode {
   const stage = useApp((s) => s.stage)
   const presetId = choosePreset(shot, compare, stage)
 
-  const pose = useRef<Pose>({ tx: spring(), ty: spring(), tz: spring(), radius: spring(), polar: spring(), azimuth: spring(), fov: spring() })
+  const pose = useRef<Orbit>(orbit())
+  /** Where the glide in progress set out from, and how long it has run. */
+  const from = useRef<Orbit>(orbit())
+  const elapsed = useRef(0)
   const goal = useRef<Goal | null>(null)
   const gliding = useRef(false)
   const first = useRef(true)
@@ -71,42 +81,32 @@ export function CameraRig(): ReactNode {
     const framing = CAMERA_PRESETS[presetId]
     const width = Math.max(1, size.width)
     const height = Math.max(1, size.height)
-    const free = freeRect(subjectAspect(framing), { width, height })
-    const solved = frame(framing, width, height, free)
+    const solved = frame(framing, width, height, clearSpace({ width, height }))
     const s = new Spherical().setFromVector3(
       scratch.set(solved.position[0] - solved.target[0], solved.position[1] - solved.target[1], solved.position[2] - solved.target[2]),
     )
     solvedFor.current = { layout: layoutVersion(), width: size.width, height: size.height }
-    const published: PublishedCamera = { ...solved, preset: presetId, width, height, free }
+    const published: PublishedCamera = { ...solved, preset: presetId, width, height }
     ;(window as unknown as { __camera?: PublishedCamera }).__camera = published
     return { pose: solved, radius: s.radius, polar: s.phi, azimuth: s.theta }
   }
 
   const apply = (): void => {
     const p = pose.current
-    sph.set(p.radius.value, p.polar.value, p.azimuth.value)
-    camera.position.setFromSpherical(sph).add(scratch.set(p.tx.value, p.ty.value, p.tz.value))
-    camera.lookAt(p.tx.value, p.ty.value, p.tz.value)
-    if (Math.abs(camera.fov - p.fov.value) > 1e-4) {
-      camera.fov = p.fov.value
+    sph.set(p.radius, p.polar, p.azimuth)
+    camera.position.setFromSpherical(sph).add(scratch.set(p.tx, p.ty, p.tz))
+    camera.lookAt(p.tx, p.ty, p.tz)
+    if (Math.abs(camera.fov - p.fov) > 1e-4) {
+      camera.fov = p.fov
       camera.updateProjectionMatrix()
     }
-    controls.current?.target.set(p.tx.value, p.ty.value, p.tz.value)
+    controls.current?.target.set(p.tx, p.ty, p.tz)
   }
 
+  const orbitOf = (g: Goal): Orbit => ({ tx: g.pose.target[0], ty: g.pose.target[1], tz: g.pose.target[2], radius: g.radius, polar: g.polar, azimuth: g.azimuth, fov: g.pose.fov })
+
   const cut = (g: Goal): void => {
-    const p = pose.current
-    const set = (sp: Spring, v: number): void => {
-      sp.value = v
-      sp.velocity = 0
-    }
-    set(p.tx, g.pose.target[0])
-    set(p.ty, g.pose.target[1])
-    set(p.tz, g.pose.target[2])
-    set(p.radius, g.radius)
-    set(p.polar, g.polar)
-    set(p.azimuth, g.azimuth)
-    set(p.fov, g.pose.fov)
+    pose.current = orbitOf(g)
     tilt.current.value = g.pose.tiltShift
     tilt.current.velocity = 0
     gliding.current = false
@@ -116,17 +116,15 @@ export function CameraRig(): ReactNode {
 
   /** Start the glide from wherever the camera is now, which may be where the user left it. */
   const depart = (): void => {
-    const p = pose.current
     const target = controls.current?.target ?? scratch.set(0, 0, 0)
-    p.tx.value = target.x
-    p.ty.value = target.y
-    p.tz.value = target.z
+    const start: Orbit = { ...pose.current, tx: target.x, ty: target.y, tz: target.z, fov: camera.fov }
     sph.setFromVector3(scratch.copy(camera.position).sub(target))
-    p.radius.value = sph.radius
-    p.polar.value = sph.phi
-    p.azimuth.value = sph.theta
-    p.fov.value = camera.fov
-    for (const s of Object.values(p)) s.velocity = 0
+    start.radius = sph.radius
+    start.polar = sph.phi
+    start.azimuth = sph.theta
+    pose.current = start
+    from.current = { ...start }
+    elapsed.current = 0
     gliding.current = true
   }
 
@@ -158,30 +156,21 @@ export function CameraRig(): ReactNode {
       const g = solve()
       goal.current = g
       if (shot !== null) cut(g)
-      else if (!userMoved.current && !gliding.current) depart()
+      // A goal that moves once a glide is under way would make the camera jump: set out again from where it is now.
+      else if (!userMoved.current && (!gliding.current || elapsed.current > RETARGET_FREE_S)) depart()
     }
 
     const g = goal.current
     if (gliding.current && g) {
-      const p = pose.current
-      const smooth = GLIDE_SECONDS / 3.6
+      elapsed.current += dt
+      const k = easeInOut(Math.min(1, elapsed.current / GLIDE_SECONDS))
+      const to = orbitOf(g)
       // Go round the short way.
-      let azimuth = g.azimuth
-      while (azimuth - p.azimuth.value > Math.PI) azimuth -= Math.PI * 2
-      while (azimuth - p.azimuth.value < -Math.PI) azimuth += Math.PI * 2
-      settle(p.tx, g.pose.target[0], smooth, dt)
-      settle(p.ty, g.pose.target[1], smooth, dt)
-      settle(p.tz, g.pose.target[2], smooth, dt)
-      settle(p.radius, g.radius, smooth, dt)
-      settle(p.polar, g.polar, smooth, dt)
-      settle(p.azimuth, azimuth, smooth, dt)
-      settle(p.fov, g.pose.fov, smooth, dt)
+      while (to.azimuth - from.current.azimuth > Math.PI) to.azimuth -= Math.PI * 2
+      while (to.azimuth - from.current.azimuth < -Math.PI) to.azimuth += Math.PI * 2
+      for (const key of ORBIT_KEYS) pose.current[key] = from.current[key] + (to[key] - from.current[key]) * k
       apply()
-      const rest =
-        Math.abs(p.radius.value - g.radius) < 0.01 && Math.abs(p.polar.value - g.polar) < 0.0005 &&
-        Math.abs(p.azimuth.value - azimuth) < 0.0005 && Math.abs(p.tx.value - g.pose.target[0]) < 0.005 &&
-        Math.abs(p.tz.value - g.pose.target[2]) < 0.005 && Math.abs(p.radius.velocity) < 0.01
-      if (rest) gliding.current = false
+      if (elapsed.current >= GLIDE_SECONDS) gliding.current = false
     } else if (c) {
       // Keep the look-at point over the table: slide camera and target together so the view does not swing.
       // A composed view may look past the store's edge, so the limit always includes the current goal.

@@ -10,7 +10,7 @@ import { foldedStack, garmentTone, hangAlongRail, hangFaceOut, type RailMix } fr
 import type { Batches } from './shell'
 
 const POST = 0.034
-const RAIL_R = 0.016
+export const RAIL_R = 0.016
 
 type RailStyle = 'single' | 'double' | 'shelf'
 /** Fixed spread of styles over the plan, so the variety is designed rather than left to luck. */
@@ -34,7 +34,7 @@ export function topper(b: Batches, x: number, y: number, z: number, ry: number):
 }
 
 /** One end of a rail: a post on a floor bar, the classic garment rail foot. */
-function endFrame(b: Batches, x: number, depth: number, height: number): void {
+export function endFrame(b: Batches, x: number, depth: number, height: number): void {
   b.satin.rbox(POST, height, POST, 0.008, x, height / 2, 0, tone.ink, undefined, 1)
   b.satin.rbox(POST + 0.012, 0.03, depth, 0.008, x, 0.015, 0, tone.ink, undefined, 1)
   // Castor housings under the foot bar ends: tiny, but they catch a shadow.

@@ -20,7 +20,7 @@ import {
 import { ContactShadows } from './contactShadow'
 import { createFigureDepthMaterial, createFigureMaterial, setFigureClock, setFigureGait, setFigureMotion } from './figureShader'
 import { loadFigureAssets, type FigureAssets, type FigureVariant } from './manifest'
-import { SHOPPER_OUTFITS, STAFF_OUTFIT, scarfTone, skinTone } from './palette'
+import { SHOPPER_OUTFITS, STAFF_OUTFIT, hairTone, scarfTone, skinTone } from './palette'
 
 export interface FigureInstance {
   /** World metres, in the parent's space. */
@@ -30,6 +30,14 @@ export interface FigureInstance {
   heading: number
   /** Which body. Shoppers: ShopperView.variant (0 to 7). Staff: any stable number, it picks one of the staff bodies. */
   variant: number
+  /**
+   * A stable number for the person (any integer). Clothes, skin, hair, size
+   * and rhythm are derived from it, and some people get one of the bodies
+   * the engine's eight variants do not cover, so the same person looks the
+   * same whichever slot they are drawn in. Without it the slot is used and
+   * variant picks the body directly.
+   */
+  person?: number
   /** 0 standing, 1 walking. Ease it over a few frames so starts and stops are soft. */
   walk: number
   /** True draws a staff body in system blue. Default false. */
@@ -108,12 +116,16 @@ const STROLL_MPS = 1.1
 const STRIDE_AT_REST = 0.4
 const STRIDE_PER_MPS = 0.36
 const STRIDE_MIN = 0.4
+/** Each person takes steps up to this much longer or shorter than the next at the same pace: two people walking side by side fall out of step. */
+const STRIDE_SPREAD = 0.13
+/** How many body variants the engine hands out. Bodies after these are given to people by the crowd. */
+const ENGINE_VARIANTS = 8
 /** Each person is up to this much broader or slighter than their body variant. */
 const GIRTH_SPREAD = 0.07
 /** A jump further than this between two frames is a cut in time, not a step. */
 const TELEPORT_M = 1.5
 /** Each person is up to this much taller or shorter than their body variant. */
-const HEIGHT_SPREAD = 0.03
+const HEIGHT_SPREAD = 0.04
 const REFERENCE_HEIGHT_M = 1.7
 const TAU = Math.PI * 2
 
@@ -154,9 +166,10 @@ export function setFigureReducedMotion(reduced: boolean | null): void {
   applyMotion()
 }
 
-/** Stable pseudo-random number in [0, 1) for a slot and a channel. */
-function hash(slot: number, channel: number): number {
-  const v = Math.sin(slot * 127.1 + channel * 311.7 + 1.3) * 43758.5453
+/** Stable pseudo-random number in [0, 1) for a slot or a person and a channel. */
+function hash(key: number, channel: number): number {
+  // Folded first: the sine of a number in the millions loses the digits that tell two people apart.
+  const v = Math.sin((key % 9973) * 127.1 + channel * 311.7 + 1.3) * 43758.5453
   return v - Math.floor(v)
 }
 
@@ -267,15 +280,24 @@ class Crowd implements FigureCrowd {
   write(slot: number, figure: FigureInstance): void {
     if (!this.ready || slot < 0 || slot >= this.capacity) return
     const cast = figure.staff ? this.staffBatches : this.shopperBatches
-    const batch = cast[((figure.variant % cast.length) + cast.length) % cast.length]
+    // Everything personal hangs off this number.
+    const who = figure.person === undefined ? slot : Math.abs(Math.trunc(figure.person))
+    let body = ((figure.variant % cast.length) + cast.length) % cast.length
+    if (figure.person !== undefined && !figure.staff && cast.length > ENGINE_VARIANTS) {
+      // The engine knows eight bodies. Every body gets an equal share of the crowd: people drawn for one of
+      // the later bodies wear it, the others keep the engine's.
+      const drawn = Math.floor(hash(who, 8) * cast.length)
+      body = drawn < ENGINE_VARIANTS ? ((figure.variant % ENGINE_VARIANTS) + ENGINE_VARIANTS) % ENGINE_VARIANTS : drawn
+    }
+    const batch = cast[body]
     if (batch.count >= this.capacity) return
     const k = batch.count++
     const { variant } = batch
 
     // Each person is a little taller or shorter, broader or slighter than the body they share with others.
     const fade = figure.scale ?? 1
-    const size = fade * (1 + (hash(slot, 1) - 0.5) * 2 * HEIGHT_SPREAD)
-    const girth = size * (1 + (hash(slot, 6) - 0.5) * 2 * GIRTH_SPREAD)
+    const size = fade * (1 + (hash(who, 1) - 0.5) * 2 * HEIGHT_SPREAD)
+    const girth = size * (1 + (hash(who, 6) - 0.5) * 2 * GIRTH_SPREAD)
     const m = batch.mesh.instanceMatrix.array
     const o = k * 16
     const c = Math.cos(figure.heading) * girth
@@ -289,17 +311,17 @@ class Crowd implements FigureCrowd {
     // length, so a planted foot stays where it was put down. Each slot starts somewhere else in the cycle
     // so a crowd never marches in step.
     const speed = figure.speed ?? STROLL_MPS
-    const stride = strideShare(speed)
+    const stride = strideShare(speed) * (1 + (hash(who, 7) - 0.5) * 2 * STRIDE_SPREAD)
     const cycleM = batch.cycleM * stride * Math.max(girth, 0.05)
     if (this.seen[slot] === this.frame - 1) {
       const d = figure.walkedM !== undefined
         ? figure.walkedM - this.lastWalked[slot]
         : Math.hypot(figure.x - this.lastX[slot], figure.z - this.lastZ[slot])
       // Walked distance only ever grows; a drop means the slot now holds someone else.
-      if (d < 0) this.cycle[slot] = hash(slot, 2)
+      if (d < 0) this.cycle[slot] = hash(who, 2)
       else if (d < TELEPORT_M) this.cycle[slot] = (this.cycle[slot] + d / cycleM) % 1
     } else {
-      this.cycle[slot] = hash(slot, 2)
+      this.cycle[slot] = hash(who, 2)
     }
     const cycle = this.cycle[slot]
     this.lastX[slot] = figure.x
@@ -313,16 +335,16 @@ class Crowd implements FigureCrowd {
     g[q] = cycle
     g[q + 1] = walk
     g[q + 2] = Math.min(1.3, speed / FULL_LEAN_MPS)
-    g[q + 3] = hash(slot, 3) * TAU
+    g[q + 3] = hash(who, 3) * TAU
 
-    const pick = Math.abs(Math.trunc(figure.outfit ?? hash(slot, 4) * 9973))
+    const pick = Math.abs(Math.trunc(figure.outfit ?? hash(who, 4) * 9973))
     const outfit = figure.staff ? STAFF_OUTFIT : SHOPPER_OUTFITS[pick % SHOPPER_OUTFITS.length]
     const l = batch.look.array
     l[q] = outfit.top
     // A baju kurung is one cloth: the skirt takes the tone of the tunic.
     l[q + 1] = variant.matchingSet ? outfit.top : outfit.bottom
-    l[q + 2] = variant.headwear === 'scarf' && !figure.staff ? scarfTone(pick, outfit.top) : outfit.hair
-    l[q + 3] = skinTone(hash(slot, 5))
+    l[q + 2] = variant.headwear === 'scarf' && !figure.staff ? scarfTone(pick, outfit.top) : hairTone(hash(who, 9))
+    l[q + 3] = skinTone(hash(who, 5))
 
     const st = batch.state.array
     st[q] = typeof figure.bag === 'number' ? Math.min(1, Math.max(0, figure.bag)) : figure.bag ? 1 : 0

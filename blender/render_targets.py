@@ -113,6 +113,18 @@ def rebuild_material(material, note):
         tex = nodes.new("ShaderNodeTexImage")
         tex.image = image
         times(tex.outputs["Color"])
+    saturation = note.get("saturation", 1.0)
+    if saturation < 0.999:
+        # A festive prop while the link is down: its colour is pulled towards its own grey, as on the page.
+        grey = nodes.new("ShaderNodeRGBToBW")
+        links.new(colour, grey.inputs["Color"])
+        keep = nodes.new("ShaderNodeMix")
+        keep.data_type = "RGBA"
+        keep.blend_type = "MIX"
+        keep.inputs["Factor"].default_value = saturation
+        links.new(grey.outputs["Val"], keep.inputs["A"])
+        links.new(colour, keep.inputs["B"])
+        colour = keep.outputs["Result"]
 
     if note["kind"] == "unlit":
         shader = nodes.new("ShaderNodeEmission")

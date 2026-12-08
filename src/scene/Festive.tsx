@@ -2,14 +2,14 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Text } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { BoxGeometry, MeshStandardMaterial, Object3D, type BufferGeometry, type InstancedMesh } from 'three'
-import { useApp } from '../state/store'
-import { color, type Theme } from '../theme/tokens'
+import { liveSnapshot, useApp, type Arm } from '../state/store'
+import { FESTIVE_SATURATION_UNSEEN, color, type Theme } from '../theme/tokens'
 import { BANNER, threadY } from './build/fixtures'
 import { ornamentGeometry } from './build/ornaments'
 import { FESTIVE } from './dims'
 import { FONT } from './font'
 import { paint } from './lighting'
-import { printGold } from './materials'
+import { festiveLook, printGold, withFestiveSaturation } from './materials'
 import { mulberry32 } from './rand'
 
 interface Hang { x: number; z: number; scale: number; yaw: number; phase: number; phase2: number }
@@ -39,11 +39,13 @@ function hangPoints(): Hang[] {
 const HANGS = hangPoints()
 /** Sway amplitude in radians: about a degree and a half. Enough to feel air, not enough to draw the eye. */
 const SWAY = 0.028
-const ornamentMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 })
+const ornamentMaterial = withFestiveSaturation(new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 }))
 const bannerCloth: Record<Theme, MeshStandardMaterial> = {
-  cny: new MeshStandardMaterial({ color: paint(color.maroon), roughness: 0.85 }),
-  raya: new MeshStandardMaterial({ color: paint(color.raya), roughness: 0.85 }),
+  cny: withFestiveSaturation(new MeshStandardMaterial({ color: paint(color.maroon), roughness: 0.85 })),
+  raya: withFestiveSaturation(new MeshStandardMaterial({ color: paint(color.raya), roughness: 0.85 })),
 }
+/** Per second: the props lose and regain their colour over about half a second, with the people. */
+const SATURATION_RATE = 5
 const clothGeometry = new BoxGeometry(BANNER.width, BANNER.height, 0.016)
 const dummy = new Object3D()
 
@@ -90,9 +92,24 @@ function Swinging({ geometry, hangs }: SwingingProps): ReactNode {
  * and tassels; Raya hangs green and gold ketupat between gold crescents. Both
  * share the threads over the walkway and the sale banner on the back wall.
  */
-export function Festive(): ReactNode {
+export interface FestiveProps {
+  /** The store whose link decides how strong the festive colours are. The comparison's second store only follows. */
+  arm: Arm
+}
+
+export function Festive({ arm }: FestiveProps): ReactNode {
   const theme = useApp((s) => s.theme)
   const geo = ornamentGeometry()
+  const primed = useRef(false)
+  // The materials are shared by both stores, so one store drives them: the one the manager acts on.
+  useFrame((_, dt) => {
+    if (arm !== 'main') return
+    const goal = liveSnapshot(arm).store.quality === 'good' ? 1 : FESTIVE_SATURATION_UNSEEN
+    const now = primed.current ? goal + (festiveLook.saturation - goal) * Math.exp(-SATURATION_RATE * Math.min(dt, 0.1)) : goal
+    primed.current = true
+    festiveLook.saturation = now
+    festiveLook.uniform.value = now
+  })
   const [ketupatHangs, crescentHangs] = useMemo(() => [HANGS.filter((_, i) => i % 2 === 0), HANGS.filter((_, i) => i % 2 === 1)], [])
   return (
     <>

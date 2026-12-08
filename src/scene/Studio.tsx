@@ -5,9 +5,9 @@ import { color } from '../theme/tokens'
 import { compareState } from './compareState'
 import { diagNumber, isOff } from './live/diag'
 import { installShadowFilter } from './shadowFilter'
-import { CEILING_Y, FESTIVE, SLAB, SLAB_RECT, TABLE_Y } from './dims'
+import { FESTIVE, SLAB, SLAB_RECT, TABLE_Y } from './dims'
 import {
-  E_UP, FILL_COLOR, FILL_DIR, FILL_INTENSITY, GROUND_COLOR, KEY_COLOR, KEY_DIR, KEY_INTENSITY, SKY_COLOR, SKY_INTENSITY, paint, unlit,
+  BOUNCE, E_UP, FILL_COLOR, FILL_DIR, FILL_INTENSITY, GROUND_COLOR, KEY_COLOR, KEY_DIR, KEY_INTENSITY, SKY_COLOR, SKY_INTENSITY, paint, unlit,
 } from './lighting'
 
 const backdrop = unlit(color.paper)
@@ -21,13 +21,17 @@ const LIGHT_DISTANCE = 90
  * filter in shadowFilter.ts, draws the same shadow as 2048 to the eye, so 2048 it is. `?shadowmap=4096` compares.
  */
 const SHADOW_MAP_SIZE = diagNumber('shadowmap', 2048)
-/** Shadow softness in texels when one store fills the map. Scaled down as the map has to cover more table. */
-const SHADOW_RADIUS = 1.25 * (SHADOW_MAP_SIZE / 4096)
-/** Headroom above the tallest caster (the 5G mast), so the frustum spends no depth or texels on empty air. */
+/**
+ * Spacing of the shadow filter's taps in texels when one store fills the map (a texel is then about 1.7 cm on the
+ * floor). Scaled down as the map has to cover more table. Four taps across at this spacing make a penumbra of about
+ * nine centimetres, close to what the 2.5 degree sun of the offline targets draws at head height.
+ */
+const SHADOW_RADIUS = 1.2 * (SHADOW_MAP_SIZE / 2048)
+/** Headroom above the tallest caster (the festive goal frames), so the frustum spends no depth or texels on empty air. */
 const CASTER_HEADROOM = 0.5
 
 // `?off=softshadow` keeps the renderer's own filter, to measure what this one costs.
-if (!isOff('softshadow')) installShadowFilter()
+if (!isOff('softshadow')) installShadowFilter(BOUNCE)
 const SINGLE_SPAN = SLAB_RECT.x1 - SLAB_RECT.x0
 /** x of the main slab, x of the baseline slab, and whether the baseline is on the table. Written every frame. */
 const slabUniform = { value: new Vector3() }
@@ -120,7 +124,7 @@ export function Studio({ onTableClick }: StudioProps): ReactNode {
     fitted.current = { x0, x1 }
     // Padded on the side away from the light, so each slab's own shadow on the table is inside the map.
     bounds.min.set(x0 - 0.5, TABLE_Y, SLAB_RECT.z0 - 2.6)
-    bounds.max.set(x1 + 2.6, Math.max(CEILING_Y, FESTIVE.postHeight) + CASTER_HEADROOM, SLAB_RECT.z1 + 0.5)
+    bounds.max.set(x1 + 2.6, FESTIVE.postHeight + CASTER_HEADROOM, SLAB_RECT.z1 + 0.5)
     const cam = light.shadow.camera
     cam.position.copy(light.position)
     cam.lookAt(0, 0, 0)

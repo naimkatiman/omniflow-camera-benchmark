@@ -30,7 +30,7 @@ import { SLAB, SLAB_RECT, TABLE_Y } from '../dims'
 import {
   E_SIDE, E_UP, FILL_COLOR, FILL_DIR, FILL_INTENSITY, GROUND_COLOR, KEY_COLOR, KEY_DIR, KEY_INTENSITY, SKY_COLOR, SKY_INTENSITY, paint, unlit,
 } from '../lighting'
-import { floorLetterPaint } from '../materials'
+import { festiveLook, floorLetterPaint } from '../materials'
 import { ATLAS_SIZE } from './atlas'
 import { isFigureMesh, poseFigures } from './exportFigures'
 
@@ -414,6 +414,8 @@ interface MaterialNote {
   roughness: number
   vertexColors: boolean
   map: boolean
+  /** 1, or the share of its colour a festive prop keeps while the link is down. */
+  saturation: number
 }
 
 interface MaterialBook { byKey: Map<string, Material>; notes: Record<string, MaterialNote> }
@@ -435,6 +437,7 @@ function plainMaterial(source: Material, tint: Color | null, book: MaterialBook)
   book.notes[made.name] = {
     kind: unlitSource ? 'unlit' : 'lit', color: rgb(tone), opacity: source.opacity, transparent: source.transparent,
     roughness: unlitSource ? 1 : from.roughness ?? 0.8, vertexColors: source.vertexColors, map: Boolean(from.map),
+    saturation: source.userData.festive === true ? festiveLook.saturation : 1,
   }
   book.byKey.set(key, made)
   return made
@@ -484,13 +487,13 @@ function exportScene(parts: Parts, floorTexture: CanvasTexture): { scene: Scene;
     const skin = new MeshStandardMaterial({ vertexColors: true, color: source.color, roughness: source.roughness, metalness: 0, transparent: source.transparent, opacity: source.opacity })
     skin.name = `figures${i}`
     materials.notes[skin.name] = {
-      kind: 'lit', color: rgb(source.color), opacity: source.opacity, transparent: source.transparent, roughness: source.roughness, vertexColors: true, map: false,
+      kind: 'lit', color: rgb(source.color), opacity: source.opacity, transparent: source.transparent, roughness: source.roughness, vertexColors: true, map: false, saturation: 1,
     }
     place(poseFigures(figures), skin, identity, `figures_${figures.name}_${i}`)
   })
   const floorSkin = new MeshStandardMaterial({ map: floorTexture, roughness: floorMaterial.roughness, metalness: 0 })
   floorSkin.name = 'floor'
-  materials.notes.floor = { kind: 'lit', color: [1, 1, 1], opacity: 1, transparent: false, roughness: floorMaterial.roughness, vertexColors: false, map: true }
+  materials.notes.floor = { kind: 'lit', color: [1, 1, 1], opacity: 1, transparent: false, roughness: floorMaterial.roughness, vertexColors: false, map: true, saturation: 1 }
   parts.floors.forEach((floor, i) => place(plain(floor.geometry), floorSkin, floor.matrixWorld, `floor_${i}`))
   return { scene: out, materials: materials.notes }
 }

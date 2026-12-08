@@ -3,6 +3,7 @@ import { Text } from '@react-three/drei'
 import { Color, DataTexture, MeshStandardMaterial, NearestFilter, PlaneGeometry, RGBAFormat, SRGBColorSpace } from 'three'
 import { color } from '../theme/tokens'
 import { PRIVACY_BOARD } from './build/fixtures'
+import { useDetailSwap } from './detail'
 import { FONT } from './font'
 import { paint } from './lighting'
 import { printInk } from './materials'
@@ -88,42 +89,59 @@ const LINES: [string, string][] = [
   ['Tiada imej disimpan', 'Stores no images'],
 ]
 
+/** The notice is print while a metre of it covers this many pixels (its body text is then four pixels high). */
+const READABLE_PIXELS_PER_METRE = 50
+
 /**
  * The print on the bilingual privacy notice at the entrance. The board and
  * its feet are part of the merged model; this lays the words and the code on it.
+ * From further away than the words can be read, the same layout is drawn as
+ * plain bars: a title, three pairs of lines and a block where the code is.
  */
 export function PrivacyNotice(): ReactNode {
   const p = PRIVACY_BOARD
   const code = useMemo(codeMaterial, [])
+  const { fine, coarse } = useDetailSwap(READABLE_PIXELS_PER_METRE)
   const left = -p.width / 2 + 0.11
   const face = p.thickness / 2 + 0.002
   const top = p.height / 2
+  const bar = (key: string, y: number, width: number, height: number, material: MeshStandardMaterial): ReactNode => (
+    <mesh key={key} position={[left + width / 2, y, face]} scale={[width, height, 1]} geometry={codeGeometry} material={material} renderOrder={-10} />
+  )
   return (
-    <group position={[p.x, p.centreY, p.z]} rotation={[0, p.ry, 0]}>
-      <Text font={FONT.bold} fontSize={0.132} material={printInk} position={[left, top - 0.2, face]} anchorX="left" anchorY="middle" renderOrder={-10}>
-        Notis privasi
-      </Text>
-      <Text font={FONT.medium} fontSize={0.1} material={softInk} position={[left, top - 0.36, face]} anchorX="left" anchorY="middle" renderOrder={-10}>
-        Privacy notice
-      </Text>
-      <mesh position={[0, top - 0.5, face]} scale={[p.width - 0.22, 0.008, 1]} geometry={codeGeometry} material={printInk} renderOrder={-10} />
-      {LINES.map(([bm, en], i) => (
-        <group key={bm} position={[left, top - 0.66 - i * 0.235, face]}>
-          <Text font={FONT.semibold} fontSize={0.086} material={printInk} anchorX="left" anchorY="middle" renderOrder={-10}>
-            {bm}
-          </Text>
-          <Text font={FONT.medium} fontSize={0.07} material={softInk} position={[0, -0.1, 0]} anchorX="left" anchorY="middle" renderOrder={-10}>
-            {en}
-          </Text>
-        </group>
-      ))}
-      <mesh position={[left + 0.19, -top + 0.3, face]} scale={[0.38, 0.38, 1]} geometry={codeGeometry} material={code} />
-      <Text font={FONT.semibold} fontSize={0.074} lineHeight={1.25} material={printInk} position={[left + 0.47, -top + 0.4, face]} anchorX="left" anchorY="middle" renderOrder={-10}>
-        {'Imbas untuk\nbutiran'}
-      </Text>
-      <Text font={FONT.medium} fontSize={0.064} lineHeight={1.25} material={softInk} position={[left + 0.47, -top + 0.2, face]} anchorX="left" anchorY="middle" renderOrder={-10}>
-        {'Scan for\ndetails'}
-      </Text>
-    </group>
+    <>
+      <group ref={coarse} position={[p.x, p.centreY, p.z]} rotation={[0, p.ry, 0]} visible={false}>
+        {bar('title', top - 0.2, 0.74, 0.07, softInk)}
+        {bar('sub', top - 0.36, 0.6, 0.05, softInk)}
+        {LINES.map(([bm], i) => bar(bm, top - 0.68 - i * 0.235, 0.92 - i * 0.12, 0.06, softInk))}
+        {bar('code', -top + 0.3, 0.38, 0.38, softInk)}
+      </group>
+      <group ref={fine} position={[p.x, p.centreY, p.z]} rotation={[0, p.ry, 0]}>
+        <Text font={FONT.bold} fontSize={0.132} material={printInk} position={[left, top - 0.2, face]} anchorX="left" anchorY="middle" renderOrder={-10}>
+          Notis privasi
+        </Text>
+        <Text font={FONT.medium} fontSize={0.1} material={softInk} position={[left, top - 0.36, face]} anchorX="left" anchorY="middle" renderOrder={-10}>
+          Privacy notice
+        </Text>
+        <mesh position={[0, top - 0.5, face]} scale={[p.width - 0.22, 0.008, 1]} geometry={codeGeometry} material={printInk} renderOrder={-10} />
+        {LINES.map(([bm, en], i) => (
+          <group key={bm} position={[left, top - 0.66 - i * 0.235, face]}>
+            <Text font={FONT.semibold} fontSize={0.086} material={printInk} anchorX="left" anchorY="middle" renderOrder={-10}>
+              {bm}
+            </Text>
+            <Text font={FONT.medium} fontSize={0.07} material={softInk} position={[0, -0.1, 0]} anchorX="left" anchorY="middle" renderOrder={-10}>
+              {en}
+            </Text>
+          </group>
+        ))}
+        <mesh position={[left + 0.19, -top + 0.3, face]} scale={[0.38, 0.38, 1]} geometry={codeGeometry} material={code} />
+        <Text font={FONT.semibold} fontSize={0.074} lineHeight={1.25} material={printInk} position={[left + 0.47, -top + 0.4, face]} anchorX="left" anchorY="middle" renderOrder={-10}>
+          {'Imbas untuk\nbutiran'}
+        </Text>
+        <Text font={FONT.medium} fontSize={0.064} lineHeight={1.25} material={softInk} position={[left + 0.47, -top + 0.2, face]} anchorX="left" anchorY="middle" renderOrder={-10}>
+          {'Scan for\ndetails'}
+        </Text>
+      </group>
+    </>
   )
 }

@@ -242,20 +242,57 @@ export function mountWorld(host, { onSelect } = {}) {
     flush();
   }
   let view='overview', angle=0;
+  const views={overview:[0,.80,0,1,.48],checkout:[2.03,.68,-.54,1.44,.38],passage:[-.56,.65,1.28,1.32,.29],entrance:[-3.72,.84,.78,1.40,.60]};
+  let current=[...views.overview],flight=0;
   function draw(){
     const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
     renderer.setSize(w,h,false);
     const aspect=w/h, half=Math.max(4.0,7.6/aspect);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
-    const target=new THREE.Vector3(0,.80,0);
-    let az=.48+angle, distance=20, elevation=11.3;
+    const target=new THREE.Vector3(current[0],current[1],current[2]);
+    let az=current[4]+angle, distance=20, elevation=11.3;
+    camera.zoom=current[3];
     /*CAMERA*/
     camera.position.set(target.x+Math.sin(az)*distance,target.y+elevation,target.z+Math.cos(az)*distance);
     camera.lookAt(target);camera.updateProjectionMatrix();renderer.render(scene,camera);
   }
   const observer=new ResizeObserver(draw);observer.observe(host);
-  function setView(next){view=next||'overview';draw();}
-  /*INPUT*/
+  function setView(next){
+    view=Object.hasOwn(views,next)?next:'overview';
+    const origin=[...current],end=views[view];cancelAnimationFrame(flight);
+    if(motion.matches){current=[...end];draw();return;}
+    const start=performance.now();
+    function glide(now){
+      const t=Math.min(1,(now-start)/480),p=t*t*(3-2*t);
+      current=origin.map((n,i)=>n+(end[i]-n)*p);draw();
+      if(t<1)flight=requestAnimationFrame(glide);
+    }
+    flight=requestAnimationFrame(glide);
+  }
+  const ray=new THREE.Raycaster(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),-.12),point=new THREE.Vector3();
+  let pointer=null;
+  function begin(event){if(event.button!==0)return; pointer={id:event.pointerId,x:event.clientX,y:event.clientY,angle};}
+  function move(event){
+    if(!pointer||event.pointerId!==pointer.id||event.pointerType==='touch')return;
+    const dx=event.clientX-pointer.x;
+    if(Math.abs(dx)<5)return;
+    angle=THREE.MathUtils.clamp(pointer.angle+dx/host.clientWidth*1.7,-.65,.65);draw();
+  }
+  function end(event){
+    if(!pointer||pointer.id!==event.pointerId)return;
+    const travel=Math.hypot(event.clientX-pointer.x,event.clientY-pointer.y);pointer=null;
+    if(travel>8)return;
+    const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
+    ray.setFromCamera(new THREE.Vector2(x*2-1,1-y*2),camera);
+    if(!ray.ray.intersectPlane(ground,point)||Math.abs(point.x)>6.3||Math.abs(point.z)>3.5)return;
+    const chosen=point.x<-3.2?'entrance':point.z>1.0?'passage':'checkout';
+    const next=view===chosen?'overview':chosen;setView(next);onSelect?.(next);
+  }
+  function cancel(){pointer=null;}
+  canvas.style.cursor='grab';canvas.style.touchAction='pan-y';
+  canvas.addEventListener('pointerdown',begin);canvas.addEventListener('pointermove',move);
+  canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',cancel);canvas.addEventListener('pointerleave',cancel);
+
   function update(next){
     model={...model,...next};dynamic();
     if(!transitions.length){draw();return;}
@@ -278,7 +315,9 @@ export function mountWorld(host, { onSelect } = {}) {
     observer.disconnect();cancelAnimationFrame(animation);
     shadowPlane.dispose();shadowMat.dispose();shadowMap.dispose();
     printed.flat().forEach(resource=>resource.dispose());
-    /*DISPOSE*/
+    cancelAnimationFrame(flight);
+    canvas.removeEventListener('pointerdown',begin);canvas.removeEventListener('pointermove',move);
+    canvas.removeEventListener('pointerup',end);canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('pointerleave',cancel);
     for(const mesh of meshes)mesh.dispose();
     for(const geo of Object.values(forms))geo.dispose();
     palette.dispose();renderer.dispose();canvas.remove();

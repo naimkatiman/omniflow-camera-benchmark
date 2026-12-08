@@ -1,9 +1,78 @@
-import type { ReactNode } from 'react'
-import type { Arm } from '../../state/store'
+/**
+ * Everything that moves or reports state inside one store model: the crowd,
+ * the staff pool, zone state on the floor, heat, gauges, the walkway
+ * obstruction, checkout and fitting room state, the customer sign, the
+ * entrance counter, link state and incident pins.
+ *
+ * Drawn in the model's own coordinates (layout.ts), once for the main store
+ * and once more for the same-seed baseline in comparison mode. Each layer
+ * reads liveSnapshot(arm) inside its frame callback and writes to instance
+ * buffers, uniforms and DOM nodes directly, so nothing here re-renders React
+ * while the simulation runs.
+ */
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useApp, type Arm } from '../../state/store'
+import { Beacons } from './Beacons'
+import { Checkout } from './Checkout'
+import { ensureLiveStyles } from './dom'
+import { Entrance } from './Entrance'
+import { Fitting } from './Fitting'
+import { HeatLayer } from './HeatLayer'
+import { LinkMarks } from './LinkMarks'
+import { SaleSign } from './SaleSign'
+import { Shoppers } from './Shoppers'
+import { Staff } from './Staff'
+import { Walkway } from './Walkway'
+import { ZoneFloors } from './ZoneFloors'
+import { ZoneGauges } from './ZoneGauges'
+import { tickAmbient } from './shared'
 
 export interface LiveLayersProps { arm: Arm }
 
-/** Stub. Replaced by the live layers build. Everything that moves or reports state inside one store model. */
-export function LiveLayers(_props: LiveLayersProps): ReactNode {
+/** Advances the idle-motion clock. Mounted first so every layer below reads this frame's value. */
+function AmbientClock(): null {
+  useFrame((state, dt) => {
+    tickAmbient(state.gl.info.render.frame, Math.min(dt, 0.1), useApp.getState().shot !== null)
+  })
   return null
+}
+
+const query = new URLSearchParams(window.location.search)
+/** Only the bare-floor preview of this part needs its own flag: inside the model, the scene raises it. */
+const ownsReadyFlag = query.get('only') === 'live' && query.get('ready') === '1'
+/** Enough frames for shaders to compile and the gauge DOM to mount before a capture is taken. */
+const READY_AFTER_FRAMES = 24
+
+/** Lets the capture probe run against this part alone, on the bare preview floor. */
+function PreviewReadyFlag(): null {
+  const frames = useRef(0)
+  useFrame(() => {
+    if (frames.current >= READY_AFTER_FRAMES) return
+    frames.current += 1
+    if (frames.current === READY_AFTER_FRAMES) (window as unknown as { __ready?: boolean }).__ready = true
+  })
+  return null
+}
+
+export function LiveLayers({ arm }: LiveLayersProps): ReactNode {
+  useEffect(ensureLiveStyles, [])
+  return (
+    <group>
+      <AmbientClock />
+      <ZoneFloors arm={arm} />
+      <HeatLayer arm={arm} />
+      <SaleSign arm={arm} />
+      <Walkway arm={arm} />
+      <Checkout arm={arm} />
+      <Fitting arm={arm} />
+      <Entrance arm={arm} />
+      <Shoppers arm={arm} />
+      <Staff arm={arm} />
+      <LinkMarks arm={arm} />
+      <ZoneGauges arm={arm} />
+      {arm === 'main' && <Beacons />}
+      {arm === 'main' && ownsReadyFlag && <PreviewReadyFlag />}
+    </group>
+  )
 }

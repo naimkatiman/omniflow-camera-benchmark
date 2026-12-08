@@ -1,0 +1,121 @@
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Text } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
+import { BoxGeometry, MeshStandardMaterial, Object3D, type BufferGeometry, type InstancedMesh } from 'three'
+import { useApp } from '../state/store'
+import { color, type Theme } from '../theme/tokens'
+import { BANNER, threadY } from './build/fixtures'
+import { ornamentGeometry } from './build/ornaments'
+import { FESTIVE } from './dims'
+import { FONT } from './font'
+import { paint } from './lighting'
+import { printGold, satin } from './materials'
+import { mulberry32 } from './rand'
+
+interface Hang { x: number; z: number; scale: number; yaw: number; phase: number; phase2: number }
+
+/** Where ornaments hang: evenly along both threads, the second row offset by half a step. */
+function hangPoints(): Hang[] {
+  const rand = mulberry32(88)
+  const step = 1.9
+  const out: Hang[] = []
+  FESTIVE.rows.forEach((z, row) => {
+    const span = FESTIVE.x1 - FESTIVE.x0 - 1.6
+    const count = Math.floor(span / step) + (row === 0 ? 1 : 0)
+    const start = -((count - 1) * step) / 2
+    for (let i = 0; i < count; i++) {
+      out.push({
+        x: start + i * step, z,
+        scale: (i + row) % 2 === 0 ? 1 : 0.8,
+        yaw: (rand() - 0.5) * 0.5,
+        phase: rand() * Math.PI * 2,
+        phase2: rand() * Math.PI * 2,
+      })
+    }
+  })
+  return out
+}
+
+const HANGS = hangPoints()
+/** Sway amplitude in radians: about a degree and a half. Enough to feel air, not enough to draw the eye. */
+const SWAY = 0.028
+const ornamentMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 })
+const bannerCloth: Record<Theme, MeshStandardMaterial> = {
+  cny: new MeshStandardMaterial({ color: paint(color.maroon), roughness: 0.85 }),
+  raya: new MeshStandardMaterial({ color: paint(color.raya), roughness: 0.85 }),
+}
+const clothGeometry = new BoxGeometry(BANNER.width, BANNER.height, 0.016)
+const dummy = new Object3D()
+
+interface SwingingProps { geometry: BufferGeometry; hangs: Hang[] }
+
+/** One instanced draw for a kind of ornament. The pose comes from the frame clock and holds still for capture shots. */
+function Swinging({ geometry, hangs }: SwingingProps): ReactNode {
+  const mesh = useRef<InstancedMesh>(null)
+  const shot = useApp((s) => s.shot)
+  const clock = useRef(0)
+
+  const pose = (t: number): void => {
+    const m = mesh.current
+    if (!m) return
+    hangs.forEach((h, i) => {
+      dummy.position.set(h.x, threadY(h.x), h.z)
+      dummy.rotation.set(Math.sin(t * 1.05 + h.phase) * SWAY, h.yaw, Math.sin(t * 0.83 + h.phase2) * SWAY * 0.7)
+      dummy.scale.setScalar(h.scale)
+      dummy.updateMatrix()
+      m.setMatrixAt(i, dummy.matrix)
+    })
+    m.instanceMatrix.needsUpdate = true
+  }
+
+  useLayoutEffect(() => {
+    pose(clock.current)
+    // Instances spread far from the mesh origin: without this the whole row is culled as one small sphere.
+    mesh.current?.computeBoundingSphere()
+  })
+
+  useFrame((_, dt) => {
+    if (shot !== null) return
+    clock.current += Math.min(dt, 0.05)
+    pose(clock.current)
+  })
+
+  return <instancedMesh ref={mesh} args={[geometry, ornamentMaterial, hangs.length]} castShadow receiveShadow />
+}
+
+/**
+ * The festive layer. Chinese New Year hangs maroon lanterns with gold caps
+ * and tassels; Raya hangs green and gold ketupat between gold crescents. Both
+ * share the threads over the walkway and the sale banner on the back wall.
+ */
+export function Festive(): ReactNode {
+  const theme = useApp((s) => s.theme)
+  const geo = ornamentGeometry()
+  const [ketupatHangs, crescentHangs] = useMemo(() => [HANGS.filter((_, i) => i % 2 === 0), HANGS.filter((_, i) => i % 2 === 1)], [])
+  return (
+    <>
+      {theme === 'cny' ? (
+        <Swinging key="lantern" geometry={geo.lantern} hangs={HANGS} />
+      ) : (
+        <>
+          <Swinging key="ketupat" geometry={geo.ketupat} hangs={ketupatHangs} />
+          <Swinging key="crescent" geometry={geo.crescent} hangs={crescentHangs} />
+        </>
+      )}
+      <mesh geometry={clothGeometry} material={bannerCloth[theme]} position={[BANNER.x, BANNER.centreY, BANNER.z]} castShadow receiveShadow />
+      <mesh geometry={geo.bannerTrim} material={satin} castShadow />
+      <Text
+        font={FONT.bold}
+        fontSize={0.66}
+        letterSpacing={0.16}
+        material={printGold}
+        position={[BANNER.x, BANNER.centreY - 0.01, BANNER.z + 0.011]}
+        anchorX="center"
+        anchorY="middle"
+        renderOrder={-10}
+      >
+        SALE
+      </Text>
+    </>
+  )
+}

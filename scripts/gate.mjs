@@ -1,7 +1,7 @@
 // Runs one acceptance gate and prints a success-only marker when every assertion holds.
 // usage: node scripts/gate.mjs <typecheck|tests|build|slop|stills|words|perf>
 import { execSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const gate = process.argv[2]
@@ -42,10 +42,12 @@ if (gate === 'typecheck') {
   if (!r.ok) fail(r.out.split('\n').slice(0, 30).join('\n'))
   console.log('typecheck gate passed: zero type errors')
 } else if (gate === 'tests') {
-  const r = run('npx vitest run --reporter=json')
-  const start = r.out.indexOf('{"numTotalTestSuites"')
-  if (start < 0) fail(`no vitest json report\n${r.out.slice(-1500)}`)
-  const rep = JSON.parse(r.out.slice(start, r.out.lastIndexOf('}') + 1))
+  // Vitest 5 writes the json report to a file, not to stdout. A stale file must not pass for a fresh run.
+  const reportFile = join(root, '.vitest/gate-report.json')
+  rmSync(reportFile, { force: true })
+  const r = run('npx vitest run --reporter=json --outputFile=.vitest/gate-report.json')
+  if (!existsSync(reportFile)) fail(`no vitest json report\n${r.out.slice(-1500)}`)
+  const rep = JSON.parse(readFileSync(reportFile, 'utf8'))
   if (!rep.success || rep.numFailedTests > 0) {
     const failed = rep.testResults.flatMap((f) => f.assertionResults.filter((a) => a.status !== 'passed').map((a) => `${a.fullName}: ${(a.failureMessages[0] ?? '').split('\n')[0]}`))
     fail(`${rep.numFailedTests} failed of ${rep.numTotalTests}\n${failed.join('\n')}`)

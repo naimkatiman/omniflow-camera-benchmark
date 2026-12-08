@@ -8,6 +8,17 @@ const W = 320
 const H = 84
 const PAD = { top: 8, right: 26, bottom: 6, left: 2 }
 
+/** Least vertical distance between the two end values, in chart units: one line of their type. */
+const END_LABEL_GAP = 13
+
+/** Where the two end values are written. Lines that end close together would print one value over the other, so they are spread about their midpoint. */
+function endLabelYs(noneY: number, predY: number): [number, number] {
+  if (Math.abs(noneY - predY) >= END_LABEL_GAP) return [noneY, predY]
+  const mid = Math.min(H - PAD.bottom - END_LABEL_GAP / 2, Math.max(PAD.top + END_LABEL_GAP / 2, (noneY + predY) / 2))
+  const noneAbove = noneY <= predY
+  return [mid + (noneAbove ? -1 : 1) * (END_LABEL_GAP / 2), mid + (noneAbove ? 1 : -1) * (END_LABEL_GAP / 2)]
+}
+
 interface ReceiptProps { receipt: NonNullable<Incident['receipt']> }
 
 /**
@@ -23,6 +34,7 @@ export function Receipt({ receipt }: ReceiptProps): ReactNode {
   const y = (v: number): number => H - PAD.bottom - (v / top) * (H - PAD.top - PAD.bottom)
   const path = (values: number[]): string => values.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')
   const lastActual = actual.length - 1
+  const [noneEndY, predEndY] = endLabelYs(y(noAction[noAction.length - 1] ?? 0), y(predicted[predicted.length - 1] ?? 0))
 
   return (
     <figure className="of-receipt" aria-label="Forecast receipt: predicted, no action, and actual">
@@ -32,8 +44,8 @@ export function Receipt({ receipt }: ReceiptProps): ReactNode {
         {predicted.length > 1 && <path className="of-receipt__pred" d={path(predicted)} />}
         {actual.length > 1 && <path className="of-receipt__actual" d={path(actual)} />}
         {lastActual >= 0 && <circle className="of-receipt__dot" cx={x(lastActual)} cy={y(actual[lastActual])} r="3.5" />}
-        {noAction.length > 0 && <text className="of-receipt__end of-receipt__end--none" x={W - PAD.right + 6} y={y(noAction[noAction.length - 1]) + 4}>{Math.round(noAction[noAction.length - 1])}</text>}
-        {predicted.length > 0 && <text className="of-receipt__end of-receipt__end--pred" x={W - PAD.right + 6} y={y(predicted[predicted.length - 1]) + 4}>{Math.round(predicted[predicted.length - 1])}</text>}
+        {noAction.length > 0 && <text className="of-receipt__end of-receipt__end--none" x={W - PAD.right + 6} y={noneEndY + 4}>{Math.round(noAction[noAction.length - 1])}</text>}
+        {predicted.length > 0 && <text className="of-receipt__end of-receipt__end--pred" x={W - PAD.right + 6} y={predEndY + 4}>{Math.round(predicted[predicted.length - 1])}</text>}
       </svg>
       <figcaption className="of-receipt__legend of-label">
         <span><i className="of-receipt__key of-receipt__key--pred" />Predicted</span>

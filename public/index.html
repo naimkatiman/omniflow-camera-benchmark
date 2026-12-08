@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102b24">
 <meta name="description" content="Step into a simulated Kuala Lumpur concourse, spot a checkout spill and open a staffed lane.">
-<meta name="omniflow-version" content="16">
+<meta name="omniflow-version" content="17">
 <title>Raya Concourse · OmniFlow</title>
 <link rel="stylesheet" href="./landing.css">
 <link rel="stylesheet" href="./scene-tools.css">
@@ -40,10 +40,12 @@
     <div class="readings" aria-label="Current floor readings"><span><b id="waiting">3</b> waiting</span><i></i><span><b id="lanes">1</b> staffed lane<span class="plural">s</span></span></div>
   </section>
   <section class="dispatch" aria-label="Floor controls">
+    <div class="command">
     <div id="status" class="status">Ordinary flow</div>
     <h2 id="headline">The checkout line</h2>
     <p id="instruction">Watch the rush reach the passage.</p>
     <div class="actions"><a id="action" class="primary" href="./console.html">Replay rush</a><button id="reset" type="button" hidden>Restart</button></div>
+    </div>
     <div id="extras"></div>
   </section>
 </main>

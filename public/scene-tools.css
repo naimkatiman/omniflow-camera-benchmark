@@ -7,3 +7,20 @@ body.theatre{overflow:hidden}.theatre .spread{position:fixed;z-index:12;inset:0;
 @media(max-width:1060px){.footprint{bottom:57px;left:clamp(15px,2vw,30px);right:auto}}
 @media(max-width:660px){.footprint{left:auto;right:10px;bottom:10px;padding:6px 7px;gap:6px}.footprint span{font-size:8px}.footprint b{gap:2px}.footprint i{width:4px;height:4px}.readings{gap:5px;font-size:11px}}
 @media(max-width:370px){.footprint{bottom:43px}}
+
+.command{display:contents}
+@media(max-width:660px){
+  body:not(.theatre){padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+  body:not(.theatre) .spread{gap:12px}
+  body:not(.theatre) .scene{height:clamp(275px,49svh,510px)}
+  body:not(.theatre) .dispatch{border-top:0;padding-top:0}
+  body:not(.theatre) .command{position:fixed;z-index:8;bottom:0;left:0;right:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"status actions" "headline actions" "instruction actions";align-items:center;gap:2px 8px;background:#fbf8ec;border-top:1px solid #afbdac;box-shadow:0 -7px 20px #18372912;padding:12px max(15px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(15px, env(safe-area-inset-left))}
+  body:not(.theatre) .command #status{grid-area:status}body:not(.theatre) .command #headline{grid-area:headline;font-size:19px;margin:1px 0}
+  body:not(.theatre) .command #instruction{grid-area:instruction;font-size:12px;line-height:1.25}
+  body:not(.theatre) .command .actions{grid-area:actions;display:grid;justify-items:stretch;gap:5px;margin:0}
+  body:not(.theatre) .command .primary{font-size:13px;gap:7px}
+  body:not(.theatre) .command #reset{padding:3px;min-height:27px}
+  #extras:not(:empty){margin-top:0}html{scroll-padding-bottom:125px}
+}
+@media(max-width:370px){body:not(.theatre) .command{gap:2px 4px}body:not(.theatre) .command #headline{font-size:17px}body:not(.theatre) .command .primary{padding:12px}.scene-caption{gap:5px}}
+@media(max-height:500px) and (orientation:landscape){body:not(.theatre){padding-bottom:0}body:not(.theatre) .command{display:contents;position:static}body:not(.theatre) .spread{padding:13px var(--side);gap:12px;display:grid;grid-template-columns:35% minmax(0,1fr);grid-template-areas:"intro scene" "dispatch scene"}body:not(.theatre) .scene{height:100%;min-height:280px}.intro h1{font-size:47px}.dek{font-size:13px}.theatre .dispatch{padding-block:6px}}

@@ -97,6 +97,25 @@ export function mountWorld(host, { onSelect } = {}) {
     /*PERSON*/
   }
   person(.7,-1.70,3,true);person(-3.75,-1.36,8);person(-2.62,.63,11);person(5.29,-.61,2);
+  // Striped fabric slopes toward the front of each open shop.
+  for(const [x,w,c] of [[-4.15,3.38,'#24897c'],[-.48,3.57,'#c56549'],[3.55,4.04,'#2c8c81']]){
+    for(let j=0;j<11;j++){
+      const sw=w/11, xx=x-w/2+(j+.5)*sw, stripe=j%2?cream:c;
+      box(xx,1.91,-2.02,sw+.004,.085,1.30,stripe,0,0,-.24);
+      box(xx,1.65,-1.39,sw+.004,.22,.085,stripe);
+      pill(xx,1.56,-1.39,sw,.16,.09,stripe);
+    }
+    for(const d of [-1,1]){
+      box(x+d*w*.44,.88,-1.49,.068,1.53,.068,brass);
+      box(x+d*w*.44,.14,-1.49,.14,.10,.14,cream);
+    }
+    box(x,2.43,-2.88,w*.77,.21,.26,c);
+    box(x,2.56,-2.88,w*.54,.09,.25,cream);
+    for(const d of [-1,1]) drum(x+d*w*.38,2.60,-2.86,.105,.32,.105,brass);
+  }
+  // A carved pediment marks the centre of the row.
+  for(let j=-3;j<=3;j++)box(-.48+j*.24,2.54+(3-Math.abs(j))*.063,-2.82,.244,.31,.29,'#d4a16a');
+  pill(-.48,2.96,-2.82,.17,.19,.17,brass);
   /*BUILD*/
   flush();
   const fixedCount=meshes.length;

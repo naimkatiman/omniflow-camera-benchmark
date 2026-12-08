@@ -8,6 +8,8 @@ const faces = ['#8e583f', '#bf8b61', '#d7aa83', '#9d6451'];
 export function mountWorld(host, { onSelect } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFShadowMap;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   const canvas = renderer.domElement;
   canvas.style.cssText = 'display:block;width:100%;height:100%;';
@@ -15,8 +17,12 @@ export function mountWorld(host, { onSelect } = {}) {
   host.append(canvas);
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-8,8,5,-5,.1,100);
   const sun = new THREE.DirectionalLight('#fff1cf', 2.05);
-  sun.position.set(-4, 9, 7);
-  scene.add(sun, new THREE.HemisphereLight('#fffcf3','#c4b6a3',1.95));
+  sun.position.set(-5, 9, 6);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-8,right:8,top:7,bottom:-7,near:.5,far:29});
+  sun.shadow.normalBias=.014;sun.shadow.bias=-.00020;
+  scene.add(sun, new THREE.HemisphereLight('#e6f2f6','#ad9475',1.38));
   const shape = new THREE.Shape();
   shape.moveTo(-.5,0); shape.lineTo(-.5,1.5); shape.lineTo(.5,1.5); shape.lineTo(.5,0);
   shape.lineTo(.36,0); shape.lineTo(.36,.70); shape.bezierCurveTo(.36,.98,.19,1.1,0,1.24);
@@ -26,7 +32,7 @@ export function mountWorld(host, { onSelect } = {}) {
     drum: new THREE.CylinderGeometry(.5,.5,1,12), taper: new THREE.CylinderGeometry(.36,.50,1,12),
     arch: new THREE.ExtrudeGeometry(shape,{depth:1, bevelEnabled:false,curveSegments:10})
   };
-  const palette = new THREE.MeshStandardMaterial({roughness:.82,metalness:.02});
+  const palette = new THREE.MeshStandardMaterial({roughness:.73,metalness:.025});
   const batches = new Map(), meshes = [], poses = new THREE.Object3D();
   let shift=null;
   let animation=0;
@@ -45,6 +51,7 @@ export function mountWorld(host, { onSelect } = {}) {
         mesh.setMatrixAt(i,poses.matrix); mesh.setColorAt(i,new THREE.Color(col));
       });
       items.forEach((item,i)=>{if(item[10])transitions.push({mesh,i,x:item[0],z:item[2],offset:item[10]});});
+      mesh.castShadow=true;mesh.receiveShadow=true;
       scene.add(mesh);meshes.push(mesh);
     }
     batches.clear();
@@ -87,6 +94,8 @@ export function mountWorld(host, { onSelect } = {}) {
   function till(x) {
     box(x,.39,-.91,1.63,.74,.92,jade);
     box(x,.77,-.89,1.77,.12,1.01,cream);
+    box(x,.695,-.445,1.72,.040,.035,brass);
+    for(const end of [-1,1]) box(x+end*.82,.39,-.905,.04,.58,.86,ink);
     box(x,.36,-.435,1.39,.44,.045,pale);
     for(let j=0;j<8;j++) box(x-.57+j*.16,.36,-.40,.045,.36,.028,jade);
     box(x+.43,.91,-.87,.36,.17,.28,ink);
@@ -184,6 +193,29 @@ export function mountWorld(host, { onSelect } = {}) {
       for(let i=0;i<6;i++)box(x,1.19+i*.105,-2.435,.37,.054,.07,pale,0,0,-.22);
     }
   }
+  // Keep the two staffed counters visible above the people even at phone scale.
+  for(const [i,x] of [[1,.90],[2,3.57]]){
+    box(x-.66,1.09,-1.16,.05,.63,.05,brass);
+    box(x-.66,1.43,-1.16,.49,.37,.09,ink);
+    label('0'+i,x-.66,1.43,-1.106,.46,.33,ink,cream);
+  }
+  // Transom screens contain a carved sunburst, symmetrical on the three bays.
+  for(const x of [-4.15,-.48,3.55]){
+    box(x,2.46,-2.72,1.18,.28,.12,ink);
+    for(let i=0;i<7;i++){
+      const shift=(i-3)*.145;box(x+shift,2.46,-2.645,.036,.258,.032,brass,shift*.66);
+    }
+  }
+  // Textile rolls and trays define a deep foreground beneath the left arcade.
+  for(let i=0;i<7;i++){
+    const x=-4.75+i*.18;
+    part('drum',x,1.04,-2.07,.155,.56,.155,[brass,'#c88872',jade][i%3],0,0,Math.PI/2);
+    box(x,1.07,-1.81,.093,.054,.040,cream);
+  }
+  for(const x of [-1.18,-.78,-.36,.05]) {
+    box(x,1.04,-2.11,.29,.13,.38,wood);
+    pill(x,1.15,-2.12,.20,.17,.22,brass);
+  }
   // Small outboard planters frame the entrance and checkout without screening the queue.
   for(const [x,z,h] of [[-5.55,-2.39,2.74],[5.56,-2.15,2.53],[5.47,2.63,1.66]]){
     box(x,.20,z,.79,.32,.72,wood);box(x,.38,z,.86,.10,.79,cream);box(x,.43,z,.70,.03,.63,'#6a674a');
@@ -220,19 +252,32 @@ export function mountWorld(host, { onSelect } = {}) {
     for(const mesh of meshes.splice(fixedCount)){scene.remove(mesh);mesh.dispose();}
     const count=Math.max(0,Math.min(36,Math.round(Number(model.waiting)||0)));
     for(let i=0;i<count;i++){
+      // The simulation allocates five people at the tills, three in the through-route,
+      // then the rest at the entrance. Show those same thresholds in the miniature.
       const lane=model.lanes>1?i%2:0, k=model.lanes>1?Math.floor(i/2):i;
-      const x=(lane?3.55:.84)-Math.max(0,k-4)*.60;
-      const z=-.01+Math.min(4,k)*.40+Math.min(Math.max(0,k-11),4)*.16;
-      const xx=Math.max(-5.66,x),old=oldPlaces[i];
+      let xx=(lane?3.55:.84),z=-.06+k*.32;
+      if(i>=5 && i<8){xx=.28-(i-4)*1.06;z=1.65;}
+      if(i>=8){const atDoor=i-8;xx=-4.50-(atDoor%3)*.47;z=1.64-(Math.floor(atDoor/3)%5)*.61;}
+      const old=oldPlaces[i];
       if(oldPlaces.length && !motion.matches){
         const dx=(old?old.x:-5.25)-xx,dz=(old?old.z:1.78)-z;
         if(Math.abs(dx)+Math.abs(dz)>.03)shift=[dx,dz,i];
+      }
+      if(i>=5&&!model.interrupted){
+        const marked=i>=8?'#d3583c':'#de9733';
+        drum(xx,.126,z,.56,.012,.51,marked);
+        drum(xx,.135,z,.43,.011,.39,'#f1d9b8');
       }
       person(xx,z,i);newPlaces.push({x:xx,z});shift=null;
     }
     oldPlaces=newPlaces;
     if(model.lanes>1)person(3.53,-1.63,2,true);
     const mark=model.interrupted?'#8b8780':count>5?coral:jade;
+    // A thin bollard light beside the till shows which counter is open.
+    for(const [n,x] of [[1,.90],[2,3.57]]){
+      const lamp=model.interrupted?'#aaa390':n<=model.lanes?'#8ad48c':'#a19c8c';
+      box(x-.66,1.65,-1.16,.41,.06,.09,lamp);
+    }
     for(const x of [.87,3.55]) drum(x,.858,-.65,.17,.06,.17,x>3&&model.lanes<2?'#aba69a':mark);
     for(let j=0;j<3;j++){
       box(-4.84+j*.67,.34,-1.48,.48,.61,.48,wood);
@@ -242,12 +287,12 @@ export function mountWorld(host, { onSelect } = {}) {
     flush();
   }
   let view='overview', angle=0;
-  const views={overview:[0,.80,0,1,.48],checkout:[2.03,.68,-.54,1.44,.38],passage:[-.56,.65,1.28,1.32,.29],entrance:[-3.72,.84,.78,1.40,.60]};
+  const views={overview:[0,.96,0,.968,.48],checkout:[2.03,.68,-.54,1.44,.38],passage:[-.56,.65,1.28,1.32,.29],entrance:[-3.72,.84,.78,1.40,.60]};
   let current=[...views.overview],flight=0;
   function draw(){
     const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
     renderer.setSize(w,h,false);
-    const aspect=w/h, half=Math.max(4.0,7.6/aspect);
+    const aspect=w/h, half=Math.max(4.16,7.53/aspect);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
     const target=new THREE.Vector3(current[0],current[1],current[2]);
     let az=current[4]+angle, distance=20, elevation=11.3;

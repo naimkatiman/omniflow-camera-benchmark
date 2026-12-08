@@ -22,7 +22,11 @@ const LIVE = {
   twin: 'https://omniflow.m-naim.workers.dev',
   trial: 'https://omniflow-live-uplink.m-naim.workers.dev',
 }
-const SHELL_FILES = ['omniflow.css', 'omniflow-switch.js', 'favicon.svg']
+// The chrome, then the shared 3D world and interface parts every page draws with.
+const SHELL_FILES = [
+  'omniflow.css', 'omniflow-switch.js', 'favicon.svg',
+  'omniflow-ui.js', 'omniflow-world.js', 'figures.glb', 'figures.json', 'sky.png', 'sky.json', 'vendor/three.module.js', 'vendor/three.core.js',
+]
 const MIME = {
   '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.csv': 'text/csv', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary',

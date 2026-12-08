@@ -1,8 +1,8 @@
-# Wave 5b brief (round 5 continued), from the lead, 2026-12-09 01:40
+# Wave 5b brief (round 5 continued), from the lead, 2026-12-09 06:10
 
 Wave 5 was cut off by a usage limit after about an hour. Three builders left progress files (`progress-ui5.md`, `progress-scene5.md`, `progress-motion5.md`); the overlay builder left edits and no progress file. On the working copy as it stands: `npx tsc --noEmit` clean, 415 of 415 tests, build, slop and bake gates pass, word budgets pass (largest 50). The stills gate fails on one thing: `S05: page errors: app: overlay: marker route length on sign in S05`.
 
-Stills of the working copy as of 01:35: `cook/stills/r05/S01.png` to `S08.png`, `sheet.jpg`, `report.json`, comparisons in `cook/compare/r05/`. No motion sheets of the new state exist yet.
+Stills of the working copy as of 06:00: `cook/stills/r05/S01.png` to `S08.png`, `sheet.jpg`, `report.json`, comparisons in `cook/compare/r05/`. No motion sheets of the new state exist yet.
 
 Read first, in full: `cook/briefs/wave5.md` (the round's brief: what decides the round, who owns what, your predecessor's task list, the rules), `cook/critics-r04.md` (every finding with pixel regions), the three progress files above (their "Needs from others" sections name work for you), then `git diff -- <your files>` to see what your predecessor already changed. Look at the r05 stills at full size before you change anything.
 

@@ -26,7 +26,7 @@ const FULL = { x: 0, y: 0, width: 1920, height: 1080 }
 const SEQUENCES = [
   { name: 'walk-pay', shot: 'S02', about: 'Checkout line and walkway at 1x, a frame every 0.5 s', everyMs: 500, crop: { x: 560, y: 120, width: 800, height: 600 }, cell: { w: 800, h: 600 }, start: { speed: 1 } },
   { name: 'walk-browse', shot: 'S03', about: 'Zone A crowd and the sign at 1x, a frame every 0.5 s', everyMs: 500, crop: { x: 440, y: 420, width: 800, height: 520 }, cell: { w: 800, h: 520 }, start: { speed: 1 } },
-  { name: 'store-10x', shot: 'S01', about: 'Whole store at 10x, a frame every 0.5 s', everyMs: 500, crop: FULL, cell: { w: 960, h: 540 }, start: { speed: 10 } },
+  { name: 'store-10x', shot: 'S01', about: 'Whole store at 10x, a frame every 0.1 s', everyMs: 100, crop: FULL, cell: { w: 960, h: 540 }, start: { speed: 10 } },
   { name: 'fly-to-pay', shot: 'S01', about: 'Camera move from the overview to checkout, a frame every 0.15 s, paused', everyMs: 150, crop: FULL, cell: { w: 960, h: 540 }, start: { free: true, stage: 'pay' } },
   { name: 'dispatch', shot: 'S02', about: 'Dispatch pressed on the checkout alert, then 10x, a frame every 0.9 s', everyMs: 900, frames: 16, crop: FULL, cell: { w: 960, h: 540 }, start: { speed: 10, click: 'Dispatch' } },
 ]

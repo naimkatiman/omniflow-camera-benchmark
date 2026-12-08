@@ -19,7 +19,7 @@ One idea: the store is an architect's scale model sitting on a studio table, ali
 | Blocked | `blocked` | `#E5352B` | through-route obstructed, over limit |
 | Uncertain | `uncertain` | `#8A93A0` | stale or lost data, always with hatch and a question mark |
 | Festive gold | `gold` | `#D9A441` | lanterns, sale tags, trims |
-| Festive maroon | `maroon` | `#8E1B2E` | lantern bodies, banners (CNY theme) |
+| Festive maroon | `maroon` | `#6B1329` | lantern bodies, banners (CNY theme) |
 | Festive green | `raya` | `#1F6F5C` | ketupat, banners (Raya theme) |
 
 - Blue means "the system is doing or proposing something". Green, amber, orange and red mean crowd state. Gold with maroon or green is decoration. Nothing else is coloured.
@@ -30,7 +30,7 @@ One idea: the store is an architect's scale model sitting on a studio table, ali
 
 ## The 3D model
 
-- Cut-away maquette: walls 1.3 m high, 0.18 m thick, matte white with a thin ink cap line on top. The shopfront wall is lower (0.5 m) so the camera sees in. Door openings at the entrance and exit, with a gold threshold strip.
+- Cut-away maquette: walls 1.3 m high, 0.18 m thick, matte white, with a thin ink line inlaid in the white wall top. The shopfront wall is lower (0.5 m) so the camera sees in. Door openings at the entrance and exit, with a gold threshold strip.
 - The model sits on a thick white base slab (0.4 m lip, rounded corners) on a large matte studio table that fades into the backdrop. No horizon line.
 - Floor: pale polished concrete with fine tile joints. Zones are flush inlays one tone off the floor with a 4 cm ink hairline border, and a large painted floor letter (A, B, C, D) in `#D3D7DD`, like bay markings in a car park. The main walkway is a slightly lighter band with small direction chevrons.
 - Racks: slender ink powder-coated frames, garments as soft rounded slabs on hangers with slight random tilt, width and length. Tables have folded stacks. Every rack differs a little: nothing may look copy-pasted.

@@ -1,14 +1,15 @@
 <View>
   <Header value="Label the queue and passage independently from the first frame to the last. Use Unknown wherever the view is insufficient."/>
-  <Video name="video" value="$video" frameRate="$fps" timelineHeight="170"/>
   <Header value="Queue state"/>
+  <Video name="video" value="$video" frameRate="$fps" timelineHeight="140"/>
   <TimelineLabels name="queue" toName="video">
     <Label value="Queue" background="#ca7623"/>
     <Label value="No queue" background="#39836c"/>
     <Label value="Unknown" background="#858992"/>
   </TimelineLabels>
   <Header value="Passage state"/>
-  <TimelineLabels name="passage" toName="video">
+  <Video name="passage_video" value="$video" frameRate="$fps" timelineHeight="140"/>
+  <TimelineLabels name="passage" toName="passage_video">
     <Label value="Blocked" background="#be4c52"/>
     <Label value="Clear" background="#3879a3"/>
     <Label value="Unknown" background="#858992"/>

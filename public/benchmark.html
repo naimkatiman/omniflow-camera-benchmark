@@ -4,88 +4,2191 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A public evaluation of corridor occupancy on one CAVIAR camera clip, with sampled counts, annotated frames and reproducible methods.">
-  <title>Corridor occupancy benchmark | OmniFlow</title>
+  <meta name="theme-color" content="#F4F5F7">
+  <title>Camera evidence | OmniFlow</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./omniflow.css">
+  <script type="module" src="./omniflow-switch.js"></script>
   <style>
-    :root { color-scheme: light; --paper: #f5f4ee; --ink: #182e30; --muted: #4f615e; --line: #c7cec5; --accent: #006359; }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 "Inter", system-ui, sans-serif; }
-    main, .bar, footer { width: min(1140px, calc(100% - 48px)); margin-inline: auto; }
-    .bar { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line); }
-    .brand { font-weight: 750; font-size: 1.25rem; letter-spacing: -.045em; }
-    a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-    a:hover { text-decoration-thickness: 2px; }
-    a:focus-visible { outline: 3px solid #996500; outline-offset: 3px; }
-    .bar a, .figlinks a { font-size: .9rem; font-weight: 650; }
-    .intro { padding: clamp(42px, 7vw, 90px) 0 38px; }
-    .meta, .measure small { color: var(--muted); font-size: .8rem; font-weight: 650; }
-    h1, h2, p { margin: 0; }
-    h1, h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 500; line-height: 1.02; letter-spacing: -.048em; text-wrap: balance; }
-    h1 { font-size: clamp(3rem, 7vw, 6.2rem); margin: .14em 0 .2em; }
-    h2 { font-size: clamp(2rem, 4vw, 3.2rem); }
-    .lead { max-width: 70ch; font-size: clamp(1rem, 1.9vw, 1.3rem); color: var(--muted); }
-    .results { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--line); }
-    .measure { padding: 18px 0 24px; }
-    .measure + .measure { padding-left: 32px; border-left: 1px solid var(--line); }
-    .ratio { line-height: 1.1; margin: 4px 0; font-size: clamp(3rem, 5.4vw, 4.8rem); letter-spacing: -.07em; font-weight: 550; font-variant-numeric: tabular-nums; }
-    .ratio span { color: var(--muted); font-size: .54em; }
-    .measure p { max-width: 34ch; }
-    .finding { display: grid; gap: 36px; grid-template-columns: .83fr 1.25fr; align-items: start; padding: clamp(38px, 6vw, 70px) 0; }
-    .finding p, .downloads p { margin-top: 16px; }
-    figure { margin: 0; background: #e5e8df; }
-    img { display: block; width: 100%; height: auto; }
-    figcaption { padding: 16px 18px; color: var(--muted); font-size: .92rem; }
-    .figlinks { display: flex; gap: 8px 22px; flex-wrap: wrap; margin-top: 9px; }
-    .downloads { border-top: 1px solid var(--line); padding: 34px 0; }
-    .files { display: flex; gap: 10px 25px; flex-wrap: wrap; padding: 0; margin: 18px 0 8px; list-style: none; }
-    footer { padding: 24px 0 32px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
-    footer p { max-width: 98ch; }
-    @media (max-width: 720px) {
-      main, .bar, footer { width: calc(100% - 32px); }
-      .finding { grid-template-columns: 1fr; gap: 22px; }
-      .measure { padding-right: 14px; }
-      .measure + .measure { padding-left: 16px; padding-right: 0; }
-      .measure p { font-size: .92rem; }
+    /*
+     * Camera evidence. Tokens, cards, pills, buttons and tiles come from omniflow.css.
+     * The rail, the switch, the play button and the playhead copy the store twin's values (src/ui/styles/chrome.css),
+     * because the shell does not carry them yet.
+     */
+    @property --ev-k {
+      syntax: '<number>';
+      inherits: true;
+      initial-value: 1;
+    }
+    :root {
+      --ev-rail: 76px;
+      --ev-col: 384px;
+      --ev-cap: 48px;
+    }
+    @media (max-height: 900px), (max-width: 1500px) {
+      :root {
+        --ev-rail: 66px;
+        --ev-col: 344px;
+        --ev-cap: 44px;
+      }
+    }
+
+    /* Page grid. One column that scrolls by default; the twin's fixed frame on a desktop screen (further down). */
+    .ev {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'plate' 'rail' 'time' 'tiles' 'read';
+      gap: var(--gap);
+      padding: var(--gap) var(--m) var(--m);
+    }
+    .ev h2,
+    .ev h3,
+    .ev p,
+    .ev ul,
+    .ev-pop h2,
+    .ev-pop p {
+      margin: 0;
+    }
+    .ev ul {
+      padding: 0;
+      list-style: none;
+    }
+
+    /* The picture: one SVG in the clip's own 384 by 288 pixel grid, so every overlay lines up at any width. */
+    .ev-stage {
+      grid-area: plate;
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      min-height: 0;
+      container: stage / inline-size;
+    }
+    .ev-plate {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      margin: 0;
+    }
+    .ev-view {
+      --ev-dur: 420ms;
+      --ev-ease: var(--ease-out);
+      position: relative;
+      aspect-ratio: 4 / 3;
+      border-radius: calc(var(--r-card) - 1px) calc(var(--r-card) - 1px) 0 0;
+      background: var(--floor);
+      container: view / inline-size;
+      transition: --ev-k var(--ev-dur) var(--ev-ease);
+    }
+    .ev-view[data-move='zoom'] {
+      --ev-dur: 700ms;
+      --ev-ease: var(--ease-in-out);
+    }
+    .ev-view[data-move='none'] {
+      --ev-dur: 1ms;
+    }
+    .ev-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: inherit;
+    }
+    .ev-cam {
+      transform-origin: 0 0;
+      transition: transform var(--ev-dur) var(--ev-ease);
+    }
+    .ev-still {
+      transition: opacity 200ms linear;
+    }
+    .ev-layer {
+      transition: opacity 240ms var(--ease-out);
+    }
+    .ev-view[data-people='off'] [data-layer='people'],
+    .ev-view[data-zones='off'] [data-layer='zones'],
+    .ev-view[data-tracks='off'] [data-layer='tracks'] {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ev[data-intro] [data-layer] {
+      animation: ev-arrive 420ms var(--ease-out) both;
+    }
+    .ev[data-intro] [data-layer='zones'] {
+      animation-delay: 120ms;
+    }
+    .ev[data-intro] [data-layer='people'] {
+      animation-delay: 420ms;
+    }
+    .ev[data-intro] [data-layer='tracks'] {
+      animation-delay: 720ms;
+    }
+    @keyframes ev-arrive {
+      from { opacity: 0; }
+    }
+
+    /* Zones: the counted floor area and the left and right split. Strokes are in picture pixels so they cover the sheet's own lines. */
+    .ev-dim {
+      fill: color-mix(in srgb, var(--ink) 32%, transparent);
+    }
+    .ev-area-case,
+    .ev-split-case {
+      fill: none;
+      stroke: color-mix(in srgb, var(--ink) 55%, transparent);
+      stroke-width: 2.4;
+      stroke-linejoin: round;
+    }
+    .ev-area,
+    .ev-split {
+      fill: none;
+      stroke: var(--card);
+      stroke-width: 1.3;
+      stroke-linejoin: round;
+    }
+
+    /* Marks. Ink disc: a reviewed person. Blue ring: a tracker anchor. Grey hatch: the uncertain silhouette. */
+    .ev-mark {
+      opacity: 0;
+      transition: transform var(--ev-dur) var(--ev-ease), opacity 220ms var(--ease-out);
+    }
+    .ev-mark.is-on {
+      opacity: 1;
+    }
+    /* --ev-k is how much a mark is scaled back while the picture zooms under it. */
+    .ev-mark__in {
+      transform: scale(calc(1 / var(--ev-k)));
+    }
+    /* Outside the floor area: not counted, so drawn quieter. */
+    .ev-trk.is-on.is-outside {
+      opacity: 0.6;
+    }
+    .ev-fig.is-outside .ev-fig__disc {
+      fill: var(--line);
+      stroke: var(--ink-soft);
+    }
+    .ev-fig.is-outside .ev-fig__core {
+      fill: var(--ink-soft);
+    }
+    /* The others step back. A disc never fades: the review sheet's own dot is under it. */
+    .ev-view.has-hot .ev-trk.is-on:not(.is-hot),
+    .ev-view.has-hot .ev-trail.is-on:not(.is-hot) {
+      opacity: 0.22;
+    }
+    .ev-fig__halo {
+      fill: none;
+      stroke: var(--system-soft);
+      stroke-width: 5;
+      opacity: 0;
+      vector-effect: non-scaling-stroke;
+      transition: opacity 160ms var(--ease-out);
+    }
+    .ev-fig.is-hot .ev-fig__halo,
+    .ev-trk.is-hot.is-alone .ev-fig__halo {
+      opacity: 0.95;
+    }
+    .ev-fig__disc {
+      fill: var(--card);
+      stroke: var(--ink);
+      stroke-width: 1.5;
+      vector-effect: non-scaling-stroke;
+    }
+    .ev-fig__core {
+      fill: var(--ink);
+    }
+    .ev-fig.is-uncertain .ev-fig__disc {
+      fill: url(#ev-hatch);
+      stroke: var(--uncertain-ink);
+      stroke-dasharray: 3 2.5;
+    }
+    .ev-fig.is-uncertain.is-counted .ev-fig__disc {
+      stroke: var(--ink);
+      stroke-dasharray: none;
+      stroke-width: 2;
+    }
+    .ev-fig__under {
+      fill: var(--card);
+    }
+    .ev-fig__q {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 1.05;
+      stroke-linecap: round;
+    }
+    .ev-fig__qdot {
+      fill: var(--ink);
+    }
+    .ev-fig__miss-case,
+    .ev-fig__miss {
+      fill: none;
+      opacity: 0;
+      vector-effect: non-scaling-stroke;
+      transition: opacity 220ms var(--ease-out);
+    }
+    .ev-fig__miss-case {
+      stroke: color-mix(in srgb, var(--ink) 70%, transparent);
+      stroke-width: 4;
+    }
+    .ev-fig__miss {
+      stroke: var(--card);
+      stroke-width: 2;
+      stroke-dasharray: 5 4;
+    }
+    .ev-fig.is-missed .ev-fig__miss-case,
+    .ev-fig.is-missed .ev-fig__miss {
+      opacity: 1;
+    }
+    .ev-fig.is-missed .ev-fig__miss {
+      animation: ev-ping 900ms var(--ease-out) 1;
+    }
+    @keyframes ev-ping {
+      from { transform: scale(2.2); opacity: 0; }
+    }
+    .ev-trk__case {
+      fill: none;
+      stroke: var(--card);
+      stroke-width: 4.5;
+      vector-effect: non-scaling-stroke;
+    }
+    .ev-trk__ring {
+      fill: none;
+      stroke: var(--system);
+      stroke-width: 2.5;
+      vector-effect: non-scaling-stroke;
+    }
+    .ev-trail {
+      transition: opacity 220ms var(--ease-out);
+    }
+    .ev-trail__case,
+    .ev-trail__line,
+    .ev-trail__dots {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+    .ev-trail__case {
+      stroke: color-mix(in srgb, var(--card) 80%, transparent);
+      stroke-width: 4.5;
+    }
+    .ev-trail__line {
+      stroke: var(--system);
+      stroke-width: 2;
+    }
+    .ev-trail__dots {
+      stroke: var(--system);
+      stroke-width: 5;
+    }
+    .ev-hit {
+      fill: transparent;
+      pointer-events: all;
+      cursor: zoom-in;
+    }
+    .ev-view[data-zoomed='true'] .ev-hit {
+      cursor: zoom-out;
+    }
+
+    /* Labels over the picture are HTML, so the type stays the same size while the picture scales. */
+    .ev-chips {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    .ev-chip {
+      position: absolute;
+      opacity: 0;
+      white-space: nowrap;
+      transition: left var(--ev-dur) var(--ev-ease), top var(--ev-dur) var(--ev-ease), opacity 220ms var(--ease-out);
+    }
+    .ev-chip.is-on {
+      opacity: 1;
+    }
+    .ev-view.has-hot .ev-chip.is-on:not(.is-hot):not(.ev-name) {
+      opacity: 0.22;
+    }
+    .ev-tag,
+    .ev-rowtag {
+      display: grid;
+      place-items: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 6px;
+      background: var(--system);
+      color: var(--card);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .ev-tag {
+      box-shadow: 0 0 0 1.5px var(--card), 0 2px 6px color-mix(in srgb, var(--ink) 40%, transparent);
+      transform: translate(1.5cqw, calc(-100% - 1.2cqw));
+    }
+    .ev-tag.is-left {
+      transform: translate(calc(-100% - 1.5cqw), calc(-100% - 1.2cqw));
+    }
+    .ev-call {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      box-shadow: var(--shadow-card);
+      transform: translate(calc(2.3cqw + 10px), -50%);
+    }
+    .ev-call::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 100%;
+      width: 10px;
+      height: 2px;
+      margin-top: -1px;
+      background: var(--card);
+    }
+    .ev-call.is-left {
+      transform: translate(calc(-100% - 2.3cqw - 10px), -50%);
+    }
+    .ev-call.is-left::before {
+      right: auto;
+      left: 100%;
+    }
+    .ev-call--extra {
+      background: var(--hatch), color-mix(in srgb, var(--uncertain) 14%, var(--card));
+      box-shadow: inset 0 0 0 1px var(--uncertain), var(--shadow-card);
+    }
+    .ev-name {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--card);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 16px;
+      transform: translate(-50%, calc(2.6cqw + 6px));
+      transition: opacity 160ms var(--ease-out);
+    }
+    .ev-name::first-letter {
+      text-transform: uppercase;
+    }
+    .ev-zone {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--ink) 72%, transparent);
+      color: var(--card);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 16px;
+      transform: translate(8px, -50%);
+    }
+    .ev-zone.is-left {
+      transform: translate(calc(-100% - 8px), -50%);
+    }
+    @container view (max-width: 560px) {
+      .ev-trk__case {
+        stroke-width: 3.5;
+      }
+      .ev-trk__ring {
+        stroke-width: 2;
+      }
+      .ev-trail__case {
+        stroke-width: 3;
+      }
+      .ev-trail__line {
+        stroke-width: 1.5;
+      }
+      .ev-trail__dots {
+        stroke-width: 3.5;
+      }
+      .ev-tag {
+        display: none;
+      }
+      .ev-zone {
+        padding: 0 6px;
+      }
+    }
+    .ev-zoom {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: var(--shadow-card);
+    }
+    .ev-zoom[aria-pressed='true'] {
+      background: var(--system-soft);
+    }
+    .ev-zoom[aria-pressed='false'] .ev-zoom__out,
+    .ev-zoom[aria-pressed='true'] .ev-zoom__in {
+      display: none;
+    }
+
+    /* Under the picture: the footage credit and the data files, one row. */
+    .ev-cap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px 8px;
+      min-height: var(--ev-cap);
+      padding: 4px 6px;
+      border-top: 1px solid var(--line);
+    }
+    .ev-files {
+      display: flex;
+      flex: none;
+    }
+    .ev-credit {
+      min-width: 0;
+    }
+    .ev-credit span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @container stage (max-width: 800px) {
+      .ev-plate {
+        --ev-cap: 86px;
+      }
+      .ev-cap {
+        flex-direction: column;
+        justify-content: center;
+      }
+    }
+    @container stage (max-width: 520px) {
+      .ev-cap {
+        align-items: stretch;
+        padding: 6px 4px 8px;
+      }
+      .ev-credit {
+        align-self: center;
+      }
+      .ev-files {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+      .ev-files .of-iconbtn--label {
+        flex-direction: column;
+        gap: 3px;
+        height: 48px;
+        padding: 0;
+        border-radius: 12px;
+      }
+    }
+
+    /* Layer rail: the twin's journey rail, used here for three layers that switch on and off. */
+    .ev-rail {
+      grid-area: rail;
+      display: flex;
+      justify-content: center;
+      justify-self: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+    .ev-rail__btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 60px;
+      margin: 0;
+      padding: 6px 0;
+      border: 0;
+      border-radius: 12px;
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ev-rail__disc {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--paper);
+      color: var(--ink-soft);
+      transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    .ev-rail__btn:hover .ev-rail__disc {
+      background: var(--line);
+    }
+    .ev-rail__btn:active .ev-rail__disc {
+      transform: scale(0.94);
+    }
+    .ev-rail__label {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 14px;
+      color: var(--ink-soft);
+      transition: color 200ms var(--ease-out);
+    }
+    .ev-rail__btn[aria-pressed='true'] .ev-rail__disc {
+      background: var(--system-soft);
+      color: var(--system);
+    }
+    .ev-rail__btn[aria-pressed='true']:hover .ev-rail__disc {
+      background: color-mix(in srgb, var(--system) 20%, var(--card));
+    }
+    .ev-rail__btn[aria-pressed='true'] .ev-rail__label {
+      color: var(--system);
+      font-weight: 700;
+    }
+
+    /* Reading card: the selected frame, tracker count over reviewed count, and who is in the picture. */
+    .ev-read {
+      grid-area: read;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .ev-read__head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+    }
+    .ev-read__nav {
+      display: flex;
+      margin: 0 -8px 0 auto;
+    }
+    .ev-motif {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .ev-ring {
+      flex: none;
+      width: 56px;
+      height: 56px;
+    }
+    .ev-ring__track,
+    .ev-ring__arc {
+      fill: none;
+      stroke-width: 5;
+    }
+    .ev-ring__track {
+      stroke: var(--line);
+    }
+    .ev-ring__arc {
+      stroke: var(--system);
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: 28px 28px;
+      transition: stroke-dasharray 420ms var(--ease-out);
+    }
+    .ev-ring__delta {
+      fill: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      text-anchor: middle;
+    }
+    .ev-ring__check {
+      fill: none;
+      stroke: var(--system);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .ev-count {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 40px;
+    }
+    .ev-count__of {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink-soft);
+    }
+    .ev-motif .of-pill {
+      margin-left: auto;
+    }
+    .ev-keys {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 12px;
+    }
+    .ev-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ev-key svg {
+      flex: none;
+      width: 12px;
+      height: 12px;
+    }
+    /* The browser can style the page once before omniflow.css arrives; without this, links and buttons fade in from its default blue and grey. */
+    .ev[data-state='loading'] :is(a, button) {
+      transition: none;
+    }
+    .ev .of-iconbtn:disabled {
+      opacity: 0.35;
+      background: none;
+      cursor: default;
+    }
+    .ev-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ev-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: 40px;
+      margin: 0;
+      padding: 0 10px 0 8px;
+      border: 0;
+      border-radius: var(--r-chip);
+      background: var(--card);
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--ink);
+      font: inherit;
+      text-align: left;
+      cursor: zoom-in;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+    }
+    .ev-row:hover,
+    .ev-row.is-hot {
+      background: color-mix(in srgb, var(--system-soft) 50%, var(--card));
+      box-shadow: inset 0 0 0 1.5px var(--system);
+    }
+    .ev-row[aria-pressed='true'] {
+      background: var(--system-soft);
+      box-shadow: inset 0 0 0 1.5px var(--system);
+      cursor: zoom-out;
+    }
+    .ev-row.is-outside {
+      color: var(--ink-soft);
+    }
+    .ev-row__glyph {
+      flex: none;
+      width: 20px;
+      height: 20px;
+    }
+    .ev-row__name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ev-row__name::first-letter {
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 359px) {
+      .ev-row {
+        height: auto;
+        min-height: 40px;
+        padding-block: 6px;
+      }
+      .ev-row__name {
+        white-space: normal;
+      }
+    }
+
+    /* Timeline: the count chart over the clip, the track lifelines under it, and the playhead. */
+    .ev-time {
+      grid-area: time;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      min-width: 0;
+      padding: 10px 14px;
+    }
+    .ev-play {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 44px;
+      height: 44px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: var(--system);
+      color: var(--card);
+      box-shadow: 0 6px 14px -6px var(--system);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .ev-play:hover {
+      background: color-mix(in srgb, var(--system) 88%, var(--ink));
+    }
+    .ev-play:active {
+      transform: scale(0.94);
+    }
+    .ev-play svg {
+      display: none;
+    }
+    .ev-play[data-mode='play'] .ev-play__play,
+    .ev-play[data-mode='pause'] .ev-play__pause,
+    .ev-play[data-mode='replay'] .ev-play__replay {
+      display: block;
+    }
+    .ev-play__play {
+      margin-left: 2px;
+      fill: currentColor;
+    }
+    .ev-chart {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      cursor: ew-resize;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .ev-chart__svg {
+      display: block;
+      width: 100%;
+      overflow: visible;
+    }
+    .ev-scrub {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .ev-head {
+      position: absolute;
+      top: 6px;
+      width: 2px;
+      margin-left: -1px;
+      border-radius: 1px;
+      background: var(--ink);
+      pointer-events: none;
+      transition: left 220ms var(--ease-out);
+    }
+    .ev-chart.is-dragging .ev-head {
+      transition: none;
+    }
+    .ev-knob {
+      position: absolute;
+      left: 50%;
+      bottom: -8px;
+      width: 16px;
+      height: 16px;
+      margin-left: -8px;
+      border: 3px solid var(--card);
+      border-radius: 50%;
+      background: var(--ink);
+      box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 40%, transparent);
+      transition: transform 140ms var(--ease-out);
+    }
+    .ev-chart:hover .ev-knob,
+    .ev-chart.is-dragging .ev-knob {
+      transform: scale(1.2);
+    }
+    .ev-scrub:focus-visible ~ .ev-head .ev-knob {
+      outline: 2px solid var(--system);
+      outline-offset: 2px;
+    }
+    .ev-bubble {
+      position: absolute;
+      bottom: calc(100% - 2px);
+      transform: translateX(-50%);
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--card);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 16px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .ev-c-tick {
+      fill: var(--ink-soft);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .ev-c-grid {
+      stroke: var(--line);
+    }
+    .ev-c-icon {
+      fill: none;
+      stroke: var(--ink-soft);
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .ev-c-base {
+      stroke: var(--ink-faint);
+    }
+    .ev-c-area {
+      fill: color-mix(in srgb, var(--system) 7%, var(--card));
+    }
+    .ev-c-step {
+      fill: none;
+      stroke: color-mix(in srgb, var(--system) 50%, var(--card));
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+    .ev-c-band {
+      fill: url(#ev-hatch-chart);
+    }
+    .ev-c-now {
+      fill: var(--system-soft);
+      opacity: 0;
+      transition: opacity 160ms var(--ease-out);
+    }
+    .ev-c-s.is-now .ev-c-now {
+      opacity: 1;
+    }
+    .ev-c-s:hover .ev-c-now {
+      opacity: 0.5;
+    }
+    .ev-c-s.is-now:hover .ev-c-now {
+      opacity: 1;
+    }
+    .ev-c-hit {
+      fill: transparent;
+    }
+    .ev-c-rev {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+    .ev-c-ring {
+      fill: var(--card);
+      stroke: var(--system);
+      stroke-width: 2;
+    }
+    .ev-c-dot {
+      fill: var(--ink);
+    }
+    .ev-c-gap {
+      stroke: var(--ink);
+      stroke-width: 1.5;
+      stroke-dasharray: 2 2.5;
+    }
+    .ev-c-s {
+      transition: opacity 180ms var(--ease-out);
+    }
+    .ev-chart[data-focus='exact'] .ev-c-s:not([data-o='exact']),
+    .ev-chart[data-focus='under'] .ev-c-s:not([data-o='under']),
+    .ev-chart[data-focus='over'] .ev-c-s:not([data-o='over']),
+    .ev-chart[data-focus='cross'] .ev-c-s {
+      opacity: 0.22;
+    }
+    .ev-c-life {
+      transition: opacity 180ms var(--ease-out);
+    }
+    .ev-c-life line {
+      stroke: var(--system);
+      stroke-width: 3;
+    }
+    .ev-c-life .ev-c-hit {
+      stroke: transparent;
+      stroke-width: 6;
+    }
+    .ev-chart.has-hot .ev-c-life:not(.is-hot) {
+      opacity: 0.18;
+    }
+    .ev-c-cross line {
+      stroke: color-mix(in srgb, var(--ink) 26%, transparent);
+    }
+    .ev-c-cross circle {
+      fill: var(--card);
+      stroke: var(--ink-soft);
+      stroke-width: 1.5;
+    }
+    .ev-c-cross path {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .ev-chart[data-focus='cross'] .ev-c-cross circle {
+      stroke: var(--system);
+      fill: var(--system-soft);
+    }
+    .ev-side {
+      display: flex;
+      flex: 1 0 100%;
+      justify-content: center;
+    }
+    .ev-switch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      margin: 0;
+      padding: 0 10px 0 6px;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 160ms var(--ease-out);
+    }
+    .ev-switch:hover {
+      background: var(--paper);
+    }
+    .ev-switch__track {
+      position: relative;
+      flex: none;
+      width: 36px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--uncertain);
+      transition: background-color 200ms var(--ease-out);
+    }
+    .ev-switch__thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--card);
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 30%, transparent);
+      transition: transform 220ms var(--ease-out);
+    }
+    .ev-switch__glyph {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      margin-right: -2px;
+    }
+    .ev-switch[aria-checked='true'] .ev-switch__track {
+      background: var(--system);
+    }
+    .ev-switch[aria-checked='true'] .ev-switch__thumb {
+      transform: translateX(14px);
+    }
+
+    /* Headline tiles. The first three step through the frames they count. */
+    .ev-tiles {
+      grid-area: tiles;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+    .ev-tiles__head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+    }
+    .ev-tiles__head .of-iconbtn {
+      margin: 0 -8px 0 auto;
+    }
+    .ev-tiles .of-tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      margin: 0 -8px -8px;
+    }
+    .ev-tile {
+      margin: 0;
+      padding: 8px;
+      border: 0;
+      border-radius: var(--r-chip);
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      transition: background-color 160ms var(--ease-out);
+    }
+    button.ev-tile {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button.ev-tile:hover {
+      background: var(--paper);
+    }
+    button.ev-tile:active {
+      background: var(--line);
+    }
+    button.ev-tile:disabled {
+      background: none;
+      cursor: default;
+    }
+    .ev-tile .of-tile__num {
+      display: block;
+      white-space: nowrap;
+    }
+
+    /* Method sheet. */
+    .ev-pop {
+      width: min(560px, calc(100vw - 2 * var(--m)));
+    }
+    .ev-pop__head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .ev-pop__head .of-iconbtn {
+      margin: -6px -8px -6px auto;
+    }
+    .ev-pop p {
+      margin-top: 10px;
+      color: var(--ink-soft);
+    }
+    .ev-pop figure {
+      margin: 14px 0 0;
+    }
+    .ev-pop img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--r-chip);
+    }
+    .ev-pop figcaption {
+      margin-top: 6px;
+    }
+    .ev-pop table {
+      width: 100%;
+      margin-top: 14px;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 16px;
+    }
+    .ev-pop caption {
+      padding-bottom: 2px;
+      text-align: left;
+    }
+    .ev-pop th,
+    .ev-pop td {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+    }
+    .ev-pop th {
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+    .ev-pop th:first-child,
+    .ev-pop td:first-child {
+      text-align: left;
+    }
+    .ev-pop td {
+      font-weight: 700;
+    }
+    .ev-pop__links {
+      display: flex;
+      flex-wrap: wrap;
+      margin: 10px -8px 0;
+    }
+    @media (max-width: 600px) {
+      .ev-pop {
+        width: 100%;
+      }
+    }
+
+    /* Loading and failure. */
+    .ev-error {
+      grid-area: read;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .ev[data-state='loading'] .ev-read,
+    .ev[data-state='loading'] .ev-time,
+    .ev[data-state='loading'] .ev-tiles,
+    .ev[data-state='loading'] .ev-rail,
+    .ev[data-state='loading'] .ev-zoom {
+      visibility: hidden;
+    }
+    .ev[data-state='error'] .ev-read,
+    .ev[data-state='error'] .ev-time,
+    .ev[data-state='error'] .ev-tiles,
+    .ev[data-state='error'] .ev-rail,
+    .ev[data-state='error'] .ev-zoom {
+      display: none;
+    }
+    .ev[data-state='error'] .ev-view {
+      background: var(--hatch), var(--floor);
+    }
+    .ev[data-state='error'] .ev-svg {
+      visibility: hidden;
+    }
+    .ev-noscript {
+      margin: var(--gap) var(--m) 0;
+    }
+
+    /* Tablets: the reading card and the tiles share a row. */
+    @media (min-width: 760px) {
+      .ev {
+        grid-template-columns: minmax(0, 1fr) var(--ev-col);
+        grid-template-areas: 'plate plate' 'rail rail' 'time time' 'read tiles';
+        align-items: start;
+      }
+    }
+
+    /* Desktop: the twin's fixed frame. Rail at the left, the picture in the centre, one card at the right, the timeline along the bottom. */
+    @media (min-width: 1080px) and (min-height: 640px) {
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      .of-topbar {
+        flex: none;
+      }
+      .ev {
+        flex: 1;
+        min-height: 0;
+        grid-template-columns: var(--ev-rail) minmax(0, 1fr) var(--ev-col);
+        grid-template-rows: minmax(0, 1fr) auto;
+        grid-template-areas: 'rail plate read' 'time time tiles';
+        align-items: stretch;
+      }
+      .ev-stage {
+        container-type: size;
+      }
+      .ev-plate {
+        width: min(100cqw, calc((100cqh - var(--ev-cap)) * 4 / 3));
+      }
+      .ev-rail {
+        flex-direction: column;
+        align-self: center;
+        justify-self: stretch;
+        align-items: center;
+        padding: 10px 0;
+        border-radius: calc(var(--ev-rail) / 2);
+      }
+      .ev-rail__btn {
+        width: 100%;
+        min-width: 0;
+      }
+      .ev-read {
+        align-self: start;
+        max-height: 100%;
+        overflow: auto;
+      }
+      .ev-error {
+        align-self: start;
+      }
+      .ev-time {
+        flex-wrap: nowrap;
+      }
+      .ev-side {
+        flex: none;
+      }
+    }
+    @media (min-width: 1080px) and (min-height: 640px) and (max-height: 780px) {
+      .ev-read {
+        gap: 8px;
+      }
+      .ev-rows {
+        gap: 4px;
+      }
+      .ev-row {
+        height: 34px;
+      }
+      .ev-ring {
+        width: 48px;
+        height: 48px;
+      }
+      .ev-count {
+        font-size: 34px;
+      }
+    }
+
+    @media (hover: none) {
+      .ev [data-tip]::after {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ev *,
+      .ev-view {
+        animation-duration: 1ms !important;
+        transition-duration: 1ms !important;
+      }
     }
   </style>
 </head>
 <body>
-  <header class="bar"><a class="brand" href="./">OmniFlow</a><a href="https://github.com/naimkatiman/omniflow-camera-benchmark">Public repository</a></header>
-  <main>
-    <section class="intro">
-      <div class="meta"><time datetime="2026-12-08">8 December 2026</time> · Lisbon, Portugal</div>
-      <h1>Corridor occupancy benchmark</h1>
-      <p class="lead">How many people are inside the marked floor area? Two independent AI reviewers counted a single camera clip once per second. One distant silhouette changes how often the tracker gets the count right.</p>
-    </section>
-    <section class="results" aria-label="Exact occupancy counts under each interpretation">
-      <div class="measure"><small>Exact counts</small><div class="ratio">8<span> / 16</span></div><p>Samples matched when the reviewers counted only clearly identifiable people.</p></div>
-      <div class="measure"><small>Exact counts</small><div class="ratio">6<span> / 16</span></div><p>Samples matched when the dark silhouette counted as one additional person throughout.</p></div>
-    </section>
-    <section class="finding">
-      <div>
-        <h2>Where the tracker missed people</h2>
-        <p>At startup, at least three people stood inside the area and the tracker reported zero. At frame 100, two walkers overlapped and the tracker counted three of at least four people.</p>
-        <p>Both reviewers counted the stationary person in white. A post obscured the feet of the adjacent dark figure, leaving its identity uncertain. The 16 samples span one 15.32-second clip.</p>
-      </div>
-      <figure>
-        <a href="frame-243.png"><img src="frame-243.png" width="768" height="288" alt="Frame 243 beside its overlay. Yellow boxes mark two nearby figures at the far end of the corridor."></a>
-        <figcaption>Frame 243. Yellow boxes mark the two distant tracks. Cyan marks other tracks and green marks the original annotated boxes.
-          <div class="figlinks"><a href="frame-243.png">Open frame 243</a><a href="occupancy-review.jpg">View all 16 annotated frames</a></div>
+  <header class="of-topbar">
+    <div class="of-brand of-card">
+      <svg class="of-brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="10" fill="#2F5BEA"/><g transform="rotate(-76 16 16)" fill="none" stroke="#FFFFFF" stroke-width="3.6"><circle cx="16" cy="16" r="8.5" stroke-dasharray="8.2 2.48" opacity="0.42"/><circle cx="16" cy="16" r="8.5" stroke-dasharray="8.2 2.48 8.2 2.48 8.2 2.48 8.2 100"/></g></svg>
+      <span class="of-brand__name">OmniFlow</span>
+      <span class="of-divider"></span>
+      <h1 class="of-brand__page">Camera evidence</h1>
+      <span class="of-pill of-pill--measured"><svg class="of-measuredmark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="3.6"/></svg>Measured</span>
+    </div>
+    <div class="of-topbar__end">
+      <a class="of-chip of-card" href="https://github.com/naimkatiman/omniflow-camera-benchmark" aria-label="Source code on GitHub"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg><span>Source</span></a>
+      <omniflow-switch current="evidence"></omniflow-switch>
+    </div>
+  </header>
+
+  <noscript><p class="ev-noscript of-card of-card--pad">This page draws its picture and numbers from the data files, which needs JavaScript.</p></noscript>
+
+  <!-- Mounted once per page: the hatch the uncertain glyph fills with. -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false"><defs><pattern id="of-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#8A93A0" opacity="0.28"/><rect width="1.6" height="4" fill="#8A93A0"/></pattern></defs></svg>
+
+  <main class="ev" id="ev" data-state="loading">
+    <div class="ev-rail of-card" role="group" aria-label="Picture layers">
+      <button type="button" class="ev-rail__btn" data-toggle="people" aria-pressed="true"><span class="ev-rail__disc"><svg class="of-ico of-ico--lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span><span class="ev-rail__label">People</span></button>
+      <button type="button" class="ev-rail__btn" data-toggle="zones" aria-pressed="true"><span class="ev-rail__disc"><svg class="of-ico of-ico--lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 8 6-3-6-3v10"/><path d="m8 11.99-5.5 3.14a1 1 0 0 0 0 1.74l8.5 4.86a2 2 0 0 0 2 0l8.5-4.86a1 1 0 0 0 0-1.74L16 12"/><path d="m6.49 12.85 11.02 6.3"/><path d="M17.51 12.85 6.5 19.15"/></svg></span><span class="ev-rail__label">Zones</span></button>
+      <button type="button" class="ev-rail__btn" data-toggle="tracks" aria-pressed="true"><span class="ev-rail__disc"><svg class="of-ico of-ico--lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg></span><span class="ev-rail__label">Tracks</span></button>
+    </div>
+
+    <div class="ev-stage">
+      <figure class="ev-plate of-card">
+        <div class="ev-view" id="ev-view" data-people="on" data-zones="on" data-tracks="on" data-move="none">
+          <svg class="ev-svg" viewBox="0 0 384 288" role="img" aria-labelledby="ev-svg-title">
+            <title id="ev-svg-title">Corridor camera frame</title>
+            <defs>
+              <pattern id="ev-hatch" width="1.5" height="1.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.5" height="1.5" fill="#FFFFFF"/><rect width="1.5" height="1.5" fill="#8A93A0" opacity="0.3"/><rect width="0.6" height="1.5" fill="#8A93A0"/></pattern>
+            </defs>
+            <g class="ev-cam" id="ev-cam">
+              <image class="ev-still" id="ev-still-a" width="1536" height="1314" preserveAspectRatio="none"/>
+              <image class="ev-still" id="ev-still-b" width="1536" height="1314" preserveAspectRatio="none" opacity="0"/>
+              <!-- Half a pixel in: a coordinate in the data names a pixel, and the mark belongs on its centre. -->
+              <g transform="translate(0.5 0.5)">
+                <g class="ev-layer" data-layer="zones" id="ev-zones"></g>
+                <g class="ev-layer" data-layer="tracks" id="ev-trails"></g>
+                <g class="ev-layer" data-layer="tracks" id="ev-tracks"></g>
+                <g class="ev-layer" data-layer="people" id="ev-people"></g>
+              </g>
+            </g>
+          </svg>
+          <div class="ev-chips" aria-hidden="true"><div id="ev-chips"></div><span class="ev-chip ev-name" id="ev-name"></span></div>
+          <button type="button" class="ev-zoom of-iconbtn" id="ev-zoom" aria-pressed="false" aria-label="Zoom in" data-tip="Zoom in" data-tip-pos="end">
+            <svg class="of-ico ev-zoom__in" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></svg>
+            <svg class="of-ico ev-zoom__out" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/></svg>
+          </button>
+        </div>
+        <figcaption class="ev-cap">
+          <a class="of-iconbtn of-iconbtn--label ev-credit" href="https://homepages.inf.ed.ac.uk/rbf/CAVIAR/" aria-label="Footage: EC Funded CAVIAR project/IST 2001 37540"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg><span>EC Funded CAVIAR project/IST 2001 37540</span></a>
+          <div class="ev-files" role="group" aria-label="Data files">
+            <a class="of-iconbtn of-iconbtn--label" href="./occupancy-labels.csv" download aria-label="Labels: reviewed foot positions, CSV"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Labels</a>
+            <a class="of-iconbtn of-iconbtn--label" href="./occupancy-anchors.csv" download aria-label="Anchors: sampled track positions, CSV"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Anchors</a>
+            <a class="of-iconbtn of-iconbtn--label" href="./counts.csv" download aria-label="Counts: full-clip zone counts, CSV"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Counts</a>
+            <a class="of-iconbtn of-iconbtn--label" href="./tracks.csv" download aria-label="Tracks: full-clip tracks, CSV"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Tracks</a>
+            <a class="of-iconbtn of-iconbtn--label" href="./results.json" download aria-label="Results: full-clip results, JSON"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Results</a>
+          </div>
         </figcaption>
       </figure>
+    </div>
+
+    <section class="ev-read of-card of-card--pad" aria-labelledby="ev-frame">
+      <div class="ev-read__head">
+        <h2 class="of-title" id="ev-frame">Frame</h2>
+        <span class="of-label" id="ev-time"></span>
+        <div class="ev-read__nav">
+          <button type="button" class="of-iconbtn" id="ev-prev" aria-label="Previous sample" data-tip="Previous" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button type="button" class="of-iconbtn" id="ev-next" aria-label="Next sample" data-tip="Next" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+      </div>
+      <div class="ev-motif">
+        <svg class="ev-ring" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+          <circle class="ev-ring__track" cx="28" cy="28" r="22"/>
+          <circle class="ev-ring__arc" id="ev-arc" cx="28" cy="28" r="22" stroke-dasharray="0 200"/>
+          <path class="ev-ring__check" id="ev-check" d="M20.5 28.5l5 5 10-11" hidden/>
+          <text class="ev-ring__delta" id="ev-delta" x="28" y="33.2"></text>
+        </svg>
+        <div class="ev-count of-num"><span id="ev-tracker">0</span><span class="ev-count__of" id="ev-reviewed"></span></div>
+        <span class="of-pill" id="ev-outcome"></span>
+      </div>
+      <div class="ev-keys of-label">
+        <span class="ev-key"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#2F5BEA" stroke-width="2"/></svg>Tracker</span>
+        <span class="ev-key"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="3.6" fill="#14171C"/></svg>Reviewed</span>
+        <span class="ev-key"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="5" fill="url(#of-hatch)" stroke="#8A93A0"/></svg>Uncertain</span>
+      </div>
+      <div class="of-rule"></div>
+      <ul class="ev-rows" id="ev-rows" aria-label="Figures in this frame"></ul>
     </section>
-    <section class="downloads">
-      <h2>Methods and measurements</h2>
-      <p>RF-DETR Nano detected people and ByteTrack associated detections across frames. The sampled benchmark compares each track’s bottom centre with the reviewers’ foot positions inside the same floor boundary.</p>
-      <ul class="files">
-        <li><a href="occupancy-labels.csv">Reviewed foot positions (CSV)</a></li>
-        <li><a href="occupancy-anchors.csv">Sampled track positions (CSV)</a></li>
-        <li><a href="counts.csv">Full-clip zone counts (CSV)</a></li>
-        <li><a href="tracks.csv">Full-clip tracks (CSV)</a></li>
-        <li><a href="results.json">Full-clip results (JSON)</a></li>
-      </ul>
-      <p><a href="https://github.com/naimkatiman/omniflow-camera-benchmark#readme">Read the full methods and reproduction instructions</a></p>
+
+    <section class="ev-time of-card" aria-label="Clip timeline">
+      <button type="button" class="ev-play" id="ev-play" data-mode="play" aria-label="Play the samples">
+        <svg class="of-ico of-ico--lg ev-play__play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>
+        <svg class="of-ico of-ico--lg ev-play__pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+        <svg class="of-ico of-ico--lg ev-play__replay" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <div class="ev-chart" id="ev-chart">
+        <svg class="ev-chart__svg" id="ev-chart-svg" aria-hidden="true" focusable="false"></svg>
+        <input type="range" class="ev-scrub" id="ev-scrub" min="0" max="0" step="1" value="0" aria-label="Sample frame">
+        <div class="ev-head" id="ev-head"><span class="ev-knob"></span></div>
+        <div class="ev-bubble" id="ev-bubble" hidden></div>
+      </div>
+      <div class="ev-side">
+        <button type="button" class="ev-switch" id="ev-sil" role="switch" aria-checked="false"><span class="ev-switch__track"><span class="ev-switch__thumb"></span></span><svg class="ev-switch__glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="5" fill="url(#of-hatch)" stroke="#8A93A0"/></svg>Count silhouette</button>
+      </div>
+    </section>
+
+    <section class="ev-tiles of-card of-card--pad" aria-label="Headline numbers">
+      <div class="ev-tiles__head">
+        <span class="of-pill of-pill--measured"><svg class="of-measuredmark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="3.6"/></svg>Measured</span>
+        <span class="of-label" id="ev-n"></span>
+        <button type="button" class="of-iconbtn" popovertarget="ev-method" aria-label="Method and credit" data-tip="Method" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+      </div>
+      <div class="of-tiles">
+        <button type="button" class="of-tile ev-tile" data-outcome="exact"><span class="of-tile__label">Exact</span><span class="of-tile__num"><span id="ev-exact">0</span><span class="of-tile__unit" id="ev-exact-of"></span></span></button>
+        <button type="button" class="of-tile ev-tile" data-outcome="under"><span class="of-tile__label">Under</span><span class="of-tile__num" id="ev-under">0</span></button>
+        <button type="button" class="of-tile ev-tile" data-outcome="over"><span class="of-tile__label">Over</span><span class="of-tile__num" id="ev-over">0</span></button>
+        <div class="of-tile ev-tile" data-outcome="cross"><span class="of-tile__label">Crossings</span><span class="of-tile__num"><span id="ev-cross">0</span><span class="of-tile__unit" id="ev-cross-of"></span></span></div>
+      </div>
+    </section>
+
+    <section class="ev-error of-card of-card--pad" id="ev-error" hidden>
+      <h2 class="of-title">Data did not load</h2>
+      <p class="of-soft" id="ev-error-what"></p>
+      <button type="button" class="of-btn of-btn--primary" id="ev-retry">Try again</button>
     </section>
   </main>
-  <footer><p>Source footage and original annotations come from the EC Funded CAVIAR project/IST 2001 37540, clip <i>EnterExitCrossingPaths1cor</i>. OmniFlow selected frames and added tracking overlays, floor boundaries and foot markers. The adapted images are shared under Creative Commons Attribution-ShareAlike (CC BY-SA). <a href="https://homepages.inf.ed.ac.uk/rbf/CAVIAR/">CAVIAR project</a> · <a href="https://homepages.inf.ed.ac.uk/rbf/CAVIARDATA1/">Dataset and terms</a></p></footer>
+
+  <div id="ev-method" popover class="of-pop of-card ev-pop">
+    <div class="ev-pop__head">
+      <h2 class="of-title">Method</h2>
+      <span class="of-label"><time datetime="2026-12-08">8 December 2026</time>, Lisbon, Portugal</span>
+      <button type="button" class="of-iconbtn" popovertarget="ev-method" popovertargetaction="hide" aria-label="Close"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <p>How many people are inside the marked floor area? Two independent AI reviewers counted a single camera clip once per second. One distant silhouette changes how often the tracker gets the count right.</p>
+    <p>RF-DETR Nano detected people and ByteTrack associated detections across frames. The sampled benchmark compares each track’s bottom centre with the reviewers’ foot positions inside the same floor boundary.</p>
+    <p>Both reviewers counted the stationary person in white. A post obscured the feet of the adjacent dark figure, leaving its identity uncertain. The <span data-fill="samples"></span> samples span one <span data-fill="seconds"></span>-second clip.</p>
+    <p>On this page a reviewed position is paired with the nearest track within <span data-fill="pair"></span> pixels. The scores compare counts only. Track bars fade where detection confidence falls below one half, and the stepped blue line counts every track in the frame. The stills come from the review sheet and keep its own thin marks.</p>
+    <table>
+      <caption class="of-label">Whole clip, <span data-fill="frames"></span> frames, split at x = <span data-fill="split"></span></caption>
+      <thead><tr><th scope="col">Zone</th><th scope="col">Annotated</th><th scope="col">Tracker</th><th scope="col">Mean error</th><th scope="col">Exact frames</th></tr></thead>
+      <tbody id="ev-zones-table"></tbody>
+    </table>
+    <figure>
+      <img src="./frame-243.png" width="768" height="288" loading="lazy" alt="Frame 243 beside its overlay. Yellow boxes mark two nearby figures at the far end of the corridor.">
+      <figcaption class="of-label">Frame 243. Yellow boxes mark the two distant tracks. Cyan marks other tracks and green marks the original annotated boxes.</figcaption>
+    </figure>
+    <div class="ev-pop__links">
+      <a class="of-iconbtn of-iconbtn--label" href="./occupancy-review.jpg"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg><span>All <span data-fill="samples"></span> annotated frames</span></a>
+      <a class="of-iconbtn of-iconbtn--label" href="./frame-243.png"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>Frame 243</a>
+      <a class="of-iconbtn of-iconbtn--label" href="https://github.com/naimkatiman/omniflow-camera-benchmark#readme"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>Full methods and reproduction</a>
+    </div>
+    <p class="of-label">Source footage and original annotations come from the EC Funded CAVIAR project/IST 2001 37540, clip <i>EnterExitCrossingPaths1cor</i>. OmniFlow selected frames and added tracking overlays, floor boundaries and foot markers. The adapted images are shared under Creative Commons Attribution-ShareAlike (CC BY-SA).</p>
+    <div class="ev-pop__links">
+      <a class="of-iconbtn of-iconbtn--label" href="https://homepages.inf.ed.ac.uk/rbf/CAVIAR/"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>CAVIAR project</a>
+      <a class="of-iconbtn of-iconbtn--label" href="https://homepages.inf.ed.ac.uk/rbf/CAVIARDATA1/"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>Dataset and terms</a>
+    </div>
+  </div>
+
+  <script type="module">
+    // Camera evidence. Every figure on the page is computed here from results.json and the four CSV files.
+
+    // The counted floor area, clockwise, in the clip's 384 by 288 pixels. It was fixed before scoring (README, "Floor-area occupancy benchmark").
+    const AREA = [[83, 32], [159, 32], [290, 252], [98, 252]]
+    const FRAME_W = 384
+    const FRAME_H = 288
+    // occupancy-review.jpg is a sheet of the sampled frames: four per row, the first at y = 83, rows 314 pixels apart.
+    const SHEET = { src: './occupancy-review.jpg', cols: 4, top: 83, pitch: 314 }
+    // A reviewed foot position and a tracker anchor are drawn as one pair when they are this close, in pixels.
+    const PAIR_PX = 12
+    // Track confidence is averaged over this many frames either side before it is drawn.
+    const SMOOTH = 6
+    const STEP_MS = 900
+    const ZOOM = 2
+    // Marks grow less than the picture when it zooms: enough to stay over the review sheet's own dots, no more.
+    const MARK_SHRINK = 0.3
+    const SVG_NS = 'http://www.w3.org/2000/svg'
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+
+    const byId = (id) => document.getElementById(id)
+    const root = byId('ev')
+    const view = byId('ev-view')
+    const chartEl = byId('ev-chart')
+    const chartSvg = byId('ev-chart-svg')
+    const scrub = byId('ev-scrub')
+    const bubble = byId('ev-bubble')
+
+    function fill(node, attrs, kids) {
+      for (const [key, value] of Object.entries(attrs)) {
+        if (value === false || value == null) continue
+        if (key === 'text') node.textContent = value
+        else node.setAttribute(key, value === true ? '' : value)
+      }
+      for (const kid of kids.flat()) if (kid != null) node.append(kid)
+      return node
+    }
+    const h = (tag, attrs = {}, ...kids) => fill(document.createElement(tag), attrs, kids)
+    const s = (tag, attrs = {}, ...kids) => fill(document.createElementNS(SVG_NS, tag), attrs, kids)
+    const round = (value, places = 1) => Number(value.toFixed(places))
+
+    // ---- Data -------------------------------------------------------------------------------------------------
+
+    function parseCsv(text, name, columns) {
+      const lines = text.trim().split(/\r?\n/)
+      const head = lines[0].split(',')
+      for (const column of columns) if (!head.includes(column)) throw new Error(`${name} has no column ${column}`)
+      return lines.slice(1).map((line) => {
+        const cells = line.split(',')
+        return Object.fromEntries(head.map((column, i) => [column, cells[i]]))
+      })
+    }
+    function num(value, what) {
+      const n = Number(value)
+      if (value === '' || value == null || !Number.isFinite(n)) throw new Error(`${what} is not a number`)
+      return n
+    }
+    // On or inside the floor area.
+    function insideArea(x, y) {
+      return AREA.every(([x1, y1], i) => {
+        const [x2, y2] = AREA[(i + 1) % AREA.length]
+        return (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) >= 0
+      })
+    }
+    // Nearest pairs first, each figure and each track used once.
+    function pairUp(figures, tracks) {
+      const candidates = figures
+        .flatMap((f) => tracks.map((t) => ({ f, t, d: Math.hypot(f.x - t.x, f.y - t.y) })))
+        .filter((c) => c.d <= PAIR_PX)
+        .sort((a, b) => a.d - b.d)
+      const trackOf = new Map()
+      const figureOf = new Map()
+      for (const { f, t } of candidates) {
+        if (trackOf.has(f.name) || figureOf.has(t.id)) continue
+        trackOf.set(f.name, t.id)
+        figureOf.set(t.id, f.name)
+      }
+      return { trackOf, figureOf }
+    }
+
+    function buildModel(results, files) {
+      const fps = num(results.fps, 'fps')
+      const frames = num(results.frames, 'frames')
+      const splitX = num(results.boundary_x, 'boundary_x')
+      const labels = parseCsv(files.labels, 'occupancy-labels.csv', ['frame', 'figure', 'foot_x', 'foot_y', 'identification'])
+        .map((r) => ({ frame: num(r.frame, 'label frame'), name: r.figure, x: num(r.foot_x, 'foot_x'), y: num(r.foot_y, 'foot_y'), clear: r.identification === 'clear' }))
+      const anchors = parseCsv(files.anchors, 'occupancy-anchors.csv', ['frame', 'track_id', 'anchor_x', 'anchor_y'])
+        .map((r) => ({ frame: num(r.frame, 'anchor frame'), id: num(r.track_id, 'track_id'), x: num(r.anchor_x, 'anchor_x'), y: num(r.anchor_y, 'anchor_y') }))
+      const counts = parseCsv(files.counts, 'counts.csv', ['frame', 'pred_left', 'pred_right'])
+        .map((r) => ({ frame: num(r.frame, 'count frame'), inFrame: num(r.pred_left, 'pred_left') + num(r.pred_right, 'pred_right') }))
+      const tracks = parseCsv(files.tracks, 'tracks.csv', ['frame', 'track_id', 'confidence'])
+        .map((r) => ({ frame: num(r.frame, 'track frame'), id: num(r.track_id, 'track_id'), confidence: num(r.confidence, 'confidence') }))
+
+      const sampleFrames = [...new Set(labels.map((r) => r.frame))].sort((a, b) => a - b)
+      if (!sampleFrames.length) throw new Error('occupancy-labels.csv has no rows')
+      const samples = sampleFrames.map((frame, index) => {
+        const rawFigures = labels.filter((r) => r.frame === frame)
+        const rawTracks = anchors.filter((r) => r.frame === frame)
+        const { trackOf, figureOf } = pairUp(rawFigures, rawTracks)
+        const figures = rawFigures.map((f) => ({ key: `f:${f.name}`, name: f.name, x: f.x, y: f.y, clear: f.clear, inside: insideArea(f.x, f.y), trackId: trackOf.get(f.name) ?? null }))
+        const trackMarks = rawTracks.map((t) => ({ key: `t:${t.id}`, id: t.id, x: t.x, y: t.y, inside: insideArea(t.x, t.y), figureName: figureOf.get(t.id) ?? null }))
+        return { frame, index, seconds: frame / fps, figures, tracks: trackMarks }
+      })
+
+      // One lifeline per track: when it exists, and where the detector was less than half sure (mean over about half a second).
+      const byTrack = new Map()
+      for (const row of tracks) byTrack.set(row.id, [...(byTrack.get(row.id) ?? []), row])
+      const lives = [...byTrack.entries()].sort((a, b) => a[0] - b[0]).map(([id, rows]) => {
+        const runs = []
+        rows.forEach((row, i) => {
+          const near = rows.slice(Math.max(0, i - SMOOTH), i + SMOOTH + 1)
+          const mean = near.reduce((sum, r) => sum + r.confidence, 0) / near.length
+          const level = mean >= 0.5 ? 1 : 0.32
+          const last = runs[runs.length - 1]
+          if (last && last.level === level && last.to === row.frame - 1) runs[runs.length - 1] = { ...last, to: row.frame }
+          else runs.push({ from: row.frame, to: row.frame, level })
+        })
+        return { id, first: rows[0].frame, last: rows[rows.length - 1].frame, runs }
+      })
+
+      const crossings = (results.matched_crossings ?? []).map((c) => ({ frame: num(c.prediction.frame, 'crossing frame'), direction: String(c.prediction.direction).replaceAll('_', ' '), toLeft: String(c.prediction.direction).endsWith('left') }))
+      const zones = Object.entries(results.occupancy ?? {}).map(([name, z]) => ({ name, annotated: num(z.labelled_person_frames, 'labelled_person_frames'), tracker: num(z.predicted_person_frames, 'predicted_person_frames'), mae: num(z.mae, 'mae'), exact: num(z.exact_frames, 'exact_frames') }))
+
+      return { fps, frames, splitX, samples, lives, counts, crossings, labelledCrossings: (results.labelled_crossings ?? []).length, zones }
+    }
+
+    // What one sample says: who counts, who has a track, who was missed and which tracks have nobody under them.
+    function assess(sample, countSilhouette) {
+      const counted = sample.figures.filter((f) => f.inside && (f.clear || countSilhouette))
+      const tracked = sample.tracks.filter((t) => t.inside)
+      const insideIds = new Set(tracked.map((t) => t.id))
+      const countedNames = new Set(counted.map((f) => f.name))
+      const missed = counted.filter((f) => f.trackId == null || !insideIds.has(f.trackId))
+      const extra = tracked.filter((t) => t.figureName == null || !countedNames.has(t.figureName))
+      const delta = tracked.length - counted.length
+      return { reviewed: counted.length, tracker: tracked.length, delta, outcome: delta === 0 ? 'exact' : delta < 0 ? 'under' : 'over', missed, extra }
+    }
+    function summarise(model, countSilhouette) {
+      const outcomes = model.samples.map((sample) => assess(sample, countSilhouette).outcome)
+      const count = (o) => outcomes.filter((x) => x === o).length
+      return { outcomes, exact: count('exact'), under: count('under'), over: count('over') }
+    }
+
+    async function load() {
+      const get = async (name) => {
+        const response = await fetch(`./${name}`)
+        if (!response.ok) throw new Error(`${name} answered ${response.status}`)
+        return response
+      }
+      const still = new Promise((resolve, reject) => {
+        const img = new Image()
+        img.onload = () => resolve()
+        img.onerror = () => reject(new Error('occupancy-review.jpg did not load'))
+        img.src = SHEET.src
+      })
+      const [results, labels, anchors, counts, tracks] = await Promise.all([
+        get('results.json').then((r) => r.json()),
+        get('occupancy-labels.csv').then((r) => r.text()),
+        get('occupancy-anchors.csv').then((r) => r.text()),
+        get('counts.csv').then((r) => r.text()),
+        get('tracks.csv').then((r) => r.text()),
+        still,
+      ])
+      return buildModel(results, { labels, anchors, counts, tracks })
+    }
+
+    // ---- State ------------------------------------------------------------------------------------------------
+
+    let model = null
+    let state = { index: 0, silhouette: false, layers: { people: true, zones: true, tracks: true }, playing: false, zoom: null }
+    let timer = 0
+
+    const current = () => model.samples[state.index]
+    const marks = { figures: new Map(), tracks: new Map(), trails: new Map(), chips: new Map() }
+
+    function setState(patch, move = 'frame') {
+      state = { ...state, ...patch }
+      render(move)
+    }
+    function goTo(index, move = 'frame') {
+      const next = Math.min(model.samples.length - 1, Math.max(0, index))
+      const sample = model.samples[next]
+      const still = state.zoom && [...sample.figures, ...sample.tracks].some((m) => m.key === state.zoom)
+      setState({ index: next, zoom: still ? state.zoom : null }, move)
+    }
+    function stop() {
+      clearInterval(timer)
+      if (state.playing) setState({ playing: false }, 'none')
+    }
+    function play() {
+      const last = model.samples.length - 1
+      if (state.index >= last) goTo(0)
+      setState({ playing: true }, 'none')
+      timer = setInterval(() => {
+        if (state.index >= last - 1) {
+          clearInterval(timer)
+          state = { ...state, playing: false }
+        }
+        goTo(state.index + 1)
+      }, STEP_MS)
+    }
+
+    // ---- Picture ----------------------------------------------------------------------------------------------
+
+    const translate = (x, y) => `translate(${round(x, 2)}px, ${round(y, 2)}px)`
+    // Puts a label over a point of the picture, whatever the zoom. Set by each render.
+    let place = () => {}
+
+    // Keyed elements: a mark that is in the next frame too glides there; a new one fades in; a gone one fades out.
+    function sync(map, parent, items, create, patch) {
+      const seen = new Set()
+      for (const item of items) {
+        seen.add(item.key)
+        let node = map.get(item.key)
+        const fresh = !node
+        if (fresh) {
+          node = create(item)
+          node.dataset.key = item.key
+          map.set(item.key, node)
+        }
+        patch(node, item)
+        if (fresh) {
+          parent.append(node)
+          node.getBoundingClientRect()
+          node.classList.add('is-on')
+        }
+      }
+      for (const [key, node] of map) {
+        if (seen.has(key)) continue
+        map.delete(key)
+        node.classList.remove('is-on')
+        setTimeout(() => node.remove(), 240)
+      }
+    }
+
+    function camera(sample) {
+      const target = state.zoom && [...sample.figures, ...sample.tracks].find((m) => m.key === state.zoom)
+      if (!target) return { k: 1, cx: FRAME_W / 2, cy: FRAME_H / 2 }
+      const k = ZOOM
+      // Aim above the feet so the body is in the picture, and keep the view inside the frame.
+      const cx = Math.min(FRAME_W - FRAME_W / (2 * k), Math.max(FRAME_W / (2 * k), target.x))
+      const cy = Math.min(FRAME_H - FRAME_H / (2 * k), Math.max(FRAME_H / (2 * k), target.y - Math.min(40, target.y * 0.22)))
+      return { k, cx, cy }
+    }
+
+    let stillOnTop = false
+    let stillIndex = -1
+    function showStill(index) {
+      if (index === stillIndex) return
+      const a = byId('ev-still-a')
+      const b = byId('ev-still-b')
+      const x = -(index % SHEET.cols) * FRAME_W
+      const y = -(SHEET.top + Math.floor(index / SHEET.cols) * SHEET.pitch)
+      const target = stillIndex < 0 || stillOnTop ? a : b
+      target.setAttribute('x', x)
+      target.setAttribute('y', y)
+      stillOnTop = stillIndex >= 0 && !stillOnTop
+      b.style.opacity = stillOnTop ? 1 : 0
+      stillIndex = index
+    }
+
+    function drawZones() {
+      const outline = `M${AREA.map((p) => p.join(' ')).join('L')}Z`
+      // The split runs down the floor area only: from where x = splitX meets the right edge to the bottom edge.
+      const [[, top], [rx1, ry1], [rx2, ry2]] = AREA
+      const splitTop = Math.max(top, ry1 + ((model.splitX - rx1) * (ry2 - ry1)) / (rx2 - rx1))
+      const split = `M${model.splitX} ${round(splitTop, 2)}V${ry2}`
+      byId('ev-zones').replaceChildren(
+        s('path', { class: 'ev-dim', 'fill-rule': 'evenodd', d: `M-2 -2H${FRAME_W + 2}V${FRAME_H + 2}H-2Z${outline}` }),
+        s('path', { class: 'ev-split-case', d: split }),
+        s('path', { class: 'ev-area-case', d: outline }),
+        s('path', { class: 'ev-split', d: split }),
+        s('path', { class: 'ev-area', d: outline }),
+      )
+    }
+
+    function createFigure(f) {
+      const node = s('g', { class: `ev-mark ev-fig${f.clear ? '' : ' is-uncertain'}` }, s('g', { class: 'ev-mark__in' },
+        s('circle', { class: 'ev-fig__halo', r: 11.4 }),
+        s('circle', { class: 'ev-fig__miss-case', r: 8.6 }),
+        s('circle', { class: 'ev-fig__miss', r: 8.6 }),
+        f.clear ? null : s('circle', { class: 'ev-fig__under', r: 5.3 }),
+        s('circle', { class: 'ev-fig__disc', r: f.clear ? 4.7 : 5.3 }),
+        f.clear
+          ? s('circle', { class: 'ev-fig__core', r: 1.9 })
+          : s('g', { transform: 'translate(-4.4 -4.5) scale(0.55)' }, s('path', { class: 'ev-fig__q', d: 'M6.1 6.3a2 2 0 113.1 1.6c-.7.5-1.2.9-1.2 1.7', 'stroke-width': 1.9 }), s('circle', { class: 'ev-fig__qdot', cx: 8, cy: 11.9, r: 1.05 })),
+        s('circle', { class: 'ev-hit', r: 10 }),
+      ))
+      wirePointer(node, f.key)
+      node.addEventListener('click', () => toggleZoom(f.key))
+      return node
+    }
+    function createTrack(t) {
+      const node = s('g', { class: 'ev-mark ev-trk' }, s('g', { class: 'ev-mark__in' }, s('circle', { class: 'ev-fig__halo', r: 11.4 }), s('circle', { class: 'ev-trk__case', r: 7.2 }), s('circle', { class: 'ev-trk__ring', r: 7.2 }), s('circle', { class: 'ev-hit', r: 10 })))
+      wirePointer(node, t.key)
+      node.addEventListener('click', () => toggleZoom(t.key))
+      return node
+    }
+    function createTrail() {
+      return s('g', { class: 'ev-mark ev-trail' }, s('path', { class: 'ev-trail__case' }), s('path', { class: 'ev-trail__line' }), s('path', { class: 'ev-trail__dots' }))
+    }
+    function createChip(c) {
+      return h('span', { class: `ev-chip ${c.class}`, 'data-layer': c.layer, text: c.text })
+    }
+
+    function renderPicture(move) {
+      const sample = current()
+      const result = assess(sample, state.silhouette)
+      const cam = camera(sample)
+      view.dataset.move = reduced.matches ? 'none' : move
+      view.dataset.zoomed = String(cam.k > 1)
+      for (const [name, on] of Object.entries(state.layers)) view.dataset[name] = on ? 'on' : 'off'
+      view.style.setProperty('--ev-k', round(cam.k ** MARK_SHRINK, 4))
+      byId('ev-cam').style.transform = `${translate(FRAME_W / 2 - cam.cx * cam.k, FRAME_H / 2 - cam.cy * cam.k)} scale(${cam.k})`
+      showStill(sample.index)
+
+      const missed = new Set(result.missed.map((f) => f.key))
+      const extra = new Set(result.extra.map((t) => t.key))
+
+      sync(marks.figures, byId('ev-people'), sample.figures, createFigure, (node, f) => {
+        node.style.transform = translate(f.x, f.y)
+        node.classList.toggle('is-missed', missed.has(f.key))
+        node.classList.toggle('is-counted', !f.clear && state.silhouette)
+        node.classList.toggle('is-outside', !f.inside)
+      })
+      sync(marks.tracks, byId('ev-tracks'), sample.tracks, createTrack, (node, t) => {
+        node.style.transform = translate(t.x, t.y)
+        node.classList.toggle('is-outside', !t.inside)
+        node.classList.toggle('is-alone', t.figureName == null)
+      })
+      // A trail joins a track's anchors in the samples up to this one.
+      const trails = sample.tracks.map((t) => ({
+        key: t.key,
+        points: model.samples.slice(0, sample.index + 1).flatMap((earlier) => earlier.tracks.filter((e) => e.id === t.id).map((e) => [round(e.x, 2), round(e.y, 2)])),
+      })).filter((trail) => trail.points.length > 1)
+      sync(marks.trails, byId('ev-trails'), trails, createTrail, (node, trail) => {
+        const line = `M${trail.points.map((p) => p.join(' ')).join('L')}`
+        node.children[0].setAttribute('d', line)
+        node.children[1].setAttribute('d', line)
+        node.children[2].setAttribute('d', trail.points.slice(0, -1).map((p) => `M${p.join(' ')}h0.01`).join(''))
+      })
+
+      // Labels. A label goes on the side away from the nearest other mark; a figure and its own track count as one.
+      const everything = [...sample.figures, ...sample.tracks]
+      const side = (mark) => {
+        const own = mark.trackId != null ? `t:${mark.trackId}` : mark.figureName != null ? `f:${mark.figureName}` : null
+        const distance = (o) => Math.hypot(o.x - mark.x, o.y - mark.y)
+        const nearest = everything.filter((o) => o !== mark && o.key !== own).sort((p, q) => distance(p) - distance(q))[0]
+        return nearest && nearest.x > mark.x ? ' is-left' : ''
+      }
+      const chips = [
+        { key: 'zone:left', layer: 'zones', class: 'ev-zone is-left', text: 'Left', x: model.splitX, y: AREA[2][1] + 9 },
+        { key: 'zone:right', layer: 'zones', class: 'ev-zone', text: 'Right', x: model.splitX, y: AREA[2][1] + 9 },
+        ...sample.tracks.map((t) => ({ key: `tag:${t.id}`, hot: t.key, layer: 'tracks', class: `ev-tag${side(t)}`, text: String(t.id), x: t.x, y: t.y })),
+        ...result.missed.map((f) => ({ key: `miss:${f.name}`, hot: f.key, layer: 'people', class: `ev-call${side(f)}`, text: 'Missed', x: f.x, y: f.y })),
+        ...result.extra.map((t) => ({ key: `extra:${t.id}`, hot: t.key, layer: 'tracks', class: `ev-call ev-call--extra${side(t)}`, text: 'Extra', x: t.x, y: t.y })),
+      ]
+      place = (node, x, y) => {
+        node.style.left = `${round((((x + 0.5 - cam.cx) * cam.k + FRAME_W / 2) / FRAME_W) * 100, 3)}%`
+        node.style.top = `${round((((y + 0.5 - cam.cy) * cam.k + FRAME_H / 2) / FRAME_H) * 100, 3)}%`
+      }
+      sync(marks.chips, byId('ev-chips'), chips, createChip, (node, c) => {
+        node.className = `ev-chip ${c.class}${node.classList.contains('is-on') ? ' is-on' : ''}`
+        node.dataset.hot = c.hot ?? ''
+        place(node, c.x, c.y)
+      })
+      byId('ev-name').classList.remove('is-on')
+
+      const names = (list) => list.map((f) => f.name).join(', ')
+      byId('ev-svg-title').textContent = `Frame ${sample.frame} of the corridor clip. Tracker ${result.tracker}, reviewed ${result.reviewed}.${result.missed.length ? ` Missed: ${names(result.missed)}.` : ''}${result.extra.length ? ` Extra tracks: ${result.extra.map((t) => t.id).join(', ')}.` : ''}`
+
+      const zoomBtn = byId('ev-zoom')
+      const zoomed = cam.k > 1
+      zoomBtn.setAttribute('aria-pressed', String(zoomed))
+      zoomBtn.setAttribute('aria-label', zoomed ? 'Fit the picture' : 'Zoom in')
+      zoomBtn.dataset.tip = zoomed ? 'Fit' : 'Zoom in'
+    }
+
+    // The zoom button goes to what the frame is about: a missed person, an extra track, or the uncertain silhouette.
+    function interest() {
+      const sample = current()
+      const result = assess(sample, state.silhouette)
+      return (result.missed[0] ?? result.extra[0] ?? sample.figures.find((f) => !f.clear) ?? sample.figures[0] ?? sample.tracks[0])?.key ?? null
+    }
+    function toggleZoom(key) {
+      setState({ zoom: state.zoom === key || !key ? null : key }, 'zoom')
+    }
+
+    // ---- Hover links: a row, its mark, its track and that track's lifeline light up together --------------------
+
+    function setHot(key) {
+      const sample = current()
+      const figure = sample.figures.find((f) => f.key === key)
+      const track = sample.tracks.find((t) => t.key === key) ?? (figure && sample.tracks.find((t) => t.id === figure.trackId))
+      const partner = figure ?? (track && sample.figures.find((f) => f.name === track.figureName))
+      const keys = new Set([figure?.key, track?.key, partner?.key].filter(Boolean))
+      const on = keys.size > 0
+      view.classList.toggle('has-hot', on)
+      chartEl.classList.toggle('has-hot', on && Boolean(track))
+      for (const map of [marks.figures, marks.tracks, marks.trails]) for (const [k, node] of map) node.classList.toggle('is-hot', keys.has(k))
+      for (const node of marks.chips.values()) node.classList.toggle('is-hot', keys.has(node.dataset.hot))
+      for (const row of byId('ev-rows').querySelectorAll('.ev-row')) row.classList.toggle('is-hot', keys.has(row.dataset.key))
+      for (const life of chartSvg.querySelectorAll('.ev-c-life')) life.classList.toggle('is-hot', Boolean(track) && life.dataset.id === String(track.id))
+      const name = byId('ev-name')
+      const named = partner ?? track
+      name.classList.toggle('is-on', Boolean(named))
+      if (named) {
+        name.textContent = partner ? partner.name : `Track ${track.id}`
+        place(name, named.x, named.y)
+      }
+    }
+    // Marks on the picture take the pointer only (a focus listener would make an SVG element a tab stop); the rows take the keyboard.
+    function wirePointer(node, key) {
+      node.addEventListener('pointerenter', () => setHot(key))
+      node.addEventListener('pointerleave', () => setHot(null))
+    }
+    function wireHot(node, key) {
+      wirePointer(node, key)
+      node.addEventListener('focus', () => setHot(key))
+      node.addEventListener('blur', () => setHot(null))
+    }
+
+    // ---- Reading card -----------------------------------------------------------------------------------------
+
+    function tick(node, to) {
+      const from = Number(node.dataset.value ?? to)
+      node.dataset.value = to
+      if (reduced.matches || from === to || !Number.isFinite(from)) {
+        node.textContent = to
+        return
+      }
+      const start = performance.now()
+      const step = (now) => {
+        if (node.dataset.value !== String(to)) return
+        const p = Math.min(1, (now - start) / 320)
+        node.textContent = Math.round(from + (to - from) * (1 - (1 - p) ** 3))
+        if (p < 1) requestAnimationFrame(step)
+      }
+      requestAnimationFrame(step)
+    }
+
+    function rowGlyph(figure, paired, missed) {
+      const glyph = s('svg', { class: 'ev-row__glyph', viewBox: '0 0 20 20', 'aria-hidden': 'true', focusable: 'false' })
+      if (paired) glyph.append(s('circle', { cx: 10, cy: 10, r: 8, fill: 'none', stroke: '#2F5BEA', 'stroke-width': 2 }))
+      if (missed) glyph.append(s('circle', { cx: 10, cy: 10, r: 8, fill: 'none', stroke: '#5B6472', 'stroke-width': 1.5, 'stroke-dasharray': '3 2.6' }))
+      if (figure?.clear) glyph.append(s('circle', { cx: 10, cy: 10, r: 4, fill: '#14171C' }))
+      else if (figure) glyph.append(s('circle', { cx: 10, cy: 10, r: 5.4, fill: 'url(#of-hatch)', stroke: '#8A93A0', 'stroke-width': 1.4 }))
+      return glyph
+    }
+
+    function renderReading() {
+      const sample = current()
+      const result = assess(sample, state.silhouette)
+      byId('ev-frame').textContent = `Frame ${sample.frame}`
+      byId('ev-time').textContent = `${sample.seconds.toFixed(1)} s`
+      tick(byId('ev-tracker'), result.tracker)
+      byId('ev-reviewed').textContent = `/${result.reviewed}`
+
+      const full = 2 * Math.PI * 22
+      const share = result.reviewed ? Math.min(1, result.tracker / result.reviewed) : result.tracker ? 1 : 0
+      byId('ev-arc').setAttribute('stroke-dasharray', `${round(share * full, 2)} ${round(full, 2)}`)
+      byId('ev-check').toggleAttribute('hidden', result.delta !== 0)
+      byId('ev-delta').textContent = result.delta === 0 ? '' : `${result.delta > 0 ? '+' : '−'}${Math.abs(result.delta)}`
+
+      const outcome = byId('ev-outcome')
+      outcome.className = `of-pill ${{ exact: 'of-pill--system', under: 'of-pill--ink', over: 'of-pill--uncertain' }[result.outcome]}`
+      outcome.textContent = result.delta === 0 ? 'Exact' : `${result.delta < 0 ? 'Under' : 'Over'} by ${Math.abs(result.delta)}`
+
+      const missed = new Set(result.missed.map((f) => f.key))
+      const extra = new Set(result.extra.map((t) => t.id))
+      const insideIds = new Set(sample.tracks.filter((t) => t.inside).map((t) => t.id))
+      const focused = document.activeElement?.closest?.('.ev-row')?.dataset.key
+      const rows = [
+        ...sample.figures.map((f) => ({ key: f.key, figure: f, name: f.name, trackId: f.trackId, inside: f.inside })),
+        ...sample.tracks.filter((t) => t.figureName == null).map((t) => ({ key: t.key, figure: null, name: `Track ${t.id}`, trackId: t.id, inside: t.inside })),
+      ]
+      byId('ev-rows').replaceChildren(...rows.map((row) => {
+        const paired = row.trackId != null
+        const isMissed = missed.has(row.key)
+        const isExtra = paired && extra.has(row.trackId)
+        const note = !row.inside ? 'Outside' : isMissed ? 'Missed' : isExtra ? 'Extra' : row.figure && !row.figure.clear && !paired ? 'Uncertain' : ''
+        const button = h('button', { type: 'button', class: `ev-row${row.inside ? '' : ' is-outside'}`, 'data-key': row.key, 'aria-pressed': String(state.zoom === row.key), 'aria-label': `${row.name}${paired && row.figure ? `, track ${row.trackId}` : ''}${note ? `, ${note.toLowerCase()}` : ''}. Zoom` },
+          rowGlyph(row.figure, paired && insideIds.has(row.trackId), isMissed),
+          h('span', { class: 'ev-row__name', text: row.name }),
+          note === 'Missed' ? h('span', { class: 'of-pill of-pill--ink', text: note }) : null,
+          note === 'Extra' ? h('span', { class: 'of-pill of-pill--uncertain', text: note }) : null,
+          note === 'Outside' || note === 'Uncertain' ? h('span', { class: 'of-label', text: note }) : null,
+          paired ? h('span', { class: 'ev-rowtag', text: String(row.trackId) }) : null,
+        )
+        wireHot(button, row.key)
+        button.addEventListener('click', () => toggleZoom(row.key))
+        return h('li', {}, button)
+      }))
+      if (focused) byId('ev-rows').querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus()
+
+      byId('ev-prev').disabled = state.index === 0
+      byId('ev-next').disabled = state.index === model.samples.length - 1
+    }
+
+    // ---- Timeline chart ---------------------------------------------------------------------------------------
+
+    let chart = null
+    function drawChart() {
+      const width = Math.max(180, Math.round(chartEl.clientWidth))
+      const key = `${width}|${state.silhouette}`
+      if (chart?.key === key) return
+      const geo = { left: 20, right: 10, top: 18, countH: 60, gap: 9, lane: 5 }
+      const zero = geo.top + geo.countH
+      const laneTop = zero + geo.gap
+      const base = laneTop + model.lives.length * geo.lane + 2
+      const height = base + 18
+      const X = (frame) => geo.left + (frame / (model.frames - 1)) * (width - geo.left - geo.right)
+      const results = model.samples.map((sample) => ({ sample, plain: assess(sample, false), ...assess(sample, state.silhouette) }))
+      const withSilhouette = model.samples.map((sample) => assess(sample, true).reviewed)
+      const peak = Math.max(...model.counts.map((c) => c.inFrame), ...results.map((r) => r.tracker), ...withSilhouette)
+      const Y = (value) => zero - (value / peak) * geo.countH
+      const p = (x, y) => `${round(x)} ${round(y)}`
+
+      const ticks = [...new Set([0, peak / 2, peak].filter(Number.isInteger))]
+      const grid = ticks.flatMap((value) => [
+        s('line', { class: value ? 'ev-c-grid' : 'ev-c-base', x1: geo.left, x2: width - geo.right, y1: round(Y(value)), y2: round(Y(value)) }),
+        s('text', { class: 'ev-c-tick', x: 0, y: round(Y(value)) + 4, text: String(value) }),
+      ])
+
+      // The tracker on every frame of the clip (all tracks in the frame): a step line over a soft area.
+      const steps = model.counts.map((c) => `V${round(Y(c.inFrame))}H${round(X(Math.min(model.frames - 1, c.frame + 0.5)))}`).join('')
+      const area = s('path', { class: 'ev-c-area', d: `M${p(X(0), zero)}${steps}V${zero}Z` })
+      const stepLine = s('path', { class: 'ev-c-step', d: `M${p(X(0), Y(model.counts[0]?.inFrame ?? 0))}${steps}` })
+
+      // The uncertain silhouette: a hatched band of one person above the confirmed count.
+      const band = s('path', { class: 'ev-c-band', d: `M${results.map((r, i) => p(X(r.sample.frame), Y(withSilhouette[i]))).join('L')}L${[...results].reverse().map((r) => p(X(r.sample.frame), Y(r.plain.reviewed))).join('L')}Z` })
+
+      const reviewedLine = s('path', { class: 'ev-c-rev', d: `M${results.map((r) => p(X(r.sample.frame), Y(r.reviewed))).join('L')}` })
+
+      const step = model.samples.length > 1 ? X(model.samples[1].frame) - X(model.samples[0].frame) : width
+      const ring = Math.min(5, Math.max(3.4, step * 0.27))
+      const columns = results.map((r) => {
+        const x = round(X(r.sample.frame))
+        return s('g', { class: 'ev-c-s', 'data-i': r.sample.index, 'data-o': r.outcome },
+          s('rect', { class: 'ev-c-now', x: round(x - Math.min(step, 22) / 2), y: 4, width: round(Math.min(step, 22)), height: base - 4, rx: 6 }),
+          s('rect', { class: 'ev-c-hit', x: round(x - step / 2), y: 0, width: round(step), height }),
+        )
+      })
+      const points = results.map((r) => {
+        const x = round(X(r.sample.frame))
+        return s('g', { class: 'ev-c-s', 'data-o': r.outcome, 'pointer-events': 'none' },
+          r.delta ? s('line', { class: 'ev-c-gap', x1: x, x2: x, y1: round(Y(r.tracker)), y2: round(Y(r.reviewed)) }) : null,
+          s('circle', { class: 'ev-c-ring', cx: x, cy: round(Y(r.tracker)), r: ring }),
+          s('circle', { class: 'ev-c-dot', cx: x, cy: round(Y(r.reviewed)), r: round(ring * 0.52) }),
+        )
+      })
+
+      const lives = model.lives.map((life, row) => {
+        const y = laneTop + row * geo.lane + geo.lane / 2
+        const node = s('g', { class: 'ev-c-life', 'data-id': life.id },
+          ...life.runs.map((run) => s('line', { x1: round(X(Math.max(0, run.from - 0.5))), x2: round(X(Math.min(model.frames - 1, run.to + 0.5))), y1: y, y2: y, opacity: run.level })),
+          s('line', { class: 'ev-c-hit', x1: round(X(life.first)), x2: round(X(life.last)), y1: y, y2: y }),
+        )
+        node.addEventListener('pointerenter', () => {
+          setHot(`t:${life.id}`)
+          node.classList.add('is-hot')
+          chartEl.classList.add('has-hot')
+          showBubble((X(life.first) + X(life.last)) / 2, `Track ${life.id}, frames ${life.first} to ${life.last}`)
+        })
+        node.addEventListener('pointerleave', () => {
+          setHot(null)
+          node.classList.remove('is-hot')
+          chartEl.classList.remove('has-hot')
+          showBubble(0, '')
+        })
+        return node
+      })
+
+      const crossings = model.crossings.map((c) => {
+        const x = round(X(c.frame))
+        const node = s('g', { class: 'ev-c-cross' },
+          s('line', { x1: x, x2: x, y1: 13, y2: base }),
+          s('circle', { cx: x, cy: 7, r: 6.5 }),
+          s('path', { d: c.toLeft ? `M${x + 3} 7H${x - 3}M${x - 0.5} 4.5L${x - 3} 7L${x - 0.5} 9.5` : `M${x - 3} 7H${x + 3}M${x + 0.5} 4.5L${x + 3} 7L${x + 0.5} 9.5` }),
+        )
+        node.addEventListener('pointerenter', () => showBubble(x, `Crossing counted, ${c.direction}, frame ${c.frame}`))
+        node.addEventListener('pointerleave', () => showBubble(0, ''))
+        return node
+      })
+
+      const seconds = (model.frames - 1) / model.fps
+      const axis = []
+      for (let t = 0; t <= seconds; t += 5) {
+        const x = round(X(t * model.fps))
+        axis.push(s('line', { class: 'ev-c-base', x1: x, x2: x, y1: base, y2: base + 4 }))
+        axis.push(s('text', { class: 'ev-c-tick', x, y: base + 16, 'text-anchor': t === 0 ? 'start' : 'middle', text: t + 5 > seconds ? `${t} s` : String(t) }))
+      }
+
+      // The rail's Tracks icon names the lifelines without a word.
+      const lanesMid = laneTop + (model.lives.length * geo.lane) / 2
+      const lanesIcon = s('g', { class: 'ev-c-icon', transform: `translate(0 ${round(lanesMid - 6.5)}) scale(0.54)` },
+        s('path', { d: 'M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15' }), s('circle', { cx: 18, cy: 19, r: 3 }), s('circle', { cx: 6, cy: 5, r: 3 }))
+
+      chartSvg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+      chartSvg.setAttribute('height', height)
+      chartSvg.replaceChildren(
+        s('defs', {}, s('pattern', { id: 'ev-hatch-chart', width: 4, height: 4, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, s('rect', { width: 4, height: 4, fill: '#8A93A0', opacity: 0.2 }), s('rect', { width: 1.4, height: 4, fill: '#8A93A0', opacity: 0.8 }))),
+        ...columns, area, ...grid, band,
+        s('line', { class: 'ev-c-base', x1: geo.left, x2: width - geo.right, y1: base, y2: base }),
+        ...lives, lanesIcon, ...crossings, stepLine, reviewedLine, ...points, ...axis,
+      )
+      chart = { key, X, base, width }
+      byId('ev-head').style.height = `${base - 6}px`
+    }
+    function showBubble(x, text) {
+      bubble.hidden = !text
+      bubble.textContent = text
+      if (text && chart) bubble.style.left = `${Math.min(chart.width - 90, Math.max(90, x))}px`
+    }
+    function renderChart() {
+      drawChart()
+      const sample = current()
+      const result = assess(sample, state.silhouette)
+      for (const node of chartSvg.querySelectorAll('.ev-c-s[data-i]')) node.classList.toggle('is-now', Number(node.dataset.i) === state.index)
+      byId('ev-head').style.left = `${round(chart.X(sample.frame))}px`
+      scrub.max = model.samples.length - 1
+      scrub.value = state.index
+      scrub.setAttribute('aria-valuetext', `Frame ${sample.frame}, ${sample.seconds.toFixed(1)} seconds, tracker ${result.tracker}, reviewed ${result.reviewed}`)
+    }
+    function indexAt(clientX) {
+      const box = chartEl.getBoundingClientRect()
+      const x = clientX - box.left
+      let best = 0
+      model.samples.forEach((sample, i) => {
+        if (Math.abs(chart.X(sample.frame) - x) < Math.abs(chart.X(model.samples[best].frame) - x)) best = i
+      })
+      return best
+    }
+
+    // ---- Tiles and controls -----------------------------------------------------------------------------------
+
+    function renderTiles() {
+      const sum = summarise(model, state.silhouette)
+      tick(byId('ev-exact'), sum.exact)
+      tick(byId('ev-under'), sum.under)
+      tick(byId('ev-over'), sum.over)
+      for (const tile of document.querySelectorAll('button.ev-tile')) {
+        const outcome = tile.dataset.outcome
+        tile.disabled = sum[outcome] === 0
+        tile.setAttribute('aria-label', `${tile.querySelector('.of-tile__label').textContent}: ${sum[outcome]} of ${model.samples.length} samples. Show the next one`)
+      }
+    }
+    function renderControls() {
+      for (const button of document.querySelectorAll('[data-toggle]')) button.setAttribute('aria-pressed', String(state.layers[button.dataset.toggle]))
+      byId('ev-sil').setAttribute('aria-checked', String(state.silhouette))
+      const playBtn = byId('ev-play')
+      const atEnd = state.index === model.samples.length - 1
+      playBtn.dataset.mode = state.playing ? 'pause' : atEnd ? 'replay' : 'play'
+      playBtn.setAttribute('aria-label', state.playing ? 'Pause' : atEnd ? 'Replay the samples' : 'Play the samples')
+      const hash = `#frame=${current().frame}${state.silhouette ? '&silhouette=1' : ''}`
+      if (location.hash !== hash) history.replaceState(null, '', hash)
+    }
+
+    function render(move = 'frame') {
+      renderPicture(move)
+      renderReading()
+      renderChart()
+      renderTiles()
+      renderControls()
+    }
+
+    // ---- Start ------------------------------------------------------------------------------------------------
+
+    function readHash() {
+      const params = new URLSearchParams(location.hash.slice(1))
+      const frame = Number(params.get('frame'))
+      const index = params.has('frame') ? model.samples.findIndex((sample) => sample.frame === frame) : -1
+      return { index, silhouette: params.get('silhouette') === '1' }
+    }
+
+    function fillStatic() {
+      const sum = summarise(model, false)
+      byId('ev-n').textContent = `${model.samples.length} samples`
+      byId('ev-exact-of').textContent = ` /${model.samples.length}`
+      byId('ev-cross').textContent = model.crossings.length
+      byId('ev-cross-of').textContent = ` /${model.labelledCrossings}`
+      const fills = { samples: model.samples.length, seconds: (model.frames / model.fps).toFixed(2), pair: PAIR_PX, frames: model.frames, split: model.splitX }
+      for (const node of document.querySelectorAll('[data-fill]')) node.textContent = fills[node.dataset.fill]
+      byId('ev-zones-table').replaceChildren(...model.zones.map((zone) => h('tr', {},
+        h('td', { text: zone.name[0].toUpperCase() + zone.name.slice(1) }),
+        h('td', { text: zone.annotated.toLocaleString('en-GB') }),
+        h('td', { text: zone.tracker.toLocaleString('en-GB') }),
+        h('td', { text: zone.mae.toFixed(2) }),
+        h('td', { text: `${zone.exact} / ${model.frames}` }),
+      )))
+      byId('ev-still-a').setAttribute('href', SHEET.src)
+      byId('ev-still-b').setAttribute('href', SHEET.src)
+      drawZones()
+      // Open on the first sample after the start where the tracker fell short: the miss the page is about.
+      const firstMiss = sum.outcomes.findIndex((outcome, i) => i > 0 && outcome === 'under')
+      return firstMiss < 0 ? 0 : firstMiss
+    }
+
+    function wire() {
+      for (const button of document.querySelectorAll('[data-toggle]')) {
+        button.addEventListener('click', () => setState({ layers: { ...state.layers, [button.dataset.toggle]: !state.layers[button.dataset.toggle] } }, 'none'))
+      }
+      byId('ev-prev').addEventListener('click', () => { stop(); goTo(state.index - 1) })
+      byId('ev-next').addEventListener('click', () => { stop(); goTo(state.index + 1) })
+      byId('ev-play').addEventListener('click', () => (state.playing ? stop() : play()))
+      byId('ev-sil').addEventListener('click', () => setState({ silhouette: !state.silhouette }, 'none'))
+      byId('ev-zoom').addEventListener('click', () => toggleZoom(state.zoom ? null : interest()))
+      scrub.addEventListener('input', () => { stop(); goTo(Number(scrub.value)) })
+
+      let dragging = false
+      chartEl.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 || event.target.closest('.ev-c-cross')) return
+        dragging = true
+        chartEl.classList.add('is-dragging')
+        chartEl.setPointerCapture(event.pointerId)
+        stop()
+        goTo(indexAt(event.clientX))
+      })
+      chartEl.addEventListener('pointermove', (event) => {
+        if (!dragging) return
+        const index = indexAt(event.clientX)
+        if (index !== state.index) goTo(index)
+      })
+      const release = () => {
+        dragging = false
+        chartEl.classList.remove('is-dragging')
+      }
+      chartEl.addEventListener('pointerup', release)
+      chartEl.addEventListener('pointercancel', release)
+
+      for (const tile of document.querySelectorAll('.ev-tile')) {
+        const outcome = tile.dataset.outcome
+        const focus = (on) => () => { if (on) chartEl.dataset.focus = outcome; else delete chartEl.dataset.focus }
+        tile.addEventListener('pointerenter', focus(true))
+        tile.addEventListener('pointerleave', focus(false))
+        tile.addEventListener('focus', focus(true))
+        tile.addEventListener('blur', focus(false))
+        if (tile.tagName !== 'BUTTON') continue
+        tile.addEventListener('click', () => {
+          const { outcomes } = summarise(model, state.silhouette)
+          const order = outcomes.map((_, i) => (state.index + 1 + i) % outcomes.length)
+          const next = order.find((i) => outcomes[i] === outcome)
+          if (next == null) return
+          stop()
+          goTo(next)
+        })
+      }
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && state.zoom && !document.querySelector(':popover-open')) toggleZoom(null)
+      })
+      addEventListener('hashchange', () => {
+        const wanted = readHash()
+        if (wanted.index >= 0 && (wanted.index !== state.index || wanted.silhouette !== state.silhouette)) setState({ index: wanted.index, silhouette: wanted.silhouette, zoom: null })
+      })
+      new ResizeObserver(() => { if (model) renderChart() }).observe(chartEl)
+      reduced.addEventListener('change', () => render('none'))
+    }
+
+    async function start() {
+      root.dataset.state = 'loading'
+      byId('ev-error').hidden = true
+      try {
+        model = await load()
+      } catch (error) {
+        root.dataset.state = 'error'
+        byId('ev-error').hidden = false
+        byId('ev-error-what').textContent = error instanceof Error ? error.message : String(error)
+        console.warn('Camera evidence: data did not load.', error)
+        return
+      }
+      const opening = fillStatic()
+      const wanted = readHash()
+      state = { ...state, index: wanted.index >= 0 ? wanted.index : opening, silhouette: wanted.silhouette }
+      root.dataset.state = 'ready'
+      if (!reduced.matches) {
+        root.dataset.intro = ''
+        setTimeout(() => delete root.dataset.intro, 1400)
+        document.querySelectorAll('.ev-rail, .ev-read, .ev-time, .ev-tiles').forEach((card, i) => {
+          card.style.animationDelay = `${i * 50}ms`
+          card.classList.add('of-in')
+        })
+      }
+      render('none')
+    }
+
+    byId('ev-retry').addEventListener('click', start)
+    wire()
+    start()
+  </script>
 </body>
 </html>

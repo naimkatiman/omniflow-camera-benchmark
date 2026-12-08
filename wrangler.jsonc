@@ -1,0 +1,7 @@
+{
+  // The store twin and the checkout analysis under /analysis/, served as static files.
+  // Build first (npm run build), then deploy from a clean checkout: wrangler deploy
+  "name": "omniflow",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}

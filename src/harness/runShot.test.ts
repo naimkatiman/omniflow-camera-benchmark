@@ -157,8 +157,8 @@ describe('runShot', () => {
 
   it('S05 waits, dispatches counter 3 and frames the task three seconds later', async () => {
     const report = await runShot(shot('S05'), alive)
-    expect(w().calls).toContain('decide inc-1 dispatch open_counter_3 at 106')
-    expect(report).toMatchObject({ timeS: 109, reached: true })
+    expect(w().calls).toContain('decide inc-1 dispatch open_counter_3 at 130')
+    expect(report).toMatchObject({ timeS: 133, reached: true })
     expect(w().ui.stage).toBe('staff')
   })
 

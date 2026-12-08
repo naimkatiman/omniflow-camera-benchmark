@@ -57,3 +57,19 @@ Scope: a working, visual-first 3D store twin for the OmniFlow pitch deck, with a
 
 - [ ] G10: the user has seen the stills and approved them
   EVIDENCE: pending
+
+- [ ] G11: the five rebuilt pages share one shell, typeface and action colour, stay inside their word limits, fit a phone and load with zero errors (from the files, before publishing)
+  CHECK: node scripts/sites-check.mjs
+  EXPECT: sites check passed
+  EVIDENCE: pending
+
+- [ ] G12: the six published pages pass the same check, with the shell byte-identical in all three deployments
+  CHECK: node scripts/sites-check.mjs --live
+  EXPECT: sites check passed
+  EVIDENCE: pending. Positive control 2026-12-08 21:20 against the pages as published before the rebuild: SITES CHECK FAILED: 49 problems.
+
+- [ ] G13: fresh-context critics score every dimension of each rebuilt page and the consistency of the set at 9.9 or above (median), logged in cook/ROUNDS.md
+  EVIDENCE: pending
+
+- [ ] G14: the rebuilt deck has at most 35 words a slide, every number on it is marked verified in scripts/deck/facts.json, and it is saved beside the original in the proof folder with refreshed product screenshots and an index
+  EVIDENCE: pending

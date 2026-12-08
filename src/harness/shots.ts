@@ -93,7 +93,9 @@ export const SHOTS: readonly ShotDef[] = [
     settings: MANUAL,
     reach: newPayIncident,
     reachLimitS: SURGE_LIMIT_S,
-    steps: [],
+    // The alert is raised with two people past the checkout edge. Thirty seconds on, with the manager still
+    // undecided, the spill it warned of is there to see (seven people at seed 7).
+    steps: [{ kind: 'run', seconds: 30 }],
     check: stillWaitingForManager,
     ui: { stage: 'pay', panel: null, compare: false },
   },
@@ -127,9 +129,10 @@ export const SHOTS: readonly ShotDef[] = [
     settings: MANUAL,
     reach: newPayIncident,
     reachLimitS: SURGE_LIMIT_S,
-    // Six seconds of manager thinking time, then the task is caught three seconds after it left for the staff phone.
+    // Thirty seconds of manager thinking time, the same spill as S02, then the task is caught three seconds after
+    // it left for the staff phone.
     steps: [
-      { kind: 'run', seconds: 6 },
+      { kind: 'run', seconds: 30 },
       { kind: 'decide', stage: 'pay', decision: 'dispatch', action: 'open_counter_3' },
       { kind: 'run', seconds: 3 },
     ],

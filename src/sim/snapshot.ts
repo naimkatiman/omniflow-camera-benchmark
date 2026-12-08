@@ -34,7 +34,7 @@ import {
   type ShopperView, type Snapshot, type StaffView, type StoreView, type WalkwayView, type ZoneId, type ZoneView,
 } from './types'
 import { lightIndex, lightName } from './walkway'
-import { PH, ZONE_C, type World } from './world'
+import { PH, ZONE_C, ZONE_D, type World } from './world'
 import { ZONE_NUMBER, totalOverCapS } from './zones'
 
 export interface SnapshotBuffers {
@@ -110,6 +110,8 @@ function zoneView(w: World, id: ZoneId, incidents: readonly Incident[]): ZoneVie
   const f = w.control.fc.zone[zn]
   return {
     id, count, trueCount: w.zones.counts[zn], capacity: def.capacity,
+    waiting: zn === ZONE_C ? obs.fitQueue : zn === ZONE_D ? obs.payQueue : 0,
+    basis: zn === ZONE_C ? 'queue' : zn === ZONE_D ? 'spill' : 'fill',
     // Never clear while an alert about this zone is open (stages.ts).
     state: shownState(id, STATE_LADDER[w.control.fc.state[zn]], incidents),
     quality: qualityOfAge(ageS), ageS, areaM2: area, m2PerPerson: area / Math.max(1, count),
@@ -129,14 +131,16 @@ function storeView(w: World, incidents: readonly Incident[]): StoreView {
 
 function fittingView(w: World, obs: ObsSim): FittingView {
   let free = 0
+  let inRooms = 0
   const rooms: FittingView['rooms'] = []
   for (let id = 0; id < obs.rooms.length; id++) {
     const state = ROOM_STATE[obs.rooms[id]] ?? 'free'
     if (state === 'free') free++
+    else if (state === 'occupied') inRooms++
     rooms.push({ id, state, sinceS: Math.max(0, w.timeS - obs.roomSinceS[id]) })
   }
   // Whether an attendant is on post comes from the staff app, not from a sensor.
-  return { rooms, free, queue: obs.fitQueue, waitAvgS: obs.fitWaitS, attendant: attendantOnDuty(w) }
+  return { rooms, free, queue: obs.fitQueue, inRooms, waitAvgS: obs.fitWaitS, attendant: attendantOnDuty(w) }
 }
 
 function checkoutView(w: World): CheckoutView {
@@ -148,6 +152,7 @@ function checkoutView(w: World): CheckoutView {
       id: i + 1, state: k.state, staffId: k.state === 'closed' ? null : k.staffId, busy: k.shopperId !== 0,
     })),
     queue: obs.payQueue,
+    atCounters: obs.lanesBusy,
     layout: c.layout,
     path: layoutPath.map((p) => [p[0], p[1]] as [number, number]),
     spill: obs.spill,

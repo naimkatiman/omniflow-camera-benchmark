@@ -53,9 +53,10 @@ function arrive(m: Mover): void {
 /**
  * Advances one mover by one fixed step along its path. `self` is its index
  * in the neighbour grid. Returns true on the step it reaches the end of its
- * path (the path is then empty).
+ * path (the path is then empty). `paceMps` caps the speed for someone
+ * walking in file with others, who all keep one pace.
  */
-export function walk(m: Mover, self: number): boolean {
+export function walk(m: Mover, self: number, paceMps = Infinity): boolean {
   const path = m.path
   if (path.length === 0) return true
   let tgt = path[0]
@@ -78,7 +79,7 @@ export function walk(m: Mover, self: number): boolean {
   const asking = m.jamS >= MOVE.giveWayAfterS
   // How close this walker may come to others: a body width, less while shouldering through.
   const apart = asking || m.slipS > 0 ? MOVE.squeezeApartM : MOVE.keepApartM
-  let vmax = m.freeSpeed
+  let vmax = Math.min(m.freeSpeed, paceMps)
   if (last) vmax = Math.min(vmax, 0.25 + d * 2.2)
   if (last && d <= vmax * DT_S + MOVE.arriveM) {
     // The last short step onto the spot. Nobody ends a trip inside a body width of someone who is standing there:

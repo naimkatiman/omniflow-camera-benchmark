@@ -7,8 +7,8 @@
  * MIN_FLOOR_COVERAGE people always keep the floor task.
  */
 import {
-  COUNTERS, COUNTER_SIZE, FITTING_ATTENDANT_POST, MIN_FLOOR_COVERAGE, STAFF_BREAK_POINT, STAFF_COUNT, STAFF_POSTS, WALKWAY,
-  ZONES, fittingRoomDoor, type Pt,
+  COUNTERS, COUNTER_SIZE, FITTING_ATTENDANT_POST, MARSHAL_POINT, MIN_FLOOR_COVERAGE, STAFF_BREAK_POINT, STAFF_COUNT,
+  STAFF_POSTS, WALKWAY, ZONES, fittingRoomDoor, type Pt,
 } from './layout'
 import { setQueueLayout } from './checkout'
 import { attendantOnDuty, markRoomReady, oldestUnclaimedReset } from './fitting'
@@ -36,13 +36,6 @@ const ROSTER: { cashier: boolean; fitting: boolean; task: StaffTask }[] = [
 const FACE_WEST = -Math.PI / 2
 const FACE_EAST = Math.PI / 2
 const FACE_SOUTH = 0
-/**
- * Where the marshal stands to re-lay the stanchions: on the walkway's inner
- * edge, a step outside the serpentine's south rope. Not at the zone's west
- * corner: the strip between that rope and the corner is the way north to
- * zone B, and one person standing in it stops everyone.
- */
-const MARSHAL_POINT: Pt = [8.4, WALKWAY.z0 + 0.4]
 /**
  * The staff way to a counter. Nobody sent to a till walks through the line or the stretch of walkway it spills
  * into: they come along the corridor north of the checkout, pass the head of the queue, and go down the lane

@@ -4,7 +4,7 @@
  * and after trying on. The fitting and checkout modules take over where a
  * shopper reaches their queue.
  */
-import { ENTRANCE, EXIT, QUEUE_PATH_LINE, type Pt } from './layout'
+import { ENTRANCE, EXIT, MARSHAL_POINT, QUEUE_PATH_LINE, type Pt } from './layout'
 import { navFor } from './nav'
 import { BROWSE, CHECKOUT, FITTING, MOVE, SHOPPER, WALK } from './params'
 import { fitJoinPoint, payJoinPoint } from './queues'
@@ -167,6 +167,30 @@ export function beginExit(w: World, s: Shopper): void {
 export function aimAtExit(w: World, s: Shopper): void {
   exitPoint(w, s, tmp)
   if (Math.abs(tmp[0] - s.goalX) > 0.25) walkTo(w, s, tmp[0], tmp[1])
+}
+
+/** How wide a berth the people sent round give the member of staff re-laying the ropes, metres. */
+const ROUND_MARSHAL_M = 0.95
+/** How far either side of the marshal that berth starts and ends, metres along the walkway. */
+const ROUND_MARSHAL_ALONG_M = 0.9
+
+/**
+ * Plans the walk of someone a re-lay has sent round to the way in. The shortest way runs along the new south
+ * rope, and the marshal stands a step outside that rope: whoever stood near it passes on the walkway side of the
+ * marshal, not between the marshal and the rope, where the second person through used to wedge.
+ */
+export function walkRound(w: World, s: Shopper, join: Pt): void {
+  const nav = navFor(w.checkout.layout)
+  const passZ = MARSHAL_POINT[1] + ROUND_MARSHAL_M
+  const side = Math.sign(MARSHAL_POINT[0] - s.x)
+  const near: Pt = [MARSHAL_POINT[0] - side * ROUND_MARSHAL_ALONG_M, passZ]
+  const far: Pt = [MARSHAL_POINT[0] + side * ROUND_MARSHAL_ALONG_M, passZ]
+  // Only for someone who has the marshal between them and the way in, and stands nearer the rope than the berth.
+  if (side === 0 || s.z >= passZ || Math.sign(join[0] - far[0]) !== side) {
+    walkTo(w, s, join[0], join[1])
+    return
+  }
+  setPath(s, [near, far, ...nav.route(far, join)])
 }
 
 /**

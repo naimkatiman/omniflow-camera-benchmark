@@ -20,6 +20,27 @@ import {
   FIT_ENTER, FIT_IN_ROOM, FIT_LEAVE, FIT_TO_DOOR, PH, shopperById, type FittingSim, type Shopper, type World,
 } from './world'
 
+/**
+ * The row of doors: where someone called to a room walks. A step north of the queue's line and just clear of the
+ * room fronts, so the walk to a room at the far end goes along the doors and not down the line of people waiting.
+ */
+const DOOR_ROW_Z = fittingRoomDoor(0)[1] + 0.1
+/** A room this close to the front of the queue is stepped to directly, metres along the row. */
+const DIRECT_WITHIN_M = 1.1
+/** How far along the row the step out of the line ends, metres. */
+const STEP_OUT_M = 0.5
+
+/**
+ * The first leg of the walk from the queue to a room: straight to the door of a room beside the front place, and
+ * otherwise a step out of the line onto the row of doors, toward the room. `onFittingArrive` adds the rest.
+ */
+function stepOutOfLine(x: number, room: number): Pt {
+  const door = fittingRoomDoor(room)
+  const along = door[0] - x
+  if (Math.abs(along) <= DIRECT_WITHIN_M) return door
+  return [x + Math.sign(along) * STEP_OUT_M, DOOR_ROW_Z]
+}
+
 export function createFitting(): FittingSim {
   return {
     rooms: Array.from({ length: FITTING_ROOM_COUNT }, () => ({ state: 'free' as const, sinceS: 0, shopperId: 0, claimedBy: null })),
@@ -131,7 +152,11 @@ export function stepFitting(w: World): void {
   head.phase = PH.fitting
   head.sub = FIT_TO_DOOR
   head.room = room
-  head.path = navFor(w.checkout.layout).detour([head.x, head.z], fittingRoomDoor(room))
+  const first = stepOutOfLine(head.x, room)
+  head.path = navFor(w.checkout.layout).detour([head.x, head.z], first)
+  // Where this leg ends: onFittingArrive tells the step out of the line from the arrival at the door by it.
+  head.goalX = first[0]
+  head.goalZ = first[1]
 }
 
 /**
@@ -155,6 +180,13 @@ export function calledToRoom(w: World): Shopper | null {
 export function onFittingArrive(w: World, s: Shopper): void {
   const door: Pt = fittingRoomDoor(s.room)
   if (s.sub === FIT_TO_DOOR) {
+    if (s.goalX !== door[0] || s.goalZ !== door[1]) {
+      // Out of the line and on the row of doors: now along it to the room.
+      s.path = [door]
+      s.goalX = door[0]
+      s.goalZ = door[1]
+      return
+    }
     s.sub = FIT_ENTER
     s.noclip = true
     s.path = [fittingRoomCentre(s.room)]

@@ -6,7 +6,7 @@
 import { drawNextArrival } from './arrivals'
 import { arriveAtCheckout, beginService, calledToCounter, finishPaying, stepCheckout } from './checkout'
 import { arriveAtFitting, calledToRoom, leaveRoom, onFittingArrive, stepFitting } from './fitting'
-import { aimAtExit, aimAtJoinPoint, beginDwell, beginStop, createShopper, endDwell } from './journey'
+import { aimAtExit, aimAtJoinPoint, beginDwell, beginStop, createShopper, endDwell, walkRound } from './journey'
 import { ENTRANCE, STORE_CAPACITY, type Pt } from './layout'
 import { rebuildCrowd } from './crowd'
 import { turnToward, walk } from './movement'
@@ -120,10 +120,20 @@ function stepShopper(w: World, s: Shopper, self: number): void {
       } else if (walk(s, self)) onFittingArrive(w, s)
       break
     case PH.toCheckout:
+      if (s.rejoining && s.timerS > 0) {
+        // Sent round by a re-lay: waits where they stood for the people ahead of them to set off.
+        s.timerS -= DT_S
+        s.vx = 0
+        s.vz = 0
+        if (s.timerS > 0) break
+        payJoinPoint(w, join)
+        walkRound(w, s, join)
+      }
       payJoinPoint(w, join)
       aimAtJoinPoint(w, s, join)
       // Walking there is not joining: only the place itself counts, so nobody joins through the rope.
-      walk(s, self)
+      // People sent round keep one pace, so the file does not close up on its slowest walker.
+      walk(s, self, s.rejoining ? QUEUE.reformSpeed : Infinity)
       if (payJoinReached(w, s.x, s.z)) arriveAtCheckout(w, s)
       break
     case PH.paying:

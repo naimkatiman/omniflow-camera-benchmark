@@ -10,7 +10,7 @@ import { COUNTERS, type Pt } from './layout'
 import { navFor } from './nav'
 import { beginExit } from './journey'
 import { floorClearAt } from './crowd'
-import { CHECKOUT } from './params'
+import { CHECKOUT, DT_S, QUEUE } from './params'
 import { paySlots, slotAt } from './queues'
 import type { QueueLayout } from './types'
 import {
@@ -159,7 +159,11 @@ export function setQueueLayout(w: World, layout: QueueLayout): void {
     s.phase = PH.toCheckout
     s.sub = SUB_WALK
     s.rejoining = true
-    // No route yet: the walk to the join point is planned on their next step.
+    // One after another, front first: they go round as a line, not as a bunch (see stepShopper).
+    s.timerS = (k - kept) * QUEUE.relayStaggerS + DT_S
+    s.vx = 0
+    s.vz = 0
+    // No route yet: the walk to the join point is planned on their first step.
     s.path = []
   }
   c.queue.length = kept

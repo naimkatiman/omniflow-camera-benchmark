@@ -34,6 +34,13 @@ export const EXIT = { x0: 9, x1: 13, z: 10, centre: [11, 10] as Pt }
 /** The through-route from entrance to exit. A queue standing here obstructs it. */
 export const WALKWAY: Rect = { x0: -14.5, z0: 5.5, x1: 14.5, z1: 8.5 }
 export const WALKWAY_WIDTH_M = 3
+/**
+ * Where the marshal stands to re-lay the stanchions: on the walkway's inner
+ * edge, a step outside the serpentine's south rope. Not at the zone's west
+ * corner: the strip between that rope and the corner is the way north to
+ * zone B, and one person standing in it stops everyone.
+ */
+export const MARSHAL_POINT: Pt = [8.4, WALKWAY.z0 + 0.4]
 
 export interface ZoneDef {
   id: ZoneId

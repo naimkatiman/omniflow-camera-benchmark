@@ -81,10 +81,27 @@ export interface ZoneForecast {
   hi5: number
 }
 
+/**
+ * What a zone's crowd state is read from: how full it is (zones A and B), how long its queue is (fitting), or how
+ * far its queue has left the zone (checkout). A zone read from its queue can be over its limit and still amber.
+ */
+export type StateBasis = 'fill' | 'queue' | 'spill'
+
 export interface ZoneView {
   id: ZoneId
-  /** Observed head count: what the sensor layer last delivered over the link. */
+  /**
+   * Observed head count: what the sensor layer last delivered over the link. Everyone of this zone: the people in
+   * its queue (`waiting`) and the people being served (in a fitting room, at a counter) or walking through.
+   */
   count: number
+  /**
+   * Of `count`, the people standing in this zone's queue: the fitting lane for C, the checkout line for D, zero for
+   * A and B. The same number as `FittingView.queue` and `CheckoutView.queue`. Label it "waiting", never as the zone
+   * count. The engine always sets it; optional only so a hand-built snapshot still type-checks.
+   */
+  waiting?: number
+  /** What `state` is read from. The engine always sets it. */
+  basis?: StateBasis
   /** Ground truth in the simulated store. Views show `count`; this is for tests and the honesty panel. */
   trueCount: number
   capacity: number
@@ -116,7 +133,10 @@ export type RoomState = 'free' | 'occupied' | 'reset' // reset = vacated, not ye
 export interface FittingView {
   rooms: { id: number; state: RoomState; sinceS: number }[]
   free: number
+  /** People waiting in the lane beside the rooms. Zone C's `waiting`. */
   queue: number
+  /** Rooms in use, as the door sensors report them. With `queue` and anyone walking the lane it makes zone C's count. */
+  inRooms?: number
   waitAvgS: number
   attendant: boolean
 }
@@ -125,7 +145,10 @@ export type CounterState = 'closed' | 'opening' | 'open'
 export type QueueLayout = 'line' | 'serpentine'
 export interface CheckoutView {
   counters: { id: number; state: CounterState; staffId: string | null; busy: boolean }[]
+  /** People waiting in the line, not yet at a counter. Zone D's `waiting`. */
   queue: number
+  /** Customers being served at a counter, as the tills report them. Part of zone D's count, not of `queue`. */
+  atCounters?: number
   layout: QueueLayout
   /** Current queue polyline, head first, in world metres. */
   path: [number, number][]

@@ -121,6 +121,11 @@ export const QUEUE = {
   joinRadiusM: 0.9,
   /** Joiners aim beside the line first so they do not walk down it, metres (design). */
   approachOffsetM: 0.85,
+  /**
+   * People a re-lay sends round set off one after another, this many seconds apart, the one nearest the front
+   * first: they walk round as the line they were, about a pace and a half apart, and keep their order (design).
+   */
+  relayStaggerS: 1.5,
 } as const
 
 export const MOVE = {

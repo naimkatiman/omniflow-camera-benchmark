@@ -10,6 +10,8 @@ The Malaysian camera feed and 5G link are simulated. Interrupting the final ten 
 
 For a two-device test, open the [live uplink](https://omniflow-live-uplink.m-naim.workers.dev/). A camera computer can publish observations over a 5G hotspot, or a phone can replay measured zone counts over mobile data. The supervisor receives current readings and can confirm or dismiss a sustained spill candidate. [Field trial and detector setup](live/README.md)
 
+For recorded trials, [review the clip in Label Studio and score the supervisor export](evaluation/README.md). The workflow measures missed blockages and false alerts independently of the supervisor’s decision.
+
 ## Lisbon camera-count benchmark
 
 The [camera evidence](https://omniflow-camera-benchmark.pages.dev/benchmark.html) uses a recorded corridor in Lisbon.

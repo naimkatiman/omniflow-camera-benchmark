@@ -9,3 +9,5 @@ cook/stills/**/tmp-*
 .tmp/
 .session-archive/
 .vitest/
+
+__pycache__/

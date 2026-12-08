@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BellRing, Check, Footprints, Loader, Minus, MoveHorizontal, Plus, Users, type LucideIcon } from 'lucide-react'
+import { BellRing, Check, Loader, Minus, Plus, Users, type LucideIcon } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { CounterState, ZoneState } from '../../sim/types'
 import { stateColor } from '../../theme/tokens'
@@ -60,20 +60,26 @@ export function PayDevice(): ReactNode {
         ))}
       </ol>
       <div className="of-stats">
-        <span className="of-stat" data-tip="People in the queue" data-tip-pos="above">
-          <Ico icon={Users} size={18} />{look.uncertain ? <span className="of-num">{DASH}</span> : <Num className="of-num" value={c.queue} />}
-        </span>
-        <span className="of-stat" data-tip="Lanes open, of lanes needed" data-tip-pos="above">
-          <span className="of-pips" aria-hidden>
-            {Array.from({ length: lanes }, (_, i) => (
-              <i key={i} className={i < c.lanesOpen ? 'is-open' : i < c.lanesNeeded ? 'is-needed' : ''} />
-            ))}
+        <span className="of-stat of-stat--named" data-tip="People in the queue" data-tip-pos="above">
+          <span className="of-label">Queue</span>
+          <span className="of-stat__row">
+            <Ico icon={Users} size={18} />{look.uncertain ? <span className="of-num">{DASH}</span> : <Num className="of-num" value={c.queue} />}
           </span>
-          <span className="of-num">{c.lanesOpen}</span><span className="of-label">/ {c.lanesNeeded}</span>
+        </span>
+        <span className="of-stat of-stat--named" data-tip="Lanes open, of lanes needed" data-tip-pos="above">
+          <span className="of-label">Lanes</span>
+          <span className="of-stat__row">
+            <span className="of-pips" aria-hidden>
+              {Array.from({ length: lanes }, (_, i) => (
+                <i key={i} className={i < c.lanesOpen ? 'is-open' : i < c.lanesNeeded ? 'is-needed' : ''} />
+              ))}
+            </span>
+            <span className="of-num">{c.lanesOpen}</span><span className="of-label">/ {c.lanesNeeded}</span>
+          </span>
         </span>
       </div>
       <div className="of-meter" data-tip="Clear walkway width" data-tip-pos="above" aria-label={`Clear walkway width ${w.clearWidthM.toFixed(1)} of ${w.fullWidthM} metres`}>
-        <Ico icon={MoveHorizontal} size={18} />
+        <span className="of-label">Walkway</span>
         <span className="of-dim">
           <i style={{ width: `${clamp(w.clearWidthM / w.fullWidthM, 0, 1) * 100}%`, background: look.uncertain ? undefined : stateColor[walk] }} />
         </span>
@@ -83,7 +89,7 @@ export function PayDevice(): ReactNode {
         </span>
       </div>
       <div className="of-meter" data-tip="Chance the queue spills within 5 min" data-tip-pos="above" aria-label={`Chance of spilling within 5 minutes: ${Math.round(c.pSpill5 * 100)} percent`}>
-        <Ico icon={Footprints} size={18} />
+        <span className="of-label">Spill risk</span>
         <span className="of-gauge" aria-hidden>
           {Array.from({ length: GAUGE_SEGMENTS }, (_, i) => (
             <i key={i} style={i < lit && !look.uncertain ? { background: stateColor[spill] } : undefined} />

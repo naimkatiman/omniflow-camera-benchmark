@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Check, Dices, Footprints, Hourglass, Users, type Lu
 import { useApp } from '../../state/store'
 import type { Spread } from '../../sim/types'
 import { useShadowSnap, useSnap } from '../lib/hooks'
-import { DASH, changePct, mmss, signed } from '../lib/format'
+import { changePct, mmss, signed } from '../lib/format'
 import { Ico } from '../widgets/glyphs'
 
 type MetricKey = 'walkwayBlockedS' | 'avgPayWaitS' | 'overCapS'
@@ -16,13 +16,49 @@ const METRICS: readonly MetricDef[] = [
   { key: 'overCapS', label: 'Over capacity', icon: Users },
 ]
 
-interface ArmBarProps { arm: 'base' | 'omni'; value: number; scale: number; spread: Spread | null }
+/** How the OmniFlow arm did against the baseline. Whole seconds: a difference the readout cannot show is no difference. */
+type Verdict = 'equal' | 'better' | 'worse'
+
+function verdictOf(base: number, omni: number): Verdict {
+  const b = Math.round(base)
+  const o = Math.round(omni)
+  return b === o ? 'equal' : o < b ? 'better' : 'worse'
+}
+
+interface ChangeProps { base: number; omni: number; verdict: Verdict }
+
+/**
+ * The hero of each metric. Equal arms get an equals sign, never "0%": early in a run, or when nothing was
+ * dispatched, the two stores really are the same and a percentage would read as a result. Where a percentage
+ * means nothing (the baseline is zero, or the change rounds to nought) the difference is given in time.
+ */
+function Change({ base, omni, verdict }: ChangeProps): ReactNode {
+  if (verdict === 'equal') {
+    return (
+      <span className="of-score__change is-equal" role="img" aria-label="No difference" data-tip="Both runs are level" data-tip-pos="above-end">
+        {/* The character, not an icon: two drawn bars read as a drag handle. */}
+        <span className="of-num">=</span>
+      </span>
+    )
+  }
+  const pct = changePct(base, omni)
+  const less = verdict === 'better'
+  const text = pct === null || pct === 0 ? `${less ? '−' : '+'}${mmss(Math.abs(omni - base))}` : `${signed(pct)}%`
+  return (
+    <span className={`of-score__change is-${verdict}`}>
+      <Ico icon={less ? ArrowDown : ArrowUp} size={20} />
+      <span className="of-num">{text}</span>
+    </span>
+  )
+}
+
+interface ArmBarProps { arm: 'base' | 'omni'; value: number; scale: number; spread: Spread | null; wins: boolean }
 
 /** One arm of one metric: the single run on screen as a bar, and under it the 30-seed quartiles with a median tick. */
-function ArmBar({ arm, value, scale, spread }: ArmBarProps): ReactNode {
+function ArmBar({ arm, value, scale, spread, wins }: ArmBarProps): ReactNode {
   const pct = (v: number): string => `${Math.min(100, (v / scale) * 100)}%`
   return (
-    <div className={`of-score__arm of-score__arm--${arm}`}>
+    <div className={`of-score__arm of-score__arm--${arm}${wins ? ' is-win' : ''}`}>
       <div className="of-score__track">
         <span className="of-score__bar" style={{ width: pct(value) }} />
         {spread && (
@@ -33,6 +69,7 @@ function ArmBar({ arm, value, scale, spread }: ArmBarProps): ReactNode {
         )}
       </div>
       <span className="of-score__value">{mmss(value)}</span>
+      <span className="of-score__win" aria-label={wins ? 'Better' : undefined}>{wins && <Ico icon={Check} size={12} />}</span>
     </div>
   )
 }
@@ -50,8 +87,7 @@ export function Scoreboard(): ReactNode {
   return (
     <section className="of-score of-card of-in" data-testid="scoreboard" data-panel="scoreboard" aria-label="Baseline against OmniFlow, simulated">
       <header className="of-score__head">
-        <span className="of-pill of-pill--sim">Simulated</span>
-        <span className="of-label">Same seed <span className="of-score__seed">{main.seed}</span></span>
+        <span className="of-pill of-pill--sim" data-tip={`Both stores replay seed ${main.seed}`} data-tip-pos="above">Simulated</span>
         <span className="of-score__legend of-label">
           <i className="of-score__swatch of-score__swatch--base" />Baseline
           <i className="of-score__swatch of-score__swatch--omni" />OmniFlow
@@ -72,19 +108,15 @@ export function Scoreboard(): ReactNode {
           const base = shadow.metrics[m.key]
           const omni = main.metrics[m.key]
           const scale = Math.max(1, base, omni, monteCarlo?.baseline[m.key].q3 ?? 0, monteCarlo?.omniflow[m.key].q3 ?? 0)
-          const change = changePct(base, omni)
-          const better = change !== null && change < 0
+          const verdict = verdictOf(base, omni)
           return (
-            <div key={m.key} className="of-score__metric">
+            <div key={m.key} className={`of-score__metric is-${verdict}`}>
               <div className="of-score__title">
                 <span className="of-label"><Ico icon={m.icon} size={14} />{m.label}</span>
-                <span className={`of-score__change${better ? ' is-better' : ''}`}>
-                  {change !== null && change !== 0 && <Ico icon={change < 0 ? ArrowDown : ArrowUp} size={18} />}
-                  <span className="of-num">{change === null ? DASH : `${signed(change)}%`}</span>
-                </span>
+                <Change base={base} omni={omni} verdict={verdict} />
               </div>
-              <ArmBar arm="base" value={base} scale={scale} spread={monteCarlo?.baseline[m.key] ?? null} />
-              <ArmBar arm="omni" value={omni} scale={scale} spread={monteCarlo?.omniflow[m.key] ?? null} />
+              <ArmBar arm="base" value={base} scale={scale} spread={monteCarlo?.baseline[m.key] ?? null} wins={verdict === 'worse'} />
+              <ArmBar arm="omni" value={omni} scale={scale} spread={monteCarlo?.omniflow[m.key] ?? null} wins={verdict === 'better'} />
             </div>
           )
         })}

@@ -149,7 +149,7 @@ export function Timeline(): ReactNode {
       >
         <span className="of-switch__track"><span className="of-switch__thumb" /></span>
         <Ico icon={autopilot ? Bot : Hand} size={18} />
-        <span className="of-switch__label">{autopilot ? 'Autopilot' : 'You decide'}</span>
+        <span className="of-switch__label">{autopilot ? 'Autopilot' : 'Manual'}</span>
       </button>
     </section>
   )

@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
-import { BadgeCheck, Check, Clock, Eye, Layers, Send, Timer, UserRoundCheck, Users, Zap, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, Check, Eye, Layers, Send, Timer, UserRoundCheck, Zap, type LucideIcon } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { ActionId, Incident, IncidentStatus, StageId } from '../../sim/types'
 import { ACTIONS, FOLLOW_STEPS, confidenceWord, incidentTitle, stageIcon } from '../lib/copy'
 import { isDecided, stopwatchS, type GlyphKind } from '../lib/derive'
-import { DASH, tenths } from '../lib/format'
+import { DASH, mmss, tenths } from '../lib/format'
 import { Ico, StateGlyph } from '../widgets/glyphs'
 import { OptionList } from './OptionList'
 import { Outcome, Receipt } from './Receipt'
@@ -25,18 +25,24 @@ export function StageDisc({ stage, kind }: StageDiscProps): ReactNode {
   )
 }
 
-interface StopwatchProps { incident: Incident; nowS: number }
+interface StopwatchProps { incident: Incident; nowS: number; /** The collapsed pill: min:sec, which needs no unit. */ compact?: boolean }
 
 /** Runs from the alert being raised and freezes on the decision. Engine seconds, not a client clock. */
-export function Stopwatch({ incident, nowS }: StopwatchProps): ReactNode {
-  const seconds = tenths(stopwatchS(incident, nowS))
+export function Stopwatch({ incident, nowS, compact = false }: StopwatchProps): ReactNode {
+  const elapsed = stopwatchS(incident, nowS)
+  const seconds = tenths(elapsed)
   if (isDecided(incident)) {
-    return <span className="of-watch is-frozen of-label"><Ico icon={Check} size={14} />Decided in {seconds} s</span>
+    // The frozen stopwatch with a tick: the same clock that ran in the title row, so it needs no sentence.
+    return (
+      <span className="of-watch is-frozen of-label" aria-label={`Decided in ${seconds} seconds`} data-tip="Time to decide" data-tip-pos="right">
+        <Ico icon={Check} size={14} /><Ico icon={Timer} size={14} />{seconds} s
+      </span>
+    )
   }
   return (
     <span className="of-watch" role="timer" aria-label={`Waiting for a decision for ${seconds} seconds`}>
       <Ico icon={Timer} size={16} />
-      <span className="of-strong">{seconds}</span> s
+      {compact ? <span className="of-strong">{mmss(elapsed)}</span> : <><span className="of-strong">{seconds}</span> s</>}
     </span>
   )
 }
@@ -47,17 +53,16 @@ function Evidence({ incident }: { incident: Incident }): ReactNode {
   const chip = incident.confidence === 'high' ? 'of-pill--ink' : incident.confidence === 'likely' ? 'of-pill--line' : 'of-pill--uncertain'
   return (
     <div className="of-ev">
+      {/* Two figures, each named. How long it has lasted is the stopwatch in the title row; a second timer here read as a third "14". */}
       <span className="of-ev__item" data-tip="People waiting" data-tip-pos="above">
-        <Ico icon={Users} size={16} /><span className="of-num">{hide ? DASH : e.waiting}</span>
+        <span className="of-label">Queue</span><span className="of-num">{hide ? DASH : e.waiting}</span>
       </span>
-      <span className="of-ev__item" data-tip="Share of the walkway blocked" data-tip-pos="above">
+      <span className="of-ev__item" data-tip="Share of the walkway width blocked" data-tip-pos="above">
+        <span className="of-label">Walkway</span>
         <span className="of-ev__walk"><i style={{ width: hide ? 0 : `${Math.min(100, e.blockedPct)}%` }} /></span>
         <span className="of-num">{hide ? DASH : `${Math.round(e.blockedPct)}%`}</span>
       </span>
-      <span className="of-ev__item" data-tip="Sustained for, seconds" data-tip-pos="above">
-        <Ico icon={Clock} size={16} /><span className="of-num">{hide ? DASH : Math.round(e.sustainedS)}</span>{!hide && <span className="of-label">s</span>}
-      </span>
-      <span className={`of-pill ${chip} of-ev__conf`} data-tip={`Rule: ${incident.rule.replace(/_/g, ' ')}`} data-tip-pos="above-end">
+      <span className={`of-pill ${chip} of-ev__conf`} data-tip={`Rule: ${incident.rule.replace(/_/g, ' ')}${hide ? '' : `, sustained ${Math.round(e.sustainedS)} s`}`} data-tip-pos="above-end">
         {confidenceWord[incident.confidence]}
       </span>
     </div>

@@ -157,6 +157,11 @@
 .of-chip[aria-expanded='true'] {
   border-color: var(--system);
 }
+.of-chip__age {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .of-chip__icon {
   color: var(--system);
 }
@@ -466,10 +471,6 @@
   align-items: center;
   gap: 12px;
 }
-.of-score__seed {
-  color: var(--ink);
-  font-weight: 700;
-}
 .of-score__legend {
   display: flex;
   align-items: center;
@@ -546,11 +547,37 @@
 .of-score__change.is-better {
   color: var(--system);
 }
+/* Level arms: a quiet equals sign in the hero's place, so no number claims a result that is not there. */
+.of-score__change.is-equal {
+  height: 30px;
+  color: var(--ink-faint);
+}
 .of-score__arm {
   display: grid;
-  grid-template-columns: 1fr 40px;
+  grid-template-columns: 1fr 40px 18px;
   align-items: start;
-  gap: 10px;
+  gap: 8px;
+}
+/* The tick sits on the arm that did better, so the winner is found without reading a number. */
+.of-score__win {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.of-score__arm.is-win .of-score__win {
+  background: currentColor;
+}
+.of-score__arm.is-win .of-score__win svg {
+  color: var(--card);
+}
+.of-score__metric:not(.is-equal) .of-score__arm:not(.is-win) .of-score__value {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.of-score__arm--base.is-win {
+  color: var(--ink-soft);
 }
 .of-score__track {
   position: relative;

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Columns2, History, RadioTower } from 'lucide-react'
+import { Clock, Columns2, History, RadioTower } from 'lucide-react'
 import { useApp } from '../../state/store'
 import { LINK_PROFILES } from '../../sim/layout'
 import { useSnap } from '../lib/hooks'
@@ -33,7 +33,8 @@ function LinkChip(): ReactNode {
         <>
           <Ico icon={link.backfilling ? History : RadioTower} size={18} className={link.backfilling ? 'of-chip__backfill' : 'of-chip__icon'} />
           <span className="of-strong">{LINK_PROFILES[profile].label}</span>
-          <span className="of-soft">{age} s</span>
+          {/* The clock says what the seconds are (age of the newest count), so they are not read against the delay in milliseconds. */}
+          <span className="of-chip__age of-soft"><Ico icon={Clock} size={14} />{age} s</span>
         </>
       )}
       <span className="of-pill of-pill--sim">Simulated link</span>

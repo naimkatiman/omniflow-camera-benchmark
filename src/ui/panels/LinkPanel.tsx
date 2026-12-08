@@ -1,18 +1,23 @@
 import type { ReactNode } from 'react'
-import { Braces, Clock, Info, Unplug, Video, X } from 'lucide-react'
+import { Unplug, X } from 'lucide-react'
 import { useApp } from '../../state/store'
 import { LINK_PROFILES } from '../../sim/layout'
 import type { LinkProfileId } from '../../sim/types'
 import { useSnap } from '../lib/hooks'
-import { byteSize, tenths } from '../lib/format'
+import { byteSize } from '../lib/format'
 import { Ico, StateGlyph } from '../widgets/glyphs'
 
 const ORDER: readonly LinkProfileId[] = ['5g', '4g', 'poor4g', 'wifi']
 const DROP_S = 10
-/** The video bar is the full width; the counts bar is drawn to scale but never thinner than this, so it stays visible. */
-const MIN_BAR_PCT = 0.6
+/** The video bar is the full width; the counts part is drawn to scale but never thinner than this, so it stays visible. */
+const MIN_BAR_PCT = 1
+/** The longest delay among the profiles is the full bar, so the four bars are one scale. */
+const MAX_RTT_MS = Math.max(...ORDER.map((id) => LINK_PROFILES[id].rttMs))
 
-/** Opened from the link chip: the simulated profiles, a one-tap outage, and what the link actually carried. */
+/**
+ * Opened from the link chip, which already carries the age of the newest count. Here: the simulated profiles as
+ * one delay scale, a one-tap outage, and what the link carried against what video would have needed.
+ */
 export function LinkPanel(): ReactNode {
   const snap = useSnap()
   const profile = useApp((s) => s.link)
@@ -27,12 +32,11 @@ export function LinkPanel(): ReactNode {
   return (
     <section className="of-panel of-card of-in" data-testid="link-panel" data-panel="link" data-panel-fill="1" role="dialog" aria-label="Simulated link">
       <header className="of-panel__head">
-        <span className={`of-link__age${link.down ? ' is-down' : ''}`} data-tip="Age of the newest observation" data-tip-pos="right">
-          {link.down ? <StateGlyph kind="uncertain" size={18} /> : <Ico icon={Clock} size={16} />}
-          <span className="of-num">{link.down ? Math.round(link.ageS) : tenths(link.ageS)}</span>
-          <span className="of-label">s</span>
+        <span className="of-link__title" data-tip="Round trip time of each simulated profile" data-tip-pos="right">
+          <span className="of-strong">Delay</span>
+          <span className="of-label">ms</span>
         </span>
-        <span className="of-label of-link__unit" data-tip="Round trip time, milliseconds" data-tip-pos="left">ms</span>
+        {link.down && <StateGlyph kind="uncertain" size={18} />}
         <button type="button" className="of-iconbtn of-panel__close" aria-label="Close link panel" onClick={() => setPanel(null)}>
           <Ico icon={X} size={16} />
         </button>
@@ -48,32 +52,27 @@ export function LinkPanel(): ReactNode {
               data-tip={`Source: ${p.provenance}`} data-tip-pos="left" onClick={() => setLink(id)}
             >
               <span className="of-radio" />
-              <span className="of-link__name">
-                <span className="of-strong">{p.label}</span>
-                <Ico icon={Info} size={14} className="of-faint" />
-              </span>
+              <span className="of-strong">{p.label}</span>
+              <span className="of-link__scale"><i style={{ width: `${(p.rttMs / MAX_RTT_MS) * 100}%` }} /></span>
               <span className="of-link__rtt">{p.rttMs}</span>
             </button>
           )
         })}
       </div>
-      <button type="button" className="of-btn of-btn--secondary of-btn--block" disabled={link.down} onClick={() => dropLink(DROP_S)}>
-        <Ico icon={Unplug} size={16} />
-        Drop link {DROP_S} s
-      </button>
-      <div className="of-diet" aria-label={`Sent as counts: ${sent.value} ${sent.unit}. Continuous video would need ${video.value} ${video.unit}`}>
-        <div className="of-diet__row" data-tip="Sent over the link as counts" data-tip-pos="above">
-          <Ico icon={Braces} size={16} />
-          <span className="of-diet__track"><span className="of-diet__bar of-diet__bar--sent" style={{ width: `${sentPct}%` }} /></span>
-          <span className="of-diet__value"><span className="of-strong">{sent.value}</span> {sent.unit}</span>
+      <div className="of-diet" aria-label={`Sent as counts: ${sent.value} ${sent.unit}. Continuous video would have needed ${video.value} ${video.unit}, and was never sent`}>
+        <span className="of-diet__track" data-tip="Video was never sent. Size assumes 2 Mbps" data-tip-pos="above">
+          <span className="of-diet__bar of-diet__bar--video" />
+          <span className="of-diet__bar of-diet__bar--sent" style={{ width: `${sentPct}%` }} />
+        </span>
+        <div className="of-diet__key">
+          <span><i className="of-diet__dot of-diet__dot--sent" />Counts <span className="of-strong">{sent.value}</span> {sent.unit}</span>
+          <span><i className="of-diet__dot of-diet__dot--video" />Video <span className="of-strong">{video.value}</span> {video.unit}</span>
         </div>
-        <div className="of-diet__row" data-tip="What continuous video would have needed" data-tip-pos="above">
-          <Ico icon={Video} size={16} />
-          <span className="of-diet__track"><span className="of-diet__bar of-diet__bar--video" /></span>
-          <span className="of-diet__value"><span className="of-strong">{video.value}</span> {video.unit}</span>
-        </div>
-        <span className="of-label of-diet__note">assumes 2 Mbps video</span>
       </div>
+      <button type="button" className="of-btn of-btn--secondary of-btn--block" data-testid="drop-link" disabled={link.down} onClick={() => dropLink(DROP_S)}>
+        <Ico icon={Unplug} size={16} />
+        Drop {DROP_S} s
+      </button>
     </section>
   )
 }

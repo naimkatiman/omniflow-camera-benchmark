@@ -35,11 +35,13 @@ export function BrowseDevice(): ReactNode {
         <div className="of-browse__flow" data-tip="Shoppers pointed to zone B so far" data-tip-pos="above">
           <span className={`of-browse__moved of-num${sign.active ? ' is-on' : ''}`}>{sign.divertedSoFar}</span>
           <Ico icon={MoveRight} size={22} />
+          <span className="of-label">moved</span>
         </div>
         <CountRing count={B.count} capacity={B.capacity} look={look(B.state, B.quality)} size={92} tag="B" />
       </div>
       <div className="of-browse__stock" data-tip="Same sale stock left in zone B" data-tip-pos="above">
         <Ico icon={Package} size={16} />
+        <span className="of-label">Stock</span>
         <span className="of-num">{sign.stockB}</span>
       </div>
     </DeviceShell>

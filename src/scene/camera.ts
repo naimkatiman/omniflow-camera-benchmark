@@ -93,7 +93,7 @@ const SUBJECTS: Record<'overview' | StageId | 'compare', readonly Box[]> = {
   ],
   // The dispatch route: from the sales floor posts, along the walkway, to the counters.
   staff: [
-    box(A.x0 + 3.2, 0, A.z0 + 1.6, A.x1, PEOPLE_Y, WALKWAY.z1),
+    box(A.x0, 0, A.z0 + 1.6, A.x1, PEOPLE_Y, WALKWAY.z1),
     box(A.x1, 0, D.z0, D.x1, FIXTURE_Y, WALKWAY.z1),
   ],
   // Both models and the name plates leaning in front of them.
@@ -109,7 +109,7 @@ const enter: Framing = { subject: SUBJECTS.enter, azimuthDeg: 8, elevationDeg: 3
 const browse: Framing = { subject: SUBJECTS.browse, azimuthDeg: 20, elevationDeg: 44, fov: 22, tiltShift: 0.3 }
 const fit: Framing = { subject: SUBJECTS.fit, azimuthDeg: 12, elevationDeg: 30, fov: 22, tiltShift: 0 }
 const pay: Framing = { subject: SUBJECTS.pay, azimuthDeg: -18, elevationDeg: 40, fov: 22, tiltShift: 0 }
-const staff: Framing = { subject: SUBJECTS.staff, azimuthDeg: 12, elevationDeg: 40, fov: 22, tiltShift: 0.2 }
+const staff: Framing = { subject: SUBJECTS.staff, azimuthDeg: 12, elevationDeg: 47, fov: 22, tiltShift: 0.2 }
 const compare: Framing = { subject: SUBJECTS.compare, azimuthDeg: 0, elevationDeg: 50, fov: 24, tiltShift: 0.6 }
 
 export const CAMERA_PRESETS: Record<PresetId, Framing> = {

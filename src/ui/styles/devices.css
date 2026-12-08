@@ -58,6 +58,27 @@
   align-self: flex-end;
   margin: 0 0 15px -3px;
 }
+/* A stat that says what it counts: the name over the figure. */
+.of-stat--named {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3px;
+  height: 64px;
+}
+.of-stat--named > .of-label {
+  align-self: auto;
+  margin: 0;
+}
+.of-stat__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.of-stat__row .of-label {
+  align-self: flex-end;
+  margin: 0 0 2px -3px;
+}
 
 /* Enter: the manager screen */
 .of-enter__top {
@@ -151,9 +172,10 @@
   gap: 12px;
   padding: 16px 14px 16px 16px;
   border-radius: 12px;
-  background: var(--paper);
-  color: var(--ink-faint);
-  box-shadow: inset 0 0 0 1.5px var(--line);
+  /* Off is an unlit sign, still readable at full contrast: it is a preview of the physical sign, not a disabled control. */
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink-faint);
   transition: background-color 420ms var(--ease-out), color 420ms var(--ease-out), box-shadow 420ms var(--ease-out);
 }
 .of-sign.is-on {
@@ -181,8 +203,9 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--line);
-  color: var(--ink-faint);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line);
   transition: background-color 420ms var(--ease-out), color 420ms var(--ease-out);
 }
 .of-sign.is-on .of-sign__arrow {
@@ -207,8 +230,8 @@
   color: var(--ink-faint);
 }
 .of-sign__power.is-on {
-  background: var(--system-soft);
-  color: var(--system);
+  background: var(--system);
+  color: var(--card);
 }
 .of-browse__zones {
   display: flex;
@@ -286,6 +309,17 @@
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--line);
 }
+.of-fit__key {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -6px;
+  padding: 0 12px;
+}
+.of-fit__key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 
 /* Pay: the checkout screen */
 .of-pay__counters {
@@ -339,7 +373,7 @@
 }
 .of-meter {
   display: grid;
-  grid-template-columns: 18px 1fr 76px;
+  grid-template-columns: 58px 1fr 70px;
   align-items: center;
   gap: 10px;
   color: var(--ink-soft);
@@ -426,22 +460,60 @@
 /* Staff: the phone */
 .of-phone {
   flex: none;
-  width: 252px;
-  padding: 7px;
-  border-radius: 40px;
+  position: relative;
+  width: 268px;
+  padding: 8px;
+  border-radius: 44px;
   background: var(--ink);
   box-shadow: var(--shadow-lift), inset 0 0 0 1.5px var(--ink-soft);
   pointer-events: auto;
+}
+/* The side key: with the island and the home bar it is what makes the slab read as a phone at a glance. */
+.of-phone::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 112px;
+  width: 3px;
+  height: 56px;
+  border-radius: 0 2px 2px 0;
+  background: var(--ink);
 }
 .of-phone__screen {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  min-height: 408px;
-  padding: 12px 12px 22px;
-  border-radius: 33px;
+  min-height: 468px;
+  padding: 12px 12px 24px;
+  border-radius: 36px;
   background: var(--paper);
+}
+.of-phone__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px 0;
+}
+.of-phone__avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--system);
+  color: var(--card);
+  font-size: 13px;
+  font-weight: 700;
+}
+.of-phone__needs {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+}
+.of-phone__needs svg {
+  color: var(--system);
 }
 .of-phone__status {
   display: grid;
@@ -492,13 +564,46 @@
   background: var(--card);
   box-shadow: var(--shadow-card);
 }
+/* The card takes the room between the owner row and the team, so the screen is full in every state. */
+.of-phone__screen > .of-task {
+  flex: 1;
+}
+.of-task__walk,
+.of-task__done,
+.of-task__verdicts {
+  margin-top: auto;
+}
+.of-task__done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--clear) 12%, var(--card));
+  color: var(--clear);
+  font-size: 13px;
+}
+.of-task__done .of-strong {
+  color: var(--ink);
+}
+/* Nothing to do is a state of its own, drawn in the middle of the screen the way a phone app shows an empty inbox. */
 .of-task--idle {
   align-items: center;
   justify-content: center;
-  min-height: 132px;
+  gap: 12px;
   background: none;
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  color: var(--ink-faint);
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+.of-task__clear {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--clear) 14%, var(--card));
+  color: var(--clear);
 }
 .of-task__head {
   display: flex;
@@ -508,33 +613,37 @@
 .of-task__icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   background: var(--system);
   color: var(--card);
 }
-.of-task__title {
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 24px;
-  letter-spacing: -0.02em;
+.of-task--done .of-task__icon {
+  background: var(--clear);
 }
-.of-task__needs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: -4px;
+.of-task__title {
+  margin-top: 2px;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 26px;
+  letter-spacing: -0.025em;
+}
+.of-task__dist {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .of-task .of-btn--lg {
-  margin-top: 2px;
+  margin-top: 4px;
 }
 .of-task__walk {
   display: grid;
-  grid-template-columns: 16px 1fr 16px;
+  grid-template-columns: 16px 1fr auto;
   align-items: center;
-  gap: 10px;
-  height: 36px;
+  gap: 12px;
+  height: 40px;
   padding: 0 10px;
   border-radius: 10px;
   background: var(--paper);
@@ -608,8 +717,14 @@
   font-size: 12px;
   font-weight: 700;
 }
+.of-pool__chip.is-eligible {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--system);
+  color: var(--system);
+}
 .of-pool__chip.is-active {
   background: var(--system);
+  box-shadow: none;
   color: var(--card);
 }
 
@@ -627,9 +742,10 @@
     font-size: 56px;
   }
   .of-phone {
-    width: 236px;
+    width: 248px;
   }
   .of-phone__screen {
-    min-height: 372px;
+    min-height: 440px;
+    gap: 10px;
   }
 }

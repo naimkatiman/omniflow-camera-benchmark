@@ -84,7 +84,7 @@ export function IncidentSlot(): ReactNode {
         <span className="of-incpill__sub">
           {incident.withheld ? <span className="of-label">{confidenceWord.uncertain}</span>
             : word ? <span className="of-label of-incpill__status">{word}</span>
-              : <Stopwatch incident={incident} nowS={snap.timeS} />}
+              : <Stopwatch incident={incident} nowS={snap.timeS} compact />}
         </span>
       </span>
       {pick.more > 0 && <span className="of-inc__stack"><Ico icon={Layers} size={14} />{pick.more}</span>}

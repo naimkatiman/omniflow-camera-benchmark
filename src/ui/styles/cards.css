@@ -139,7 +139,7 @@ button.of-inc__stack:hover {
   color: var(--ink);
 }
 .of-ev__item .of-label {
-  margin-left: -3px;
+  margin-right: 2px;
 }
 /* A cross-section of the walkway with the blocked share filled in. */
 .of-ev__walk {
@@ -170,6 +170,10 @@ button.of-inc__stack:hover {
 .of-opts__head {
   align-self: flex-end;
   margin-bottom: 2px;
+  /* It says what every figure in the column below it is, so it is set as strongly as the option names. */
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
 }
 .of-opt {
   position: relative;
@@ -545,22 +549,11 @@ button.of-inc__stack:hover {
 .of-panel__head > .of-label:first-child {
   margin-right: auto;
 }
-.of-link__age {
+.of-link__title {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
   margin-right: auto;
-  color: var(--ink-soft);
-}
-.of-link__age svg {
-  align-self: center;
-}
-.of-link__age .of-num {
-  font-size: 22px;
-  color: var(--ink);
-}
-.of-link__unit {
-  margin-right: 2px;
 }
 .of-link__profiles {
   display: flex;
@@ -568,12 +561,14 @@ button.of-inc__stack:hover {
   gap: 2px;
   margin: 0 -8px;
 }
+/* One row per profile: name, delay as a bar on a scale shared by all four, and the figure the bar stands for. */
 .of-link__row {
   display: grid;
-  grid-template-columns: 18px 1fr auto;
+  grid-template-columns: 18px 84px 1fr 30px;
   align-items: center;
   column-gap: 10px;
-  padding: 9px 44px 9px 8px;
+  height: 36px;
+  padding: 0 8px;
   border-radius: 10px;
   text-align: left;
   transition: background-color 160ms var(--ease-out);
@@ -587,7 +582,6 @@ button.of-inc__stack:hover {
 .of-radio {
   width: 18px;
   height: 18px;
-  margin-top: 1px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1.5px var(--ink-faint);
   transition: box-shadow 180ms var(--ease-out);
@@ -595,15 +589,29 @@ button.of-inc__stack:hover {
 [aria-checked='true'] > .of-radio {
   box-shadow: inset 0 0 0 5.5px var(--system);
 }
-.of-link__name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+.of-link__scale {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.of-link__row[aria-checked='true'] .of-link__scale {
+  background: var(--card);
+}
+.of-link__scale i {
+  display: block;
+  height: 100%;
+  min-width: 8px;
+  border-radius: 4px;
+  background: var(--ink-faint);
+}
+.of-link__row[aria-checked='true'] .of-link__scale i {
+  background: var(--system);
 }
 .of-link__rtt {
   font-weight: 700;
+  text-align: right;
 }
+/* What the link carried and what video would have needed, on one scale. */
 .of-diet {
   display: flex;
   flex-direction: column;
@@ -611,16 +619,9 @@ button.of-inc__stack:hover {
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.of-diet__row {
-  display: grid;
-  grid-template-columns: 16px 1fr 64px;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink-soft);
-}
 .of-diet__track {
   position: relative;
-  height: 10px;
+  height: 12px;
 }
 .of-diet__bar {
   position: absolute;
@@ -628,7 +629,7 @@ button.of-inc__stack:hover {
   border-radius: 3px;
 }
 .of-diet__bar--sent {
-  min-width: 3px;
+  min-width: 4px;
   background: var(--system);
 }
 /* Never sent: an outline, not a fill. */
@@ -637,18 +638,36 @@ button.of-inc__stack:hover {
   border: 1.5px dashed var(--ink-faint);
   background: var(--hatch);
 }
-.of-diet__value {
-  text-align: right;
+.of-diet__key {
+  display: flex;
+  justify-content: space-between;
   font-size: 12px;
   font-weight: 600;
+  color: var(--ink-soft);
   white-space: nowrap;
 }
-.of-diet__value .of-strong {
+.of-diet__key > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.of-diet__key .of-strong {
   font-size: 15px;
   color: var(--ink);
 }
-.of-diet__note {
-  padding-left: 26px;
+.of-diet__dot {
+  align-self: center;
+  width: 10px;
+  height: 10px;
+  margin-right: 2px;
+  border-radius: 3px;
+}
+.of-diet__dot--sent {
+  background: var(--system);
+}
+.of-diet__dot--video {
+  border: 1.5px dashed var(--ink-faint);
+  background: var(--hatch);
 }
 
 /* Privacy */

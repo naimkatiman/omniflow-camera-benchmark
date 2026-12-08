@@ -16,7 +16,15 @@ import type { Theme } from '../../theme/tokens'
 
 const params = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
 const isFixture = params.get('fixture') === '1'
-const uiState = isFixture ? params.get('ui') : null
+/**
+ * The frozen snapshot holds its incident before any decision, so on its own it can never show the staff shot
+ * (cook/SHOTS.md S05: the phone with the task and its accept button). That one shot defaults to the sent state.
+ */
+const SHOT_DEFAULTS: Record<string, string> = { S05: 'sent' }
+const shotId = (params.get('shot') ?? '').slice(0, 3).toUpperCase()
+const uiState = isFixture ? params.get('ui') ?? SHOT_DEFAULTS[shotId] ?? null : null
+/** The comparison shot needs a second arm that differs, or the fixture compares a snapshot with itself. */
+const previewCompare = params.get('compare') === '1' || shotId === 'S06'
 
 const RECEIPT_STEPS = 31
 const curve = (from: number, to: number, bend: number): number[] =>
@@ -158,7 +166,7 @@ let shadowCached: Snapshot | null = null
 
 /** In the fixture both arms are the same object; the comparison preview needs a baseline that did worse. */
 export function previewShadow(snap: Snapshot): Snapshot {
-  if (!isFixture || params.get('compare') !== '1') return snap
+  if (!isFixture || !previewCompare) return snap
   if (shadowFor !== snap || !shadowCached) {
     shadowFor = snap
     shadowCached = { ...snap, metrics: { ...snap.metrics, walkwayBlockedS: 262, avgPayWaitS: 341, overCapS: 388, served: 33 } }
@@ -190,7 +198,8 @@ export function applyPreviewUiState(): void {
   if (stage) patch.stage = stage
   if (panel === 'link' || panel === 'privacy') patch.panel = panel
   if (params.get('compare') === '1') patch.compare = true
-  if (params.get('mc') === '1') {
+  // The fixture store never runs the 30 seeds, and the comparison shot is specified with their strip.
+  if (params.get('mc') === '1' || shotId === 'S06') {
     patch.monteCarlo = PREVIEW_MONTE_CARLO
     patch.monteCarloProgress = 1
   }

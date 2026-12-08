@@ -339,7 +339,12 @@ export interface SimConfig {
 }
 
 export type Decision = 'dispatch' | 'watch' | 'dismiss'
-export type StaffReply = 'accept' | 'confirm' | 'not_there' | 'cant_tell'
+/**
+ * 'ready' is the staff member's own confirmation that the task is in effect (counter open, attendant on post).
+ * It is optional: once the staff member has arrived the engine puts the action into effect by itself after a
+ * short grace period, so a run never stalls on a tap that does not come.
+ */
+export type StaffReply = 'accept' | 'ready' | 'confirm' | 'not_there' | 'cant_tell'
 
 export interface Sim {
   readonly config: Required<SimConfig>

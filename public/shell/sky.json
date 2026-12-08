@@ -1,0 +1,12 @@
+{
+  "file": "sky.png",
+  "hash": "3c786678d65504c348923d8210278db6ed01620ac511a8061efc1c94d89ef991",
+  "textureSha256": "2fdf4e285528c661088008102523992006a15a21747437641ca3e4959ad4953d",
+  "size": 4096,
+  "samples": 96,
+  "texelsPerMetre": 81.54,
+  "triangles": 138788,
+  "device": "ONEAPI: Intel(R) Arc(TM) 140T GPU (32GB)",
+  "bakeSeconds": 644.7,
+  "bakedAt": "2026-12-08T16:41:20.689Z"
+}

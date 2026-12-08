@@ -1,0 +1,768 @@
+/*
+ * OmniFlow shared shell: tokens, type and components for every public page.
+ * The store twin is the master. Every value here is copied from the twin repo
+ * (src/theme/tokens.ts, src/ui/styles/base.css, src/ui/styles/chrome.css).
+ * Change a value there first, then here, then run scripts/check-shell.mjs.
+ * This file is kept byte-identical in three places; do not edit one copy alone.
+ *
+ * Font: Plus Jakarta Sans, Copyright 2020 The Plus Jakarta Sans Project Authors
+ * (https://github.com/tokotype/PlusJakartaSans), SIL Open Font License 1.1,
+ * http://scripts.sil.org/OFL. Latin subset, weight axis 200 to 800.
+ */
+@font-face {
+  font-family: 'Plus Jakarta Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url(./plus-jakarta-sans-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Tokens. Declared on the top bar as well as the root, so the bar is right even
+ * on a page whose own stylesheet still sets --ink, --paper or --line.
+ */
+:root,
+.of-topbar {
+  --paper: #F4F5F7;
+  --model: #FBFBFC;
+  --floor: #E9EBEE;
+  --ink: #14171C;
+  --ink-soft: #5B6472;
+  --ink-faint: #9AA2AE;
+  --line: #DDE1E6;
+  --card: #FFFFFF;
+  --system: #2F5BEA;
+  --system-soft: #E8EDFD;
+  --clear: #1E9E6A;
+  --building: #F2A900;
+  --spilling: #F26A1B;
+  --blocked: #E5352B;
+  --uncertain: #8A93A0;
+  --gold: #D9A441;
+  /* State words: the state colour deepened with ink until it reads at 4.5 to 1 on paper, card and its own tint. */
+  --clear-ink: color-mix(in srgb, var(--clear) 72%, var(--ink));
+  --building-ink: color-mix(in srgb, var(--building) 54%, var(--ink));
+  --spilling-ink: color-mix(in srgb, var(--spilling) 68%, var(--ink));
+  --blocked-ink: color-mix(in srgb, var(--blocked) 82%, var(--ink));
+  --uncertain-ink: color-mix(in srgb, var(--uncertain) 68%, var(--ink));
+  --font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --r-card: 16px;
+  --r-chip: 10px;
+  --shadow-card: 0 1px 2px rgba(20, 23, 28, 0.06), 0 12px 32px -8px rgba(20, 23, 28, 0.16);
+  --shadow-lift: 0 2px 4px rgba(20, 23, 28, 0.08), 0 24px 48px -12px rgba(20, 23, 28, 0.22);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* One grid: outer margin, gap between cards, padding inside them, and the height of the top bar. */
+  --m: 24px;
+  --gap: 12px;
+  --pad: 16px;
+  --bar: 48px;
+  --hatch: repeating-linear-gradient(135deg, color-mix(in srgb, var(--uncertain) 30%, transparent) 0 1.5px, transparent 1.5px 6px);
+}
+/* Smaller screens: the same layout on the twin's tighter grid. */
+@media (max-height: 900px), (max-width: 1500px) {
+  :root,
+  .of-topbar {
+    --m: 16px;
+    --gap: 10px;
+    --pad: 14px;
+    --bar: 44px;
+  }
+}
+
+/* Page base, at zero specificity so any page rule wins. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:where(html) {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+:where(body) {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+:where(a) {
+  color: var(--system);
+  text-underline-offset: 3px;
+}
+:where(:focus-visible) {
+  outline: 2px solid var(--system);
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* The three sizes that do the work, and the card title. */
+.of-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink-soft);
+}
+.of-body {
+  font-size: 15px;
+  font-weight: 500;
+}
+.of-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: -0.015em;
+}
+.of-strong {
+  font-weight: 700;
+}
+.of-num {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.of-soft {
+  color: var(--ink-soft);
+}
+.of-faint {
+  color: var(--ink-faint);
+}
+/* A predicted figure: lighter than a measured one and underlined with dashes, the numeral form of a dashed line. */
+.of-pred {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink-soft);
+  text-decoration: underline dashed color-mix(in srgb, currentColor 50%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+/* Icons: the Lucide set at the twin's weight. The paths go inside; the stroke is set here, once. */
+.of-ico {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.of-ico--sm {
+  width: 14px;
+  height: 14px;
+}
+.of-ico--lg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Cards: one family. */
+.of-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+}
+.of-card--pad {
+  padding: var(--pad);
+}
+.of-in {
+  animation: of-in 340ms var(--ease-out) both;
+}
+@keyframes of-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Buttons: primary is a solid system-blue pill, secondary a white pill with a hairline, dismiss is text only. */
+.of-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.of-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.of-btn--primary {
+  background: var(--system);
+  color: var(--card);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--system) 40%, transparent), 0 6px 14px -6px color-mix(in srgb, var(--system) 70%, transparent);
+}
+.of-btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--system) 88%, var(--ink));
+}
+.of-btn--secondary {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.of-btn--secondary:hover:not(:disabled) {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--ink-faint);
+}
+.of-btn--text {
+  padding: 0 12px;
+  color: var(--ink-soft);
+}
+.of-btn--text:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.of-btn--block {
+  width: 100%;
+}
+.of-btn--lg {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+.of-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.of-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.of-iconbtn:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.of-iconbtn:active {
+  transform: scale(0.94);
+}
+.of-iconbtn[aria-pressed='true'],
+.of-iconbtn[aria-expanded='true'] {
+  background: var(--system-soft);
+  color: var(--system);
+}
+/* Icon button with its label beside it: source code, dataset and download links. */
+.of-iconbtn--label {
+  width: auto;
+  padding: 0 12px 0 10px;
+}
+.of-btn:focus-visible,
+.of-iconbtn:focus-visible,
+.of-chip:focus-visible {
+  outline: 2px solid var(--system);
+  outline-offset: 2px;
+}
+
+/* Pills. A dashed outline always means "not observed": simulated or predicted. Solid ink means measured. */
+.of-pill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.of-pill--sim {
+  color: var(--ink-soft);
+  border: 1px dashed var(--ink-faint);
+}
+.of-pill--measured {
+  background: var(--ink);
+  color: var(--card);
+}
+.of-pill--system {
+  background: var(--system-soft);
+  color: var(--system);
+}
+.of-pill--ink {
+  background: var(--ink);
+  color: var(--card);
+}
+.of-pill--line {
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+}
+.of-pill--uncertain {
+  color: var(--ink);
+  background: var(--hatch), color-mix(in srgb, var(--uncertain) 14%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--uncertain);
+}
+/* The 10 px provenance marks: a dashed ring for simulated, a solid disc for measured. */
+.of-simmark,
+.of-measuredmark {
+  display: block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+.of-simmark {
+  color: var(--ink-faint);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 1.75;
+}
+.of-measuredmark {
+  fill: currentColor;
+}
+
+/* Crowd state. The class sets the colour; a shape and a word always go with it. */
+.is-clear {
+  --state: var(--clear);
+  --state-ink: var(--clear-ink);
+}
+.is-building {
+  --state: var(--building);
+  --state-ink: var(--building-ink);
+}
+.is-spilling {
+  --state: var(--spilling);
+  --state-ink: var(--spilling-ink);
+}
+.is-blocked {
+  --state: var(--blocked);
+  --state-ink: var(--blocked-ink);
+}
+.is-uncertain {
+  --state: var(--uncertain);
+  --state-ink: var(--uncertain-ink);
+}
+.of-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--state-ink, var(--ink-soft));
+}
+.of-pill--state {
+  background: color-mix(in srgb, var(--state, var(--uncertain)) 14%, var(--card));
+  color: var(--state-ink, var(--ink));
+}
+.of-glyph {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.of-divider {
+  flex: none;
+  width: 1px;
+  align-self: stretch;
+  margin: 10px 4px;
+  background: var(--line);
+}
+.of-rule {
+  height: 1px;
+  background: var(--line);
+  margin: 0 calc(var(--pad) * -1);
+}
+
+/* Segmented control: a radiogroup of buttons, the checked one lifted. */
+.of-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--paper);
+}
+.of-seg button {
+  min-width: 34px;
+  height: 28px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+.of-seg button:hover {
+  color: var(--ink);
+}
+.of-seg button[aria-checked='true'],
+.of-seg button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+/* Number tiles: a label with its icon and provenance mark over a large numeral. */
+.of-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.of-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.of-tile__label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink-soft);
+}
+.of-tile__num {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.of-tile__unit {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+/* Tooltips for icon-only controls. Pure CSS, so they add no words to the page text. */
+:where([data-tip]) {
+  position: relative;
+}
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translate(-50%, -3px);
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--card);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 320ms;
+}
+[data-tip][data-tip-pos='above']::after {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+[data-tip][data-tip-pos='end']::after {
+  left: auto;
+  right: 0;
+  transform: translate(0, -3px);
+}
+[data-tip][data-tip-pos='end']:hover::after,
+[data-tip][data-tip-pos='end']:focus-visible::after {
+  transform: none;
+}
+
+/*
+ * Info sheet: where an explanation goes once it leaves the page. A native popover, so it needs no script:
+ * <button class="of-iconbtn" popovertarget="x" aria-label="..."> and <div id="x" popover class="of-pop of-card">.
+ */
+.of-pop {
+  width: min(420px, calc(100vw - 2 * var(--m)));
+  max-height: calc(100vh - 2 * var(--m));
+  margin: auto;
+  padding: var(--pad);
+  overflow: auto;
+  box-shadow: var(--shadow-lift);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.of-pop::backdrop {
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
+}
+.of-pop:popover-open {
+  animation: of-in 240ms var(--ease-out) both;
+}
+.of-pop > :first-child {
+  margin-top: 0;
+}
+.of-pop > :last-child {
+  margin-bottom: 0;
+}
+
+/* Top bar: the brand card at the left, the page switcher at the right, on the outer margin. */
+.of-topbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap);
+  width: auto;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: var(--m) var(--m) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+/* Over a full-bleed scene: the bar floats and only its cards take the pointer. */
+.of-topbar--float {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.of-topbar--float > * {
+  pointer-events: auto;
+}
+.of-topbar__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gap);
+  margin-left: auto;
+}
+/* The switcher's place is held until its script has run, so the bar does not shift. */
+omniflow-switch:not(:defined) {
+  display: inline-block;
+  flex: none;
+  width: var(--bar);
+  height: var(--bar);
+}
+.of-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: var(--bar);
+  padding: 0 12px 0 8px;
+}
+.of-brand__mark {
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.of-brand__name {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.of-brand__page {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.of-brand .of-divider {
+  margin: 12px 0;
+}
+/* Chip: a 48 px card in the top bar for one source or dataset link, icon then label. */
+.of-chip {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  height: var(--bar);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 180ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.of-chip:hover {
+  border-color: var(--ink-faint);
+}
+.of-chip:active {
+  transform: scale(0.98);
+}
+.of-chip .of-ico {
+  color: var(--ink-soft);
+}
+
+/* Narrow bars: chips keep their icon and their accessible name, and lose the visible label. */
+@media (max-width: 760px) {
+  .of-topbar .of-chip {
+    justify-content: center;
+    width: var(--bar);
+    padding: 0;
+  }
+  .of-topbar .of-chip > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/*
+ * Phones: OmniFlow and the pill on one line, the page name under them. The longest page name with one chip and the
+ * switcher beside the card still fits a 390 px screen without clipping.
+ */
+@media (max-width: 600px) {
+  .of-topbar {
+    gap: 8px;
+  }
+  .of-topbar__end {
+    gap: 8px;
+  }
+  .of-brand {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 1px;
+    padding: 0 10px 0 8px;
+  }
+  .of-brand__mark {
+    grid-row: 1 / 3;
+    width: 28px;
+    height: 28px;
+  }
+  .of-brand__name {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 15px;
+    line-height: 18px;
+  }
+  .of-brand .of-pill {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: start;
+    gap: 4px;
+    height: 18px;
+    padding: 0 7px 0 6px;
+  }
+  .of-brand__page {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    font-size: 12px;
+    line-height: 14px;
+    color: var(--ink-soft);
+  }
+  .of-brand .of-divider {
+    display: none;
+  }
+  .of-pop {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding-bottom: calc(var(--pad) + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: var(--r-card) var(--r-card) 0 0;
+  }
+}
+/* Very narrow: the pill keeps its mark and its accessible word, and drops the visible word. */
+@media (max-width: 359px) {
+  .of-brand .of-pill {
+    gap: 0;
+    padding: 0 4px;
+    font-size: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .of-btn,
+  .of-iconbtn,
+  .of-chip,
+  .of-in,
+  .of-pop,
+  .of-seg button,
+  [data-tip]::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}

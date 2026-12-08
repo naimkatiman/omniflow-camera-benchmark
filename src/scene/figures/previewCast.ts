@@ -26,6 +26,8 @@ interface Actor {
   staff: boolean
   bag: boolean
   emphasis: number
+  /** What a stander is doing: 1 browsing at a rack, -1 queueing, 0 neither (see FigureInstance.activity). */
+  activity: number
   motion: Motion
 }
 
@@ -47,7 +49,7 @@ const SHOPPER_VARIANTS = 8
 const PACE_M = 2.4
 
 function stander(x: number, z: number, heading: number, variant: number): Actor {
-  return { x, z, heading, variant, staff: false, bag: false, emphasis: 0, motion: { kind: 'stand' } }
+  return { x, z, heading, variant, staff: false, bag: false, emphasis: 0, activity: 0, motion: { kind: 'stand' } }
 }
 
 function crowdCast(count: number): Actor[] {
@@ -64,6 +66,7 @@ function crowdCast(count: number): Actor[] {
     const z = headZ + k * 0.62 + (rand() - 0.5) * 0.08
     const actor = stander(x, z, Math.PI + 0.25 + (rand() - 0.5) * 0.5, variant())
     actor.emphasis = z > 5.5 ? 1 : 0
+    actor.activity = -1
     cast.push(actor)
   }
 
@@ -77,7 +80,7 @@ function crowdCast(count: number): Actor[] {
     const dir = k % 2 === 0 ? 1 : -1
     const lane = dir > 0 ? 6.3 : 7.6
     cast.push({
-      x: 0, z: lane + (rand() - 0.5) * 0.7, heading: 0, variant: variant(), staff: false, bag: dir > 0 && k % 3 === 0, emphasis: 0,
+      x: 0, z: lane + (rand() - 0.5) * 0.7, heading: 0, variant: variant(), staff: false, bag: dir > 0 && k % 3 === 0, emphasis: 0, activity: 0,
       motion: { kind: 'lane', x0: -14, span: 22, dir, speed: 1.05 + rand() * 0.4, start: (k / streamCount) * 22 + rand() * 0.6 },
     })
   }
@@ -90,6 +93,7 @@ function crowdCast(count: number): Actor[] {
     const actor = stander(x, z, rand() * Math.PI * 2, variant())
     if (k % 5 === 1) actor.motion = { kind: 'loop', cx: x, cz: z, radius: 0.8 + rand() * 0.9, speed: 0.7 + rand() * 0.3, start: rand() * 6 }
     else if (k % 7 === 3) actor.motion = { kind: 'shuffle', dirX: Math.cos(k), dirZ: Math.sin(k), speed: 0.5, period: 5 + rand() * 2, start: rand() * 5 }
+    else actor.activity = 1
     actor.bag = k % 9 === 4
     cast.push(actor)
   }
@@ -105,7 +109,7 @@ function loadCast(count: number): Actor[] {
     const row = k % rows
     const dir = row % 2 === 0 ? 1 : -1
     cast.push({
-      x: 0, z: -8.5 + (row / Math.max(1, rows - 1)) * 17, heading: 0, variant: k % SHOPPER_VARIANTS, staff: k % 40 === 39, bag: k % 4 === 0, emphasis: 0,
+      x: 0, z: -8.5 + (row / Math.max(1, rows - 1)) * 17, heading: 0, variant: k % SHOPPER_VARIANTS, staff: k % 40 === 39, bag: k % 4 === 0, emphasis: 0, activity: 0,
       motion: { kind: 'lane', x0: -14, span: 28, dir, speed: 1.0 + rand() * 0.5, start: rand() * 28 },
     })
   }
@@ -119,9 +123,10 @@ function sheetCast(): Actor[] {
     const staff = v >= SHOPPER_VARIANTS
     const variant = staff ? v - SHOPPER_VARIANTS : v
     const x = (v - 4.5) * 1.02
-    cast.push({ ...stander(x, 1.5, 0.35, variant), staff, bag: !staff && v % 2 === 1 })
+    // The standing row alternates queueing and browsing, so both sets of gestures can be checked on every body.
+    cast.push({ ...stander(x, 1.5, 0.35, variant), staff, bag: !staff && v % 2 === 1, activity: staff ? 0 : v % 2 === 0 ? -1 : 1 })
     cast.push({
-      x, z: -1.7, heading: Math.PI / 2 - 0.5, variant, staff, bag: !staff && v % 2 === 0, emphasis: 0,
+      x, z: -1.7, heading: Math.PI / 2 - 0.5, variant, staff, bag: !staff && v % 2 === 0, emphasis: 0, activity: 0,
       motion: { kind: 'shuffle', dirX: 0, dirZ: 0, speed: 1.2, period: 1e9, start: v * 0.37 },
     })
   }
@@ -147,6 +152,7 @@ export function writeCast(crowd: FigureCrowd, cast: readonly Actor[], t: number)
     scratch.walk = 0
     scratch.speed = 0
     scratch.walkedM = 0
+    scratch.activity = actor.activity
     if (m.kind === 'lane') {
       const walked = m.start + m.speed * t
       const along = ((walked % m.span) + m.span) % m.span
@@ -182,6 +188,8 @@ export function writeCast(crowd: FigureCrowd, cast: readonly Actor[], t: number)
       scratch.speed = m.speed * pace
       scratch.walkedM = walked
     }
+    // A gesture belongs to standing: it fades out as the figure starts to walk.
+    scratch.activity *= 1 - scratch.walk
     scratch.variant = actor.variant
     scratch.staff = actor.staff
     scratch.bag = actor.bag

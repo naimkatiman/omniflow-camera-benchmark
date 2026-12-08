@@ -9,7 +9,7 @@ import { ornamentGeometry } from './build/ornaments'
 import { FESTIVE } from './dims'
 import { FONT } from './font'
 import { paint } from './lighting'
-import { printGold, satin } from './materials'
+import { printGold } from './materials'
 import { mulberry32 } from './rand'
 
 interface Hang { x: number; z: number; scale: number; yaw: number; phase: number; phase2: number }
@@ -26,7 +26,7 @@ function hangPoints(): Hang[] {
     for (let i = 0; i < count; i++) {
       out.push({
         x: start + i * step, z,
-        scale: (i + row) % 2 === 0 ? 1 : 0.8,
+        scale: FESTIVE.scales[(i + row) % 2],
         yaw: (rand() - 0.5) * 0.5,
         phase: rand() * Math.PI * 2,
         phase2: rand() * Math.PI * 2,
@@ -80,7 +80,8 @@ function Swinging({ geometry, hangs }: SwingingProps): ReactNode {
     pose(clock.current)
   })
 
-  // No cast shadow: an ornament hangs three metres up, so its shadow lands far from it and reads as a stain on the walkway.
+  // No cast shadow: an ornament hangs over three metres up, so its shadow lands well away from it and reads as a
+  // stain on the walkway. The offline targets leave it out too (the shot export passes castShadow on).
   return <instancedMesh ref={mesh} args={[geometry, ornamentMaterial, hangs.length]} receiveShadow />
 }
 
@@ -104,7 +105,7 @@ export function Festive(): ReactNode {
         </>
       )}
       <mesh geometry={clothGeometry} material={bannerCloth[theme]} position={[BANNER.x, BANNER.centreY, BANNER.z]} castShadow receiveShadow />
-      <mesh geometry={geo.bannerTrim} material={satin} castShadow />
+      <mesh geometry={geo.bannerTrim} material={ornamentMaterial} castShadow />
       <Text
         font={FONT.bold}
         fontSize={0.66}

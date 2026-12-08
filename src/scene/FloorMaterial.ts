@@ -7,7 +7,7 @@
 import { MeshStandardMaterial, type Color } from 'three'
 import { WALKWAY, ZONES, ZONE_ORDER, type Rect } from '../sim/layout'
 import { color } from '../theme/tokens'
-import { E_UP, paint } from './lighting'
+import { E_UP, addContactShade, paint } from './lighting'
 
 const f = (v: number): string => (Number.isInteger(v) ? `${v}.0` : `${v}`)
 /** Centre and half size, the form the distance function wants. */
@@ -95,6 +95,7 @@ export function createFloorMaterial(): MeshStandardMaterial {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${HEAD}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${BODY}`)
+    addContactShade(shader)
   }
   // One program for every floor instance.
   material.customProgramCacheKey = () => 'omniflow-floor'

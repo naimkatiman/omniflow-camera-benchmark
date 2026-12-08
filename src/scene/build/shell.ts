@@ -81,25 +81,31 @@ function sideWall(b: Batches, xInner: number, outward: 1 | -1): void {
   b.matte.add(geo, 0, 0, 0, tone.white)
   geo.dispose()
 
+  // The ink line runs down the middle of the cut. It starts where the back wall's line ends, so the two meet in a
+  // square corner without sharing a face.
   const cap = WALL.cap
-  b.satin.box(t, cap, WALL_SLOPE_START_Z - zBack, xMid, WALL.height + cap / 2, (zBack + WALL_SLOPE_START_Z) / 2, tone.inkTop)
-  const run = zFront - WALL_SLOPE_START_Z
-  const drop = WALL.height - WALL.frontHeight
+  const line = WALL.capWidth
+  const zStart = zBack - t / 2 + line / 2
+  b.satin.box(line, cap, WALL_SLOPE_START_Z - zStart, xMid, WALL.height + cap / 2, (zStart + WALL_SLOPE_START_Z) / 2, tone.inkTop)
+  const zEnd = STORE.z1 + t / 2 + line / 2
+  const fall = (WALL.height - WALL.frontHeight) / (zFront - WALL_SLOPE_START_Z)
+  const run = zEnd - WALL_SLOPE_START_Z
+  const drop = run * fall
   const length = Math.hypot(run, drop)
   const pitch = Math.atan2(drop, run)
-  // Lifted along the slope normal so the cap sits on the cut, not in it.
+  // Lifted along the slope normal so the line sits on the cut, not in it.
   b.satin.box(
-    t, cap, length,
-    xMid, (WALL.height + WALL.frontHeight) / 2 + (cap / 2) * Math.cos(pitch), (WALL_SLOPE_START_Z + zFront) / 2 + (cap / 2) * Math.sin(pitch),
+    line, cap, length,
+    xMid, WALL.height - drop / 2 + (cap / 2) * Math.cos(pitch), (WALL_SLOPE_START_Z + zEnd) / 2 + (cap / 2) * Math.sin(pitch),
     tone.inkTop, { rx: pitch },
   )
 }
 
-function straightWall(b: Batches, x0: number, x1: number, z0: number, z1: number, height: number): void {
-  const cap = WALL.cap
+/** A wall along x. `lineX0` and `lineX1` let the ink line run on past the wall's own ends to meet a neighbour's. */
+function straightWall(b: Batches, x0: number, x1: number, z0: number, z1: number, height: number, lineX0 = x0, lineX1 = x1): void {
   const h = height - SLAB.top
   b.matte.box(x1 - x0, h, z1 - z0, (x0 + x1) / 2, SLAB.top + h / 2, (z0 + z1) / 2, tone.white)
-  b.satin.box(x1 - x0, cap, z1 - z0, (x0 + x1) / 2, height + cap / 2, (z0 + z1) / 2, tone.inkTop)
+  b.satin.box(lineX1 - lineX0, WALL.cap, WALL.capWidth, (lineX0 + lineX1) / 2, height + WALL.cap / 2, (z0 + z1) / 2, tone.inkTop)
 }
 
 function threshold(b: Batches, x0: number, x1: number): void {
@@ -111,13 +117,17 @@ function threshold(b: Batches, x0: number, x1: number): void {
 export function buildShell(b: Batches): void {
   const t = WALL.thickness
   slab(b)
-  straightWall(b, STORE.x0 - t, STORE.x1 + t, STORE.z0 - t, STORE.z0, WALL.height)
+  // Centre lines of the two side walls: the back wall's ink line runs out to them, the shopfront's starts from them.
+  const west = STORE.x0 - t / 2
+  const east = STORE.x1 + t / 2
+  const half = WALL.capWidth / 2
+  straightWall(b, STORE.x0 - t, STORE.x1 + t, STORE.z0 - t, STORE.z0, WALL.height, west - half, east + half)
   sideWall(b, STORE.x0, -1)
   sideWall(b, STORE.x1, 1)
   // Shopfront in three runs, leaving the two door openings.
-  straightWall(b, STORE.x0, ENTRANCE.x0, STORE.z1, STORE.z1 + t, WALL.frontHeight)
+  straightWall(b, STORE.x0, ENTRANCE.x0, STORE.z1, STORE.z1 + t, WALL.frontHeight, west + half, ENTRANCE.x0)
   straightWall(b, ENTRANCE.x1, EXIT.x0, STORE.z1, STORE.z1 + t, WALL.frontHeight)
-  straightWall(b, EXIT.x1, STORE.x1, STORE.z1, STORE.z1 + t, WALL.frontHeight)
+  straightWall(b, EXIT.x1, STORE.x1, STORE.z1, STORE.z1 + t, WALL.frontHeight, EXIT.x1, east - half)
   threshold(b, ENTRANCE.x0, ENTRANCE.x1)
   threshold(b, EXIT.x0, EXIT.x1)
 }

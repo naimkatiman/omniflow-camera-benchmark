@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Text } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import type { Group } from 'three'
+import { MeshStandardMaterial, type Group } from 'three'
 import { floorMaterial } from './FloorMaterial'
 import { FloorMarkings } from './FloorMarkings'
 import { Festive } from './Festive'
@@ -13,25 +13,34 @@ import { GeoBatch } from './build/GeoBatch'
 import { compareState } from './compareState'
 import { SLAB_RECT, TABLE_Y } from './dims'
 import { FONT } from './font'
-import { matte, printInk, satin, tone } from './materials'
+import { matte, printInkOnTop, satin, tone } from './materials'
 
-const PLATE = { width: 6.4, depth: 1.7, height: 0.16, tilt: 0.5 }
-// Built through the batch so it carries the vertex paint the shared matte material expects.
+/** A name card lying flat on the table: white face in a fine ink rim, the same object under both stores. */
+const PLATE = { width: 5.6, depth: 1.5, height: 0.05, rim: 0.035 }
+// Built through the batch so it carries vertex paint like the rest of the model.
 const plateGeometry = (() => {
   const b = new GeoBatch()
-  b.rbox(PLATE.width, PLATE.height, PLATE.depth, 0.05, 0, 0, 0, tone.whiteTop, undefined, 3)
+  b.rbox(PLATE.width, PLATE.height, PLATE.depth, 0.02, 0, PLATE.height / 2, 0, tone.whiteTop, undefined, 2)
   return b.build()
 })()
-/** Out in front of the slab, and tucked back under its lip when only one store is on the table. */
+const plateRimGeometry = (() => {
+  const b = new GeoBatch()
+  b.box(PLATE.width + PLATE.rim * 2, PLATE.height * 0.5, PLATE.depth + PLATE.rim * 2, 0, PLATE.height * 0.25, 0, tone.inkTop)
+  return b.build()
+})()
+/** The card's own paint: it has no lightmap coordinates, so it must not share the materials that carry the baked sky light. */
+const platePaint = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 })
+/** Out in front of the slab, and tucked back under it when only one store is on the table. */
 const PLATE_OUT_Z = SLAB_RECT.z1 + 1.55
 const PLATE_IN_Z = SLAB_RECT.z1 - 1.2
 
-interface PlateProps { label: string; side: 'left' | 'right' }
+interface PlateProps { label: string }
 
-/** The small name plate that leans in front of each store in the comparison. */
-function Plate({ label, side }: PlateProps): ReactNode {
-  // Outer corners: the scoreboard covers the middle of the frame in the comparison.
-  const x = side === 'left' ? SLAB_RECT.x0 + PLATE.width / 2 + 0.9 : SLAB_RECT.x1 - PLATE.width / 2 - 0.9
+/**
+ * The name card in front of each store in the comparison: the same card under the middle of each shopfront,
+ * between the two doors, where neither the entrance pill nor the walkway tag can land on it.
+ */
+function Plate({ label }: PlateProps): ReactNode {
   const group = useRef<Group>(null)
   useFrame(() => {
     const g = group.current
@@ -41,9 +50,10 @@ function Plate({ label, side }: PlateProps): ReactNode {
     g.position.z = PLATE_IN_Z + (PLATE_OUT_Z - PLATE_IN_Z) * t
   })
   return (
-    <group ref={group} position={[x, TABLE_Y + 0.47, PLATE_IN_Z]} rotation={[PLATE.tilt, 0, 0]} visible={false}>
-      <mesh geometry={plateGeometry} material={matte} castShadow receiveShadow />
-      <Text font={FONT.bold} fontSize={0.92} letterSpacing={-0.01} material={printInk} position={[0, PLATE.height / 2 + 0.003, 0.02]} rotation={[-Math.PI / 2, 0, 0]} anchorX="center" anchorY="middle" renderOrder={-10}>
+    <group ref={group} position={[0, TABLE_Y, PLATE_IN_Z]} visible={false}>
+      <mesh geometry={plateRimGeometry} material={platePaint} receiveShadow />
+      <mesh geometry={plateGeometry} material={platePaint} castShadow receiveShadow />
+      <Text font={FONT.bold} fontSize={0.92} letterSpacing={-0.01} material={printInkOnTop} position={[0, PLATE.height + 0.003, 0.02]} rotation={[-Math.PI / 2, 0, 0]} anchorX="center" anchorY="middle" renderOrder={-10}>
         {label}
       </Text>
     </group>
@@ -53,8 +63,8 @@ function Plate({ label, side }: PlateProps): ReactNode {
 export interface StoreModelProps {
   /** Plinth plate text, shown in the comparison. */
   label: string
-  /** Which end of the slab front the plate stands at. */
-  plateSide: 'left' | 'right'
+  /** No longer read: the card stands under the middle of the shopfront. Kept optional until StoreScene.tsx stops passing it. */
+  plateSide?: 'left' | 'right'
   /** The live layers for this store, in store-local coordinates. */
   children?: ReactNode
 }
@@ -64,7 +74,7 @@ export interface StoreModelProps {
  * module-wide, so mounting a second store for the comparison adds draw calls
  * but no new buffers, textures or shader programs.
  */
-export function StoreModel({ label, plateSide, children }: StoreModelProps): ReactNode {
+export function StoreModel({ label, children }: StoreModelProps): ReactNode {
   const geo = storeGeometry()
   useEffect(loadSkyLight, [])
   return (
@@ -77,7 +87,7 @@ export function StoreModel({ label, plateSide, children }: StoreModelProps): Rea
       <ZoneTouch />
       <PrivacyNotice />
       <Festive />
-      <Plate label={label} side={plateSide} />
+      <Plate label={label} />
       {children}
     </>
   )

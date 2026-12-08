@@ -19,7 +19,11 @@ export const color = {
   blocked: '#E5352B',
   uncertain: '#8A93A0',
   gold: '#D9A441',
-  maroon: '#8E1B2E',
+  /**
+   * Festive crimson: deep and towards wine, a clear step in hue and value away from `blocked`, so a lantern, the
+   * banner or a curtain hem can never be read as an alert. Pure red belongs to crowd state alone.
+   */
+  maroon: '#6B1329',
   raya: '#1F6F5C',
   garmentStone: '#C9CED6',
 } as const

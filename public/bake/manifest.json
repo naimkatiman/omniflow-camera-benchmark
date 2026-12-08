@@ -1,12 +1,12 @@
 {
   "file": "sky.png",
-  "hash": "38d3856526c1119f7eccaa63d17c229ceb3b94dc06d2cdbde3f0f499195f794f",
-  "textureSha256": "42a504b32fc854202cafdc3bbb883711c9976fb883f7998cab9fc4bd1dda0537",
+  "hash": "2f2b1222411c92ab297fa37f4e3b9d0e1621eb56f2adac1fdf5b82fc75c9a023",
+  "textureSha256": "53a55e7f7a66079a778698bd10d29b34a59968e12aed27cdd5f33a34daa7a3a2",
   "size": 4096,
   "samples": 96,
-  "texelsPerMetre": 84.93,
-  "triangles": 119800,
+  "texelsPerMetre": 81.54,
+  "triangles": 133516,
   "device": "ONEAPI: Intel(R) Arc(TM) 140T GPU (32GB)",
-  "bakeSeconds": 305.8,
-  "bakedAt": "2026-12-08T08:17:46.099Z"
+  "bakeSeconds": 986.6,
+  "bakedAt": "2026-12-08T10:54:41.069Z"
 }

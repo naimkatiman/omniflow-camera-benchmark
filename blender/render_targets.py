@@ -29,6 +29,8 @@ SENSOR_HEIGHT_MM = 24.0
 KEY_ANGLE_DEG = 2.5
 FILL_ANGLE_DEG = 50.0
 SHEEN = 0.125
+# Name prefix the shot export gives a mesh that casts no shadow on the page (src/scene/bake/exportScene.ts).
+NO_SHADOW_PREFIX = "ns__"
 
 
 def log(message):
@@ -293,6 +295,9 @@ def main():
         if obj.type != "MESH" or not obj.data.materials:
             continue
         note = notes.get(obj.data.materials[0].name if obj.data.materials[0] else "")
+        if obj.name.startswith(NO_SHADOW_PREFIX):
+            # The page draws this without a cast shadow (ornaments, hairline threads, lamps): so does the target.
+            obj.visible_shadow = False
         if note and (note["kind"] == "unlit" or (note["transparent"] and note["opacity"] < 0.999)):
             # Signals and ghosts are seen, but they neither shade nor light the model.
             obj.visible_shadow = False

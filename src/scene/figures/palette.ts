@@ -1,11 +1,11 @@
 /**
  * What the figures wear. Figures are model material, not portraits: every
  * tone sits between ink and stone, the range the garments on the racks use,
- * so a shopper can never be mistaken for a crowd-state colour. The head is a
- * pale putty tone rather than a skin colour: faintly warm, a step darker than
- * the floor, so it reads as a head from the overview and as a face in a scarf.
- * Staff are the one exception: they belong to the system, so they wear
- * system blue with white marks.
+ * so a shopper can never be mistaken for a crowd-state colour. Skin is the
+ * one natural colour: five quiet tones from light to deep brown, low enough
+ * in saturation that a face never reads as the amber or orange of a crowd
+ * state, and each person keeps theirs. Staff belong to the system, so they
+ * wear system blue with white marks.
  *
  * The shader receives the tones as one uniform array and each instance picks
  * from it by index, so an outfit costs four small numbers per figure.
@@ -25,7 +25,7 @@ export const TONE = {
   /** The two festive accents, knocked back towards ink further than on the racks: a whole coat is more cloth than a hanger. */
   maroon: 6,
   gold: 7,
-  /** Head, neck, hands. */
+  /** The first skin tone as it was before there were five; kept so older indices stay valid. Use skinTone(). */
   skin: 8,
   hairDark: 9,
   hairSoft: 10,
@@ -37,9 +37,17 @@ export const TONE = {
   systemDeep: 15,
   /** A figure the store remembers but cannot see right now. */
   ghost: 16,
+  /** Head, neck, hands: SKIN_TONE_COUNT tones from here on, light to deep. */
+  skinFirst: 17,
 } as const
 
-export const TONE_COUNT = 17
+export const SKIN_TONE_COUNT = 5
+export const TONE_COUNT = 22
+
+/** Skin, light to deep. Display colours; the model's light adds its own warmth. */
+const SKIN_HEX: readonly string[] = ['#EBCDB4', '#DDB796', '#C99C78', '#AC7C59', '#845A40']
+/** How common each is in the crowd, out of 16. */
+const SKIN_SHARE: readonly number[] = [3, 5, 4, 3, 1]
 
 export const FIGURE_TONES: readonly Color[] = [
   paint(blend(color.ink, color.inkSoft, 0.1)),
@@ -50,8 +58,7 @@ export const FIGURE_TONES: readonly Color[] = [
   paint(blend(color.garmentStone, color.inkSoft, 0.12)),
   paint(blend(blend(color.maroon, color.ink, 0.4), color.inkSoft, 0.3)),
   paint(blend(blend(color.gold, color.ink, 0.42), color.inkSoft, 0.34)),
-  // A trace of warmth and a step darker than the palest cloth: enough for a face to show inside a pale scarf.
-  paint(blend(blend(color.garmentStone, color.gold, 0.22), color.inkSoft, 0.12)),
+  paint(SKIN_HEX[1]),
   paint(blend(color.ink, color.inkSoft, 0.05)),
   paint(blend(color.ink, color.inkSoft, 0.42)),
   paint(blend(color.ink, color.inkSoft, 0.06)),
@@ -60,8 +67,23 @@ export const FIGURE_TONES: readonly Color[] = [
   paint(color.model),
   paint(color.system),
   paint(blend(color.system, color.ink, 0.55)),
-  paint(blend(color.uncertain, color.model, 0.3)),
+  // A person held at their last known place: the uncertain grey itself, solid enough to count heads by.
+  paint(blend(color.uncertain, color.inkSoft, 0.18)),
+  ...SKIN_HEX.map((hex) => paint(hex)),
 ]
+
+/** How far the ghost look pulls every part of a figure to the ghost tone. A little of the outfit's light and dark stays, so it still has a head and legs. */
+export const GHOST_FLATTEN = 0.88
+
+/** The skin tone for a person, from any stable number in [0, 1). */
+export function skinTone(pick: number): number {
+  let left = Math.min(0.9999, Math.max(0, pick)) * 16
+  for (let i = 0; i < SKIN_TONE_COUNT; i++) {
+    left -= SKIN_SHARE[i]
+    if (left < 0) return TONE.skinFirst + i
+  }
+  return TONE.skinFirst
+}
 
 /**
  * Where a figure standing in the walkway is pushed: its clothes shift towards

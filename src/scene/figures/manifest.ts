@@ -25,7 +25,8 @@ export interface FigureVariant {
   headwear: Headwear
   /** Top and skirt are one garment set and take neighbouring tones. */
   matchingSet: boolean
-  pivots: { hip: Pivot; knee: Pivot; ankle: Pivot; shoulder: Pivot; elbow: Pivot; hand: Pivot }
+  /** neck is where the head turns and nods. */
+  pivots: { hip: Pivot; knee: Pivot; ankle: Pivot; shoulder: Pivot; elbow: Pivot; hand: Pivot; neck: Pivot }
   gait: {
     /** Half a step in metres: one gait cycle covers four of these. */
     halfStep: number
@@ -50,7 +51,10 @@ export interface FigureManifest {
 
 export interface FigureAssets {
   manifest: FigureManifest
-  /** One geometry per variant, indexed like manifest.variants. Attributes: position, normal, _fig. */
+  /**
+   * One geometry per variant, indexed like manifest.variants. Attributes: position, normal, _fig
+   * (limb, upper weight, lower weight, region; on the trunk the upper weight is the share of the head's turn).
+   */
   geometries: readonly BufferGeometry[]
 }
 
@@ -124,6 +128,7 @@ function parseVariant(raw: unknown, index: number): FigureVariant {
       shoulder: pivot(pivots, 'shoulder', where),
       elbow: pivot(pivots, 'elbow', where),
       hand: pivot(pivots, 'hand', where),
+      neck: pivot(pivots, 'neck', where),
     },
     gait: {
       halfStep: num(gait, 'halfStep', where),

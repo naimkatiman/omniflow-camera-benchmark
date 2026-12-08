@@ -1,11 +1,15 @@
 """
-The rig-free walk, in Python. This is the reference for the vertex shader in
-src/scene/figures/figureShader.ts: the two must stay line for line the same,
-so that the Cycles group render shows the pose the browser will draw.
+The rig-free walk, in Python. This is the reference for the walk in the vertex
+shader in src/scene/figures/figureShader.ts: the two must stay the same, so
+that the Cycles group render shows the stride the browser will draw. What a
+standing figure does in the browser (weight shift, head turn, phone, reaching
+at a rack) is not copied here: a standing figure is rendered in its rest pose.
 
 One gait cycle is two steps. u is the position in the cycle, 0 to 1, and it
-advances with distance walked (one cycle per 4 * halfStep metres), never with
-time, so a planted foot stays where it was put down.
+advances with distance walked (one cycle per 4 * halfStep * stride metres),
+never with time, so a planted foot stays where it was put down. stride is the
+length of the step as a share of the full step: the browser shortens it for
+slow walkers (see strideShare in src/scene/figures/crowd.ts).
 """
 from math import asin, cos, pi, sin, sqrt
 
@@ -15,15 +19,14 @@ from figure_geo import ARM_L, ARM_R, BAG, LEG_L, LEG_R, SHOES, smoothstep
 THIGH_LIFT = 0.45     # how much of the knee bend the thigh takes up, so a bent leg still reaches forward
 FOOT_FOLLOW = 0.7     # how far the lifted foot is allowed to hang from the shin (0 keeps it level)
 ARM_LAG = 0.3         # radians of cycle the arms trail the legs
-ELBOW_REST = 0.15     # extra elbow bend while walking, radians
-ELBOW_SWING = 0.35    # more bend at the front of the swing
+ELBOW_REST = 0.12     # extra elbow bend while walking, radians
+ELBOW_SWING = 0.22    # more bend at the front of the swing, at the full step
 BAG_ARM = 0.3         # a hand that carries a bag swings this much of the normal amount
 BAG_HANG = 0.85       # how much of the arm's swing the bag cancels to keep hanging down
 TWIST = 0.07          # shoulders turn against the hips, radians
 LEAN = 0.05           # forward lean at full walking speed, radians
 SWAY = 0.012          # sideways weight shift over the standing leg, metres at 1.7 m
-IDLE_SWAY = 0.011     # standing weight shift, metres
-IDLE_TWIST = 0.03     # standing turn of the shoulders, radians
+KNEE_AT_REST = 0.45   # share of the knee bend a figure keeps at the shortest step
 
 
 def gait_curve(u):
@@ -48,18 +51,18 @@ def _rot(p, pivot, angle):
     return (p[0], pivot[0] + dy * c + dz * s, pivot[1] - dy * s + dz * c)
 
 
-def pose(verts, rigs, piv, u, walk=1.0, lean=1.0, bag=1.0, time_s=0.0, seed=0.0):
-    """Returns the posed copy of verts. walk 0 stands, 1 walks."""
+def pose(verts, rigs, piv, u, walk=1.0, lean=1.0, bag=1.0, stride=1.0):
+    """Returns the posed copy of verts. walk 0 stands, 1 walks. stride is the step length as a share of the full step."""
     hip, knee, ankle = piv['hip'], piv['knee'], piv['ankle']
     shoulder, elbow, hand = piv['shoulder'], piv['elbow'], piv['hand']
     leg = piv['legLength']
-    half = piv['halfStep'] * walk
+    half = piv['halfStep'] * walk * stride
     scale = hip[0] / 0.901
 
     angles = {}
     for limb, offset in ((LEG_L, 0.0), (LEG_R, 0.5)):
         reach, lift = gait_curve(u + offset)
-        gamma = piv['kneeFlex'] * walk * lift
+        gamma = piv['kneeFlex'] * walk * (KNEE_AT_REST + (1.0 - KNEE_AT_REST) * stride) * lift
         beta = asin(max(-0.95, min(0.95, half * reach / leg))) + THIGH_LIFT * gamma
         foot = -(beta - gamma) * (1.0 - FOOT_FOLLOW * lift)
         angles[limb] = (beta, gamma, foot)
@@ -71,13 +74,13 @@ def pose(verts, rigs, piv, u, walk=1.0, lean=1.0, bag=1.0, time_s=0.0, seed=0.0)
     for limb, sign in ((ARM_L, -1.0), (ARM_R, 1.0)):
         carries = bag * (1.0 if (piv['bagSide'] > 0) == (limb == ARM_L) else 0.0)
         ease = 1.0 - carries * (1.0 - BAG_ARM)
-        arm = sign * piv['armSwing'] * walk * swing * ease
-        flex = walk * (ELBOW_REST + ELBOW_SWING * max(0.0, sign * swing)) * ease
+        arm = sign * piv['armSwing'] * walk * stride * swing * ease
+        flex = walk * (ELBOW_REST + ELBOW_SWING * stride * max(0.0, sign * swing)) * ease
         angles[limb] = (arm, flex, -(arm + flex) * BAG_HANG)
 
-    twist = TWIST * walk * cos(2.0 * pi * u) + IDLE_TWIST * (1.0 - walk) * sin(time_s * 0.43 + seed * 1.7)
+    twist = TWIST * walk * stride * cos(2.0 * pi * u)
     lean_angle = LEAN * lean * walk
-    sway = (SWAY * walk * sin(2.0 * pi * u) + IDLE_SWAY * (1.0 - walk) * sin(time_s * 0.6 + seed)) * scale
+    sway = SWAY * walk * stride * sin(2.0 * pi * u) * scale
 
     out = []
     for p, rig in zip(verts, rigs):

@@ -24,7 +24,7 @@ const RAIL_MIX: Record<string, RailMix> = {
 }
 
 /** Small gold card on a stem: the sale topper. No words, the colour says it. */
-function topper(b: Batches, x: number, y: number, z: number, ry: number): void {
+export function topper(b: Batches, x: number, y: number, z: number, ry: number): void {
   b.satin.cyl(0.006, 0.006, 0.2, x, y + 0.1, z, tone.ink, undefined, 5)
   b.at(x, y + 0.29, z, ry, () => {
     b.satin.rbox(0.26, 0.19, 0.014, 0.006, 0, 0, 0, tone.gold, undefined, 1)

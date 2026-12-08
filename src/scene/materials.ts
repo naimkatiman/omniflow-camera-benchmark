@@ -4,7 +4,7 @@
  */
 import { Color, DoubleSide, MeshStandardMaterial } from 'three'
 import { color } from '../theme/tokens'
-import { E_SIDE, E_UP, blend, paint } from './lighting'
+import { E_SIDE, E_UP, addContactShade, blend, paint } from './lighting'
 
 /** Paint colours for merged, vertex-coloured geometry. */
 export const tone = {
@@ -45,6 +45,11 @@ export const garmentWeights: readonly number[] = [0.17, 0.1, 0.2, 0.15, 0.18, 0.
 export const matte = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 })
 /** Powder coat, lacquer, glass faces: the same paint with a soft highlight. */
 export const satin = new MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0 })
+for (const material of [matte, satin]) {
+  material.onBeforeCompile = addContactShade
+  // One program for both finishes: they differ only in uniforms.
+  material.customProgramCacheKey = () => 'omniflow-model'
+}
 
 /** Hairline borders around zones. Tinted per instance, so each border owns a clone of this. */
 export const borderInk = new MeshStandardMaterial({ color: paint(color.ink, E_UP), roughness: 0.6 })
@@ -59,7 +64,6 @@ function floorPaint(hex: string): MeshStandardMaterial {
   })
 }
 export const floorLetterPaint = floorPaint(color.floorLetter)
-export const floorWordPaint = floorPaint(blend(color.inkFaint, color.floorLetter, 0.25))
 
 /** Print on upright boards and plates. */
 function print(c: Color): MeshStandardMaterial {
@@ -72,4 +76,6 @@ export const printInk = print(paint(color.ink, E_SIDE))
 export const printInkOnTop = print(paint(color.ink, E_UP))
 export const printWhiteOnTop = print(paint(color.model, E_UP))
 export const printGold = print(paint(blend(color.gold, color.model, 0.25), E_SIDE))
+/** Lettering on the white base slab. Not floor paint: the floor's own paint is baked into its texture for the offline renders. */
+export const slabWordPaint = print(paint(color.inkFaint, E_UP))
 

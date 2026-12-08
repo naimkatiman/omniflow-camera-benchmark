@@ -4,7 +4,7 @@
  */
 import { ExtrudeGeometry, Shape, TorusGeometry, type BufferGeometry } from 'three'
 import { color } from '../../theme/tokens'
-import { blend, paint } from '../lighting'
+import { paint } from '../lighting'
 import { tone } from '../materials'
 import { BANNER } from './fixtures'
 import { GeoBatch } from './GeoBatch'
@@ -20,11 +20,10 @@ export interface OrnamentSet {
 /** Cord an ornament hangs by. Thick enough to hold a pixel from the overview, so nothing reads as floating. */
 const CORD = 0.012
 /**
- * Lantern silk: the maroon token taken a step towards ink. In full key light
- * the plain token comes up close to the Blocked red, and a row of lanterns
- * over the walkway must never read as a row of alerts.
+ * Lantern silk: the festive crimson token as it is. The token itself is kept deep and towards wine so that
+ * even the lit side of a lantern stays well clear of the Blocked red.
  */
-const lanternSilk = paint(blend(color.maroon, color.ink, 0.3))
+const lanternSilk = paint(color.maroon)
 
 function lantern(): BufferGeometry {
   const b = new GeoBatch()

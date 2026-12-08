@@ -10,8 +10,10 @@ export const WALL = {
   /** The shopfront is cut lower so the camera sees in. */
   frontHeight: 0.5,
   thickness: 0.18,
-  /** Ink cap strip on every cut wall. */
-  cap: 0.018,
+  /** Height of the ink line inlaid along the top of every cut wall. It stands a hair proud so it reads as inlay. */
+  cap: 0.006,
+  /** Width of that line. A hairline down the middle of the cut, not a lid: the wall top itself stays white. */
+  capWidth: 0.065,
 } as const
 
 export const SLAB = {
@@ -51,8 +53,8 @@ export const CUBICLE = {
   /** Clear opening the curtain has to cover. */
   doorWidth: FITTING_ROOM.w - 0.3,
   doorHeight: 1.88,
-  /** Suggested lamp centre height: just above the header, on its front edge. */
-  lampY: 2.09,
+  /** Centre height of the door lamp: an indicator bar on the front face of the header, half way up it. */
+  lampY: 1.94,
 } as const
 
 /** Checkout counter body and its lane light pole. */
@@ -86,9 +88,13 @@ export const CAMERA_PUCK_Y = 2.75
 /** Underside of the entrance people counter bar. Matches PROP.counterBarY in the live layers. */
 export const COUNTER_BAR_Y = 2.3
 
-/** Festive rigging: two threads strung along the walkway between four slim posts that stand outside the through-route. */
+/**
+ * Festive rigging: two threads strung along the walkway between two goal frames that stand outside the
+ * through-route. Everything hangs well above head height: the lowest tassel clears a 1.7 m figure by a metre,
+ * so no ornament can be read as sitting on somebody's head.
+ */
 export const FESTIVE = {
-  postHeight: 3.45,
+  postHeight: 3.95,
   x0: -6.6,
   x1: 6.6,
   /** Posts stand just outside the walkway edges. */
@@ -96,7 +102,9 @@ export const FESTIVE = {
   zSouth: 8.72,
   /** The two ornament threads. */
   rows: [6.25, 7.75],
-  sag: 0.32,
+  sag: 0.3,
+  /** Size of the larger and the smaller ornament against the geometry in build/ornaments.ts. */
+  scales: [0.78, 0.64],
 } as const
 
 /** Distance between the two store centres in the side by side comparison. */

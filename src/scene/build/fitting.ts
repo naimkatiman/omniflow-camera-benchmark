@@ -1,10 +1,11 @@
 /**
- * The eight fitting cubicles: shell only. Curtains and door lamps belong to
- * the live layer, which reads CUBICLE in dims.ts for the opening it has to fill.
+ * The eight fitting cubicles: shell only. Curtains and door lamps belong to the live layer, which reads CUBICLE
+ * in dims.ts for the opening it has to fill and the header it puts the lamp on. Nothing round and dark is ever
+ * mounted over a door here: on a white plate it reads as a lens.
  * Nothing in here is a sensor: the rooms are counted from the lane outside.
  */
 import { FITTING_ROOM, FITTING_ROOM_COUNT, fittingRoomCentre } from '../../sim/layout'
-import { CUBICLE, SLAB } from '../dims'
+import { CUBICLE, SLAB, WALL } from '../dims'
 import { tone } from '../materials'
 import { between, chance, mulberry32, seedFrom } from '../rand'
 import type { Batches } from './shell'
@@ -17,18 +18,25 @@ export function buildFitting(b: Batches): void {
   // Partitions stop at the back of the door piers: two faces in one plane would each get their own baked light and flicker.
   const depth = doorZ - panel - zBack
   const wallH = height - SLAB.top
-  // Partitions are built panels with real thickness, so the ink cap on each cut edge reads as a line from above.
+  // Partitions are built panels with real thickness. Their cut edge stays white and carries a fine ink line down
+  // the middle, as the store walls do: a lid of ink on every edge made the rooms the darkest thing in the model.
   const wall = 0.1
-  const cap = 0.03
+  const cap = WALL.cap
+  const line = 0.026
+  const zBackLine = zBack - wall / 2
+  const zFrontLine = doorZ - panel / 2
 
   // Back panel, in front of the lower store wall.
   b.matte.box(x1 - x0 + wall, wallH, wall, (x0 + x1) / 2, SLAB.top + wallH / 2, zBack - wall / 2, tone.white)
-  b.satin.box(x1 - x0 + wall, cap, wall, (x0 + x1) / 2, height + cap / 2, zBack - wall / 2, tone.inkTop)
+  b.satin.box(x1 - x0 + line, cap, line, (x0 + x1) / 2, height + cap / 2, zBackLine, tone.inkTop)
 
   for (let i = 0; i <= FITTING_ROOM_COUNT; i++) {
     const x = x0 + i * FITTING_ROOM.w
     b.matte.box(wall, wallH, depth, x, SLAB.top + wallH / 2, zBack + depth / 2, tone.white)
-    b.satin.box(wall, cap, depth, x, height + cap / 2, zBack + depth / 2, tone.inkTop)
+    // The partition's line runs from the back line to the header line and touches both without overlapping them.
+    const lz0 = zBackLine + line / 2
+    const lz1 = zFrontLine - line / 2
+    b.satin.box(line, cap, lz1 - lz0, x, height + cap / 2, (lz0 + lz1) / 2, tone.inkTop)
     // Door returns: one wide pier between rooms, a half pier at each end.
     const left = i === 0 ? 0 : jamb
     const right = i === FITTING_ROOM_COUNT ? 0 : jamb
@@ -36,9 +44,9 @@ export function buildFitting(b: Batches): void {
     const px1 = x + right + (i === FITTING_ROOM_COUNT ? wall / 2 : 0)
     b.matte.box(px1 - px0, wallH, panel, (px0 + px1) / 2, SLAB.top + wallH / 2, doorZ - panel / 2, tone.white)
   }
-  // One continuous header over all eight doors, capped in ink like every cut wall.
+  // One continuous header over all eight doors.
   b.matte.box(x1 - x0 + wall, headerHeight, panel, (x0 + x1) / 2, doorHeight + headerHeight / 2, doorZ - panel / 2, tone.white)
-  b.satin.box(x1 - x0 + wall, cap, panel, (x0 + x1) / 2, height + cap / 2, doorZ - panel / 2, tone.inkTop)
+  b.satin.box(x1 - x0 + line, cap, line, (x0 + x1) / 2, height + cap / 2, zFrontLine, tone.inkTop)
 
   for (let i = 0; i < FITTING_ROOM_COUNT; i++) {
     const rand = mulberry32(seedFrom(`fit-${i}`))

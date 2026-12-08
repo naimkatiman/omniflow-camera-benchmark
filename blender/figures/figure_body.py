@@ -13,10 +13,12 @@ from figure_geo import (
     Geo, add, aring, cap_rings, hring, lerp, lerp3, mul, norm, smoothstep, sub,
 )
 
-TORSO_SEGMENTS = 10
-HEAD_SEGMENTS = 10
+# Round enough that no flat face shows on a head or a shoulder at the closest shot (a figure about 250 px tall).
+TORSO_SEGMENTS = 12
+HEAD_SEGMENTS = 12
 LEG_SEGMENTS = 8
-ARM_SEGMENTS = 6
+ARM_SEGMENTS = 8
+NECK_SEGMENTS = 8
 HEM_HANG = 0.007
 
 
@@ -275,7 +277,7 @@ class Body:
         H, g = self.H, self.g
         cx, cy, cz = self.head_c
         rings = []
-        for lat in (-56.0, -22.0, 14.0, 50.0):
+        for lat in (-60.0, -32.0, -4.0, 24.0, 52.0):
             a = radians(lat)
             k = cos(a)
             zc = cz
@@ -286,22 +288,27 @@ class Body:
             else:
                 zc -= 0.005 * H * sin(a)
             rings.append(hring(cx, cy + self.head_ry * sin(a), zc, self.head_rx * k, self.head_rz * k, HEAD_SEGMENTS, egg=-0.05))
-        skin = self.fixed(NONE, 0, 0, SKIN)
+        # The head turns and nods as one piece (upper weight 1); the neck follows from nothing at its base.
+        skin = self.fixed(NONE, 1.0, 0, SKIN)
         # No crown: every figure wears hair, a hat or a scarf over it.
         g.loft(rings, skin, start='pole', start_pt=(cx, cy - self.head_ry, cz + 0.010 * H))
         if with_neck:
             neck = [
-                hring(0.0, 0.846 * H, -0.003 * H, 0.031 * H * self.bs, 0.034 * H * self.bs, 6),
-                hring(0.0, 0.893 * H, 0.006 * H, 0.030 * H * self.bs, 0.034 * H * self.bs, 6),
+                hring(0.0, 0.846 * H, -0.003 * H, 0.031 * H * self.bs, 0.034 * H * self.bs, NECK_SEGMENTS),
+                hring(0.0, 0.893 * H, 0.006 * H, 0.030 * H * self.bs, 0.034 * H * self.bs, NECK_SEGMENTS),
             ]
-            g.loft(neck, skin)
+            g.loft(neck, lambda _p, i: (NONE, float(i), 0.0, SKIN))
 
     def hair(self):
         sp, H, g = self.sp, self.H, self.g
         style = sp['hair']
         cx, cy, cz = self.head_c
         rx, ry, rz = self.head_rx, self.head_ry, self.head_rz
-        rig = self.fixed(NONE, 0, 0, HAIR)
+        rig = self.fixed(NONE, 1.0, 0, HAIR)
+
+        def hanging(low, high):
+            """Rig for hair or cloth that hangs from the head: it follows the head at `high` and stays on the body at `low`."""
+            return lambda p, _i: (NONE, smoothstep(low * H, high * H, p[1]), 0.0, HAIR)
 
         def cap(delta, rim, centre=(0.0, 0.002, -0.006), tall=0.0, bands=3):
             c = (cx + centre[0] * H, cy + centre[1] * H, cz + centre[2] * H)
@@ -329,7 +336,7 @@ class Body:
                 hring(0.0, 0.850 * H, -0.044 * H, 0.060 * H, 0.032 * H, 8),
                 hring(0.0, 0.770 * H, -0.056 * H, 0.058 * H, 0.026 * H, 8, power=2.6),
             ]
-            g.loft(list(reversed(fall)), rig, start='pole', start_pt=(0.0, 0.735 * H, -0.058 * H))
+            g.loft(list(reversed(fall)), hanging(0.745, 0.935), start='pole', start_pt=(0.0, 0.735 * H, -0.058 * H))
         elif style == 'bob':
             # Centre lowered and height raised by the same amount: the crown stays put, the sides reach the jaw.
             cap(0.014, rim3(62, 112, 126), centre=(0.0, -0.020, -0.008), tall=0.020)
@@ -360,7 +367,8 @@ class Body:
                 depth = 0.088 * H * self.bd
                 hem = hring(0.0, 0.790 * H, 0.000, 0.078 * H, depth, HEAD_SEGMENTS, power=2.2)
                 rings.append([(p[0], p[1] - 0.070 * H * max(0.0, p[2] / depth) ** 2, p[2]) for p in hem])
-            g.loft(rings, rig, start='pole', start_pt=(0.0, cy + ry + 0.009 * H, cz - 0.014 * H))
+            # The part round the head turns with it; what lies on the shoulders stays there.
+            g.loft(rings, hanging(0.852, 0.880), start='pole', start_pt=(0.0, cy + ry + 0.009 * H, cz - 0.014 * H))
         elif style == 'songkok':
             cap(0.006, rim3(46, 84, 114), bands=2)
             rings = [
@@ -522,6 +530,8 @@ class Body:
             'shoulder': [self.shoulder[1], self.shoulder[2]],
             'elbow': [self.elbow[1], self.elbow[2]],
             'hand': [self.hand_c[1], self.hand_c[2]],
+            # Where the head turns and nods: the middle of the neck.
+            'neck': [0.868 * H, 0.002 * H],
             'halfStep': half_step,
             'kneeFlex': sp.get('knee_flex', 0.95),
             'armSwing': sp.get('arm_swing', 0.42),

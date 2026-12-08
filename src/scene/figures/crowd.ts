@@ -18,9 +18,9 @@ import {
   BufferGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, type MeshDepthMaterial, type MeshStandardMaterial,
 } from 'three'
 import { ContactShadows } from './contactShadow'
-import { createFigureDepthMaterial, createFigureMaterial, setFigureClock, setFigureMotion } from './figureShader'
+import { createFigureDepthMaterial, createFigureMaterial, setFigureClock, setFigureGait, setFigureMotion } from './figureShader'
 import { loadFigureAssets, type FigureAssets, type FigureVariant } from './manifest'
-import { SHOPPER_OUTFITS, STAFF_OUTFIT, TONE, scarfTone } from './palette'
+import { SHOPPER_OUTFITS, STAFF_OUTFIT, scarfTone, skinTone } from './palette'
 
 export interface FigureInstance {
   /** World metres, in the parent's space. */
@@ -34,8 +34,19 @@ export interface FigureInstance {
   walk: number
   /** True draws a staff body in system blue. Default false. */
   staff?: boolean
-  /** Metres per second, for the forward lean. Default: a stroll when walking. */
+  /**
+   * Metres per second the figure is covering. Sets the length of the step (a
+   * slow walker takes short steps instead of slow long ones), the arm swing
+   * that goes with it and the forward lean. Default: a stroll.
+   */
   speed?: number
+  /**
+   * What the figure is doing while it stands: 0 nothing in particular, up to
+   * 1 browsing at a rack it faces (it looks down and now and then reaches
+   * forward), down to -1 waiting in a queue (it looks ahead, more people take
+   * out a phone). Ease it. Default 0.
+   */
+  activity?: number
   /** Which outfit from the palette (any integer, it wraps). Default: derived from the slot, so it is stable per person. */
   outfit?: number
   /** Shopping bag in hand: false or 0 hides it, true or 1 shows it; a fraction eases it in. Default hidden. */
@@ -89,6 +100,16 @@ export interface FigureCrowd {
 /** Stride speed at which the forward lean is full. */
 const FULL_LEAN_MPS = 1.4
 const STROLL_MPS = 1.1
+/**
+ * Step length as a share of the body's full step: the share at a standstill
+ * and what each metre per second adds. A queue shuffle (0.75 m/s) takes steps
+ * two thirds as long as a brisk walk does.
+ */
+const STRIDE_AT_REST = 0.4
+const STRIDE_PER_MPS = 0.36
+const STRIDE_MIN = 0.4
+/** Each person is up to this much broader or slighter than their body variant. */
+const GIRTH_SPREAD = 0.07
 /** A jump further than this between two frames is a cut in time, not a step. */
 const TELEPORT_M = 1.5
 /** Each person is up to this much taller or shorter than their body variant. */
@@ -108,6 +129,20 @@ function applyMotion(): void {
 }
 reducedQuery?.addEventListener('change', applyMotion)
 applyMotion()
+
+/**
+ * How strongly walking figures are posed, 0 to 1, for every crowd at once.
+ * Lower it when the simulation is played fast, so a crowd at 30x glides
+ * instead of flailing. Standing figures are not affected.
+ */
+export function setFigureGaitStrength(strength: number): void {
+  setFigureGait(strength)
+}
+
+/** Step length for a pace, as a share of the full step. */
+function strideShare(speedMps: number): number {
+  return Math.min(1, Math.max(STRIDE_MIN, STRIDE_AT_REST + STRIDE_PER_MPS * speedMps))
+}
 
 /**
  * Force reduced motion on or off, or pass null to follow the system setting
@@ -168,9 +203,10 @@ class Crowd implements FigureCrowd {
   private shopperBatches: Batch[] = []
   private staffBatches: Batch[] = []
   private frame = 1
-  /** Per slot: where it was last frame, how far through its gait cycle it is, and when it was last written. */
+  /** Per slot: where it was last frame (or how far it had walked), how far through its gait cycle it is, and when it was last written. */
   private readonly lastX: Float32Array
   private readonly lastZ: Float32Array
+  private readonly lastWalked: Float32Array
   private readonly cycle: Float32Array
   private readonly seen: Uint32Array
 
@@ -182,6 +218,7 @@ class Crowd implements FigureCrowd {
     this.shadows = options.contactShadow ?? !this.ghost ? new ContactShadows(capacity, options.shadowRenderOrder ?? 9) : null
     this.lastX = new Float32Array(capacity)
     this.lastZ = new Float32Array(capacity)
+    this.lastWalked = new Float32Array(capacity)
     this.cycle = new Float32Array(capacity)
     this.seen = new Uint32Array(capacity)
     if (this.shadows) this.object.add(this.shadows.mesh)
@@ -235,40 +272,45 @@ class Crowd implements FigureCrowd {
     const k = batch.count++
     const { variant } = batch
 
+    // Each person is a little taller or shorter, broader or slighter than the body they share with others.
     const fade = figure.scale ?? 1
     const size = fade * (1 + (hash(slot, 1) - 0.5) * 2 * HEIGHT_SPREAD)
+    const girth = size * (1 + (hash(slot, 6) - 0.5) * 2 * GIRTH_SPREAD)
     const m = batch.mesh.instanceMatrix.array
     const o = k * 16
-    const c = Math.cos(figure.heading) * size
-    const s = Math.sin(figure.heading) * size
+    const c = Math.cos(figure.heading) * girth
+    const s = Math.sin(figure.heading) * girth
     m[o] = c; m[o + 1] = 0; m[o + 2] = -s; m[o + 3] = 0
     m[o + 4] = 0; m[o + 5] = size; m[o + 6] = 0; m[o + 7] = 0
     m[o + 8] = s; m[o + 9] = 0; m[o + 10] = c; m[o + 11] = 0
     m[o + 12] = figure.x; m[o + 13] = 0; m[o + 14] = figure.z; m[o + 15] = 1
 
-    // The stride follows distance. Each slot starts somewhere else in the cycle so a crowd never marches in step.
-    const cycleM = batch.cycleM * Math.max(size, 0.05)
-    let cycle: number
-    if (figure.walkedM !== undefined) {
-      cycle = figure.walkedM / cycleM + hash(slot, 2)
+    // The length of the step follows the pace, and the cycle follows the distance covered at that step
+    // length, so a planted foot stays where it was put down. Each slot starts somewhere else in the cycle
+    // so a crowd never marches in step.
+    const speed = figure.speed ?? STROLL_MPS
+    const stride = strideShare(speed)
+    const cycleM = batch.cycleM * stride * Math.max(girth, 0.05)
+    if (this.seen[slot] === this.frame - 1) {
+      const d = figure.walkedM !== undefined
+        ? figure.walkedM - this.lastWalked[slot]
+        : Math.hypot(figure.x - this.lastX[slot], figure.z - this.lastZ[slot])
+      // Walked distance only ever grows; a drop means the slot now holds someone else.
+      if (d < 0) this.cycle[slot] = hash(slot, 2)
+      else if (d < TELEPORT_M) this.cycle[slot] = (this.cycle[slot] + d / cycleM) % 1
     } else {
-      if (this.seen[slot] === this.frame - 1) {
-        const d = Math.hypot(figure.x - this.lastX[slot], figure.z - this.lastZ[slot])
-        if (d < TELEPORT_M) this.cycle[slot] = (this.cycle[slot] + d / cycleM) % 1
-      } else {
-        this.cycle[slot] = hash(slot, 2)
-      }
-      cycle = this.cycle[slot]
+      this.cycle[slot] = hash(slot, 2)
     }
+    const cycle = this.cycle[slot]
     this.lastX[slot] = figure.x
     this.lastZ[slot] = figure.z
+    this.lastWalked[slot] = figure.walkedM ?? 0
     this.seen[slot] = this.frame
 
     const walk = Math.min(1, Math.max(0, figure.walk))
-    const speed = figure.speed ?? STROLL_MPS
     const g = batch.gait.array
     const q = k * 4
-    g[q] = cycle - Math.floor(cycle)
+    g[q] = cycle
     g[q + 1] = walk
     g[q + 2] = Math.min(1.3, speed / FULL_LEAN_MPS)
     g[q + 3] = hash(slot, 3) * TAU
@@ -280,16 +322,16 @@ class Crowd implements FigureCrowd {
     // A baju kurung is one cloth: the skirt takes the tone of the tunic.
     l[q + 1] = variant.matchingSet ? outfit.top : outfit.bottom
     l[q + 2] = variant.headwear === 'scarf' && !figure.staff ? scarfTone(pick, outfit.top) : outfit.hair
-    l[q + 3] = TONE.skin
+    l[q + 3] = skinTone(hash(slot, 5))
 
     const st = batch.state.array
     st[q] = typeof figure.bag === 'number' ? Math.min(1, Math.max(0, figure.bag)) : figure.bag ? 1 : 0
     st[q + 1] = figure.emphasis ?? 0
-    st[q + 2] = 0
-    st[q + 3] = 0
+    st[q + 2] = stride
+    st[q + 3] = Math.min(1, Math.max(-1, figure.activity ?? 0))
 
     const heightScale = variant.height / REFERENCE_HEIGHT_M
-    this.shadows?.add(figure.x, figure.z, figure.heading, heightScale * size, g[q], walk, variant.gait.halfStep / heightScale, Math.min(1, fade))
+    this.shadows?.add(figure.x, figure.z, figure.heading, heightScale * size, g[q], walk, (variant.gait.halfStep * stride) / heightScale, Math.min(1, fade))
   }
 
   commit(timeS: number): void {

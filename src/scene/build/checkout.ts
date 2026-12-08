@@ -5,7 +5,7 @@
 import { COUNTERS, COUNTER_SIZE } from '../../sim/layout'
 import { COUNTER } from '../dims'
 import { tone } from '../materials'
-import { between, chance, mulberry32, seedFrom, type Rand } from '../rand'
+import { between, mulberry32, pick, seedFrom, type Rand } from '../rand'
 import type { Batches } from './shell'
 
 function till(b: Batches, x: number, z: number): void {
@@ -25,16 +25,48 @@ function cardReader(b: Batches, x: number, z: number): void {
   b.matte.rbox(0.085, 0.024, 0.15, 0.008, x, y + 0.1, z, tone.white, { rz: 0.5 }, 1)
 }
 
-function paperBag(b: Batches, rand: Rand, x: number, y: number, z: number): void {
-  const h = between(rand, 0.26, 0.36)
-  const w = between(rand, 0.22, 0.3)
-  const paper = chance(rand, 0.3) ? tone.stone : tone.white
+/** A carrier bag standing on the credenza: paper, a gold seal, and two cord handles. Sizes and papers vary. */
+function paperBag(b: Batches, rand: Rand, x: number, y: number, z: number, scale: number): number {
+  const h = between(rand, 0.24, 0.4) * scale
+  const w = between(rand, 0.2, 0.32) * scale
+  const depth = between(rand, 0.085, 0.12)
+  const draw = rand()
+  const paper = draw < 0.5 ? tone.white : draw < 0.72 ? tone.stone : draw < 0.9 ? tone.maroon : tone.gold
   // Turned so the bag stands across the credenza and its seal faces the shopfront.
-  b.at(x, y, z, Math.PI / 2 + between(rand, -0.12, 0.12), () => {
-    b.matte.rbox(0.1, h, w, 0.012, 0, h / 2, 0, paper, undefined, 1)
-    // Gold seal on the leading face.
-    b.satin.cyl(0.03, 0.03, 0.004, -0.052, h * 0.62, 0, tone.gold, { rz: Math.PI / 2 }, 12)
+  b.at(x, y, z, Math.PI / 2 + between(rand, -0.16, 0.16), () => {
+    b.matte.rbox(depth, h, w, 0.012, 0, h / 2, 0, paper, undefined, 1)
+    b.satin.cyl(0.03, 0.03, 0.004, -depth / 2 - 0.002, h * 0.62, 0, paper === tone.gold ? tone.maroon : tone.gold, { rz: Math.PI / 2 }, 12)
+    for (const side of [-1, 1]) {
+      b.satin.rod(side * 0.02, h, -w * 0.2, side * 0.02, h + 0.07, 0, 0.004, tone.ink, 5)
+      b.satin.rod(side * 0.02, h + 0.07, 0, side * 0.02, h, w * 0.2, 0.004, tone.ink, 5)
+    }
   })
+  return depth
+}
+
+/** Flat-packed bags and tissue lying in a pile. */
+function flatPile(b: Batches, rand: Rand, x: number, y: number, z: number): void {
+  let top = y
+  const sheets = 3 + Math.floor(rand() * 5)
+  for (let i = 0; i < sheets; i++) {
+    const h = between(rand, 0.008, 0.016)
+    const paper = pick(rand, [tone.white, tone.white, tone.stone, tone.maroon, tone.gold] as const)
+    b.matte.box(0.3 * between(rand, 0.9, 1.04), h, 0.4 * between(rand, 0.9, 1.04), x + between(rand, -0.01, 0.01), top + h / 2, z + between(rand, -0.012, 0.012), paper, { ry: between(rand, -0.08, 0.08) })
+    top += h
+  }
+}
+
+/** Ribbon spools on a short upright spindle. */
+function ribbonSpools(b: Batches, rand: Rand, x: number, y: number, z: number): void {
+  b.satin.cyl(0.07, 0.08, 0.016, x, y + 0.008, z, tone.ink, undefined, 16)
+  b.satin.cyl(0.008, 0.008, 0.3, x, y + 0.15, z, tone.ink, undefined, 6)
+  let top = y + 0.02
+  for (const ribbon of [tone.maroon, tone.gold, tone.white]) {
+    const h = between(rand, 0.045, 0.07)
+    b.matte.cyl(0.062, 0.062, h, x, top + h / 2, z, ribbon, undefined, 18)
+    b.satin.cyl(0.07, 0.07, 0.004, x, top + h + 0.002, z, tone.stone, undefined, 18)
+    top += h + 0.008
+  }
 }
 
 function counter(b: Batches, index: number): void {
@@ -76,19 +108,33 @@ function credenza(b: Batches): void {
   const len = z1 - z0
   b.satin.box(depth - 0.08, 0.06, len - 0.06, x, 0.03, zc, tone.ink)
   b.matte.rbox(depth, h - 0.06, len, 0.016, x, 0.06 + (h - 0.06) / 2, zc, tone.white)
-  b.satin.rbox(depth + 0.03, 0.03, len + 0.03, 0.01, x, h + 0.015, zc, tone.inkTop, undefined, 1)
+  // White top over an ink shadow line: the counters keep the only ink tops in the store.
+  b.satin.box(depth - 0.02, 0.012, len - 0.02, x, h + 0.006, zc, tone.ink)
+  b.matte.rbox(depth + 0.03, 0.026, len + 0.03, 0.009, x, h + 0.025, zc, tone.whiteTop, undefined, 1)
   // Door reveals: thin ink lines down the front, one per bay.
   const bays = 6
   for (let i = 1; i < bays; i++) b.satin.box(0.004, h - 0.14, 0.008, x - depth / 2 - 0.001, 0.06 + (h - 0.06) / 2, z0 + (len / bays) * i, tone.ink)
-  let z = z0 + 0.3
+  // Along the top, in no particular order: standing bags in ones to fours, flat piles, the ribbon spindle, and gaps.
+  const top = h + 0.038
+  let z = z0 + 0.28
+  let spools = 0
   while (z < z1 - 0.3) {
-    if (chance(rand, 0.25)) {
-      z += between(rand, 0.4, 0.8)
-      continue
+    const draw = rand()
+    if (draw < 0.14) {
+      z += between(rand, 0.3, 0.7)
+    } else if (draw < 0.32) {
+      flatPile(b, rand, x, top, z + 0.2)
+      z += 0.4 + between(rand, 0.18, 0.4)
+    } else if (draw < 0.44 && spools < 2) {
+      ribbonSpools(b, rand, x + between(rand, -0.04, 0.04), top, z + 0.08)
+      spools++
+      z += 0.16 + between(rand, 0.16, 0.36)
+    } else {
+      const cluster = 1 + Math.floor(rand() * 4)
+      const scale = between(rand, 0.75, 1.15)
+      for (let i = 0; i < cluster; i++) z += paperBag(b, rand, x + between(rand, -0.05, 0.05), top, z, scale * between(rand, 0.9, 1.08)) + 0.012
+      z += between(rand, 0.2, 0.5)
     }
-    const cluster = 2 + Math.floor(rand() * 4)
-    for (let i = 0; i < cluster; i++) paperBag(b, rand, x + between(rand, -0.03, 0.03), h + 0.03, z + i * 0.118)
-    z += cluster * 0.118 + between(rand, 0.25, 0.6)
   }
 }
 

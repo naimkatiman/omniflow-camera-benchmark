@@ -1,25 +1,28 @@
 import type { ReactNode } from 'react'
 import { Text } from '@react-three/drei'
-import { COUNTERS, ENTRANCE, EXIT, ZONES, ZONE_ORDER } from '../sim/layout'
+import { COUNTERS, ENTRANCE, EXIT, STORE, ZONES, ZONE_ORDER } from '../sim/layout'
 import type { ZoneId } from '../sim/types'
-import { COUNTER } from './dims'
+import { COUNTER, SLAB, WALL } from './dims'
 import { FONT } from './font'
-import { floorLetterPaint, floorWordPaint, printWhiteOnTop } from './materials'
+import { floorLetterPaint, printWhiteOnTop, slabWordPaint } from './materials'
 
 const FLAT: [number, number, number] = [-Math.PI / 2, 0, 0]
 /** Paint sits a hair above the floor; the material's polygon offset does the rest. */
 const PAINT_Y = 0.003
 
-/** East half of the exit door: the checkout line forms along x = 10.4 and would stand on a centred word. */
-const EXIT_WORD_X = EXIT.x1 - 0.95
+/**
+ * The door words are lettered on the lip of the base slab outside each door, like the labels on an architect's
+ * model. Painted on the floor inside, they lay under the people counter, the queue and everyone walking through.
+ */
+const DOOR_WORD_Z = STORE.z1 + WALL.thickness + (SLAB.lip - 0.045) / 2
+const DOOR_WORD_SIZE = 0.3
 
 /** Bay-marking size per zone, fitted to the room each one has. */
 const LETTER_SIZE: Record<ZoneId, number> = { A: 4.6, B: 3.7, C: 2.7, D: 4.0 }
 
 /**
- * Words and letters painted on the model: the big zone letters, Entrance and
- * Exit at the doors, and the counter numbers. They are lit and shadowed like
- * the floor they are painted on.
+ * Words and letters on the model: the big zone letters painted on the floor, Entrance and Exit lettered on the
+ * base outside the doors, and the counter numbers.
  */
 export function FloorMarkings(): ReactNode {
   return (
@@ -40,12 +43,22 @@ export function FloorMarkings(): ReactNode {
           {id}
         </Text>
       ))}
-      <Text font={FONT.semibold} fontSize={0.5} letterSpacing={0.02} material={floorWordPaint} position={[ENTRANCE.centre[0], PAINT_Y, 9.28]} rotation={FLAT} anchorX="center" anchorY="middle" renderOrder={-20} receiveShadow>
-        Entrance
-      </Text>
-      <Text font={FONT.semibold} fontSize={0.5} letterSpacing={0.02} material={floorWordPaint} position={[EXIT_WORD_X, PAINT_Y, 9.28]} rotation={FLAT} anchorX="center" anchorY="middle" renderOrder={-20} receiveShadow>
-        Exit
-      </Text>
+      {([['Entrance', ENTRANCE.centre[0]], ['Exit', EXIT.centre[0]]] as const).map(([word, x]) => (
+        <Text
+          key={word}
+          font={FONT.semibold}
+          fontSize={DOOR_WORD_SIZE}
+          letterSpacing={0.06}
+          material={slabWordPaint}
+          position={[x, SLAB.top + 0.002, DOOR_WORD_Z]}
+          rotation={FLAT}
+          anchorX="center"
+          anchorY="middle"
+          renderOrder={-10}
+        >
+          {word}
+        </Text>
+      ))}
       {COUNTERS.map((c) => (
         <Text
           key={c.id}

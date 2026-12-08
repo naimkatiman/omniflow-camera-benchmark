@@ -9,6 +9,7 @@ import { GeoBatch } from './GeoBatch'
 import { buildCheckout } from './checkout'
 import { buildFitting } from './fitting'
 import { buildFixtures } from './fixtures'
+import { buildProps } from './props'
 import { buildRacks } from './racks'
 import { Batches, buildShell } from './shell'
 
@@ -54,6 +55,7 @@ export function storeGeometry(): StoreGeometry {
   buildRacks(b)
   buildFitting(b)
   buildCheckout(b)
+  buildProps(b)
   buildFixtures(b, fine)
   const triangles = b.matte.triangles + b.satin.triangles + fine.triangles
   atlas.pack()

@@ -9,7 +9,7 @@
   "three": "_fig",
   "type": "float vec4",
   "x": "limb: 0 none, 1 left leg, 2 right leg, 3 left arm, 4 right arm",
-  "y": "upper weight: share of the hip or shoulder swing",
+  "y": "upper weight: share of the hip or shoulder swing; with limb 0, share of the head turn and nod",
   "z": "lower weight: share of the knee or elbow bend",
   "w": "region: 0 skin, 1 hair or headwear, 2 top, 3 bottom, 4 shoes, 5 bag, 6 staff accent"
  },
@@ -38,17 +38,17 @@
    "headwear": "none",
    "matchingSet": false,
    "height": 1.7441,
-   "triangles": 676,
-   "vertices": 463,
+   "triangles": 810,
+   "vertices": 543,
    "bagTriangles": 24,
    "bounds": {
     "min": [
      -0.3266,
      0.0,
-     -0.1317
+     -0.1332
     ],
     "max": [
-     0.2965,
+     0.3004,
      1.7441,
      0.1958
     ]
@@ -77,6 +77,10 @@
     "hand": [
      0.7839,
      0.0633
+    ],
+    "neck": [
+     1.493,
+     0.0034
     ]
    },
    "gait": {
@@ -99,12 +103,12 @@
    "headwear": "none",
    "matchingSet": false,
    "height": 1.624,
-   "triangles": 692,
-   "vertices": 476,
+   "triangles": 818,
+   "vertices": 552,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.2536,
+     -0.2573,
      0.0,
      -0.1312
     ],
@@ -138,6 +142,10 @@
     "hand": [
      0.7292,
      0.0588
+    ],
+    "neck": [
+     1.3888,
+     0.0032
     ]
    },
    "gait": {
@@ -160,17 +168,17 @@
    "headwear": "scarf",
    "matchingSet": true,
    "height": 1.574,
-   "triangles": 622,
-   "vertices": 427,
+   "triangles": 768,
+   "vertices": 513,
    "bagTriangles": 24,
    "bounds": {
     "min": [
      -0.2775,
      0.0,
-     -0.1342
+     -0.1349
     ],
     "max": [
-     0.2502,
+     0.2538,
      1.574,
      0.1776
     ]
@@ -199,6 +207,10 @@
     "hand": [
      0.711,
      0.0574
+    ],
+    "neck": [
+     1.3541,
+     0.0031
     ]
    },
    "gait": {
@@ -221,17 +233,17 @@
    "headwear": "hat",
    "matchingSet": false,
    "height": 1.7304,
-   "triangles": 662,
-   "vertices": 459,
+   "triangles": 798,
+   "vertices": 543,
    "bagTriangles": 24,
    "bounds": {
     "min": [
      -0.3226,
      0.0,
-     -0.1513
+     -0.1531
     ],
     "max": [
-     0.2932,
+     0.297,
      1.7304,
      0.1912
     ]
@@ -260,6 +272,10 @@
     "hand": [
      0.7657,
      0.0618
+    ],
+    "neck": [
+     1.4582,
+     0.0034
     ]
    },
    "gait": {
@@ -282,14 +298,14 @@
    "headwear": "none",
    "matchingSet": false,
    "height": 1.663,
-   "triangles": 694,
-   "vertices": 475,
+   "triangles": 840,
+   "vertices": 561,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.2592,
+     -0.2629,
      0.0,
-     -0.1544
+     -0.1563
     ],
     "max": [
      0.2879,
@@ -321,6 +337,10 @@
     "hand": [
      0.7474,
      0.0603
+    ],
+    "neck": [
+     1.4235,
+     0.0033
     ]
    },
    "gait": {
@@ -343,17 +363,17 @@
    "headwear": "hat",
    "matchingSet": false,
    "height": 1.7829,
-   "triangles": 686,
-   "vertices": 477,
+   "triangles": 820,
+   "vertices": 557,
    "bagTriangles": 24,
    "bounds": {
     "min": [
      -0.3528,
      0.0,
-     -0.1641
+     -0.1661
     ],
     "max": [
-     0.3221,
+     0.3261,
      1.7829,
      0.2004
     ]
@@ -382,6 +402,10 @@
     "hand": [
      0.8021,
      0.0647
+    ],
+    "neck": [
+     1.5277,
+     0.0035
     ]
    },
    "gait": {
@@ -404,14 +428,14 @@
    "headwear": "scarf",
    "matchingSet": false,
    "height": 1.6043,
-   "triangles": 662,
-   "vertices": 437,
+   "triangles": 796,
+   "vertices": 515,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.2625,
+     -0.2661,
      0.0,
-     -0.1603
+     -0.1622
     ],
     "max": [
      0.2903,
@@ -443,6 +467,10 @@
     "hand": [
      0.7246,
      0.0585
+    ],
+    "neck": [
+     1.3801,
+     0.0032
     ]
    },
    "gait": {
@@ -465,17 +493,17 @@
    "headwear": "none",
    "matchingSet": false,
    "height": 1.8546,
-   "triangles": 652,
-   "vertices": 451,
+   "triangles": 778,
+   "vertices": 527,
    "bagTriangles": 24,
    "bounds": {
     "min": [
      -0.3379,
      0.0,
-     -0.1261
+     -0.1276
     ],
     "max": [
-     0.306,
+     0.3102,
      1.8546,
      0.2072
     ]
@@ -504,6 +532,10 @@
     "hand": [
      0.8295,
      0.0669
+    ],
+    "neck": [
+     1.5798,
+     0.0036
     ]
    },
    "gait": {
@@ -526,17 +558,17 @@
    "headwear": "none",
    "matchingSet": false,
    "height": 1.7238,
-   "triangles": 690,
-   "vertices": 467,
+   "triangles": 824,
+   "vertices": 547,
    "bagTriangles": 0,
    "bounds": {
     "min": [
-     -0.2931,
+     -0.297,
      0.0,
-     -0.1301
+     -0.1316
     ],
     "max": [
-     0.2931,
+     0.297,
      1.7238,
      0.1792
     ]
@@ -565,6 +597,10 @@
     "hand": [
      0.7748,
      0.0625
+    ],
+    "neck": [
+     1.4756,
+     0.0034
     ]
    },
    "gait": {
@@ -587,17 +623,17 @@
    "headwear": "none",
    "matchingSet": false,
    "height": 1.6411,
-   "triangles": 644,
-   "vertices": 423,
+   "triangles": 774,
+   "vertices": 501,
    "bagTriangles": 0,
    "bounds": {
     "min": [
-     -0.2598,
+     -0.2635,
      0.0,
-     -0.1409
+     -0.1423
     ],
     "max": [
-     0.2598,
+     0.2635,
      1.6411,
      0.1635
     ]
@@ -626,6 +662,10 @@
     "hand": [
      0.7383,
      0.0596
+    ],
+    "neck": [
+     1.4062,
+     0.0032
     ]
    },
    "gait": {
@@ -640,5 +680,5 @@
    "lowestWalkPoint": -0.0
   }
  ],
- "glbBytes": 230436
+ "glbBytes": 270676
 }

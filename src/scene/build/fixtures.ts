@@ -131,13 +131,21 @@ function staffCorner(b: Batches): void {
 
 function festiveRigging(b: Batches, fine: GeoBatch): void {
   const { x0, x1, zNorth, zSouth, postHeight, rows } = FESTIVE
+  const barY = postHeight - 0.03
+  const brace = 0.42
   for (const x of [x0, x1]) {
+    // A goal frame at each end: two posts on weighted feet, a cross bar, and a knee brace in each corner.
     for (const z of [zNorth, zSouth]) {
-      b.satin.cyl(0.1, 0.12, 0.02, x, 0.01, z, tone.ink, undefined, 20)
-      b.satin.cyl(0.019, 0.023, postHeight, x, postHeight / 2, z, tone.ink, undefined, 10)
-      b.satin.ball(0.032, x, postHeight + 0.01, z, tone.gold)
+      const inward = z === zNorth ? 1 : -1
+      b.satin.cyl(0.15, 0.19, 0.03, x, 0.015, z, tone.ink, undefined, 24)
+      b.satin.cyl(0.04, 0.05, 0.09, x, 0.075, z, tone.ink, undefined, 12)
+      b.satin.cyl(0.022, 0.028, postHeight, x, postHeight / 2, z, tone.ink, undefined, 10)
+      b.satin.ball(0.038, x, postHeight + 0.012, z, tone.gold)
+      fine.rod(x, barY - brace, z, x, barY, z + inward * brace, 0.011, tone.ink, 6)
     }
-    fine.rod(x, postHeight - 0.03, zNorth, x, postHeight - 0.03, zSouth, 0.012, tone.ink)
+    b.satin.rod(x, barY, zNorth, x, barY, zSouth, 0.017, tone.ink)
+    // A gold eye on the bar where each thread is tied off.
+    for (const z of rows) b.satin.ball(0.026, x, barY, z, tone.gold)
   }
   const steps = 30
   for (const z of rows) {

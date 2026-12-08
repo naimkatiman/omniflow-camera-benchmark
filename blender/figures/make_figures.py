@@ -21,7 +21,8 @@ rotation.y = heading matches the engine (heading 0 faces +z).
 
 Every vertex carries a float vec4 attribute _FIG (three.js reads it as _fig):
   x  limb: 0 none, 1 left leg, 2 right leg, 3 left arm, 4 right arm
-  y  upper weight: how much of the hip or shoulder swing the vertex takes
+  y  upper weight: how much of the hip or shoulder swing the vertex takes; on the trunk (limb 0), how much of
+     the head's turn and nod (1 on the head, hair and headwear, fading down the neck, long hair and a scarf)
   z  lower weight: how much of the knee or elbow bend it takes
   w  region: 0 skin, 1 hair or headwear, 2 top, 3 bottom, 4 shoes, 5 bag, 6 staff accent
 """
@@ -49,7 +50,7 @@ from figure_specs import VARIANTS  # noqa: E402
 GLB_PATH = os.path.join(ROOT, 'public', 'models', 'figures.glb')
 JSON_PATH = os.path.join(ROOT, 'public', 'models', 'figures.json')
 STILLS = os.path.join(ROOT, 'cook', 'stills', 'dev')
-MAX_TRIANGLES = 700
+MAX_TRIANGLES = 900
 MAX_GLB_BYTES = 1_500_000
 
 
@@ -157,7 +158,7 @@ def export(figures):
         'attribute': {
             'gltf': '_FIG', 'three': '_fig', 'type': 'float vec4',
             'x': 'limb: 0 none, 1 left leg, 2 right leg, 3 left arm, 4 right arm',
-            'y': 'upper weight: share of the hip or shoulder swing',
+            'y': 'upper weight: share of the hip or shoulder swing; with limb 0, share of the head turn and nod',
             'z': 'lower weight: share of the knee or elbow bend',
             'w': 'region: 0 skin, 1 hair or headwear, 2 top, 3 bottom, 4 shoes, 5 bag, 6 staff accent',
         },

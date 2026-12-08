@@ -14,16 +14,21 @@ import { color } from '../theme/tokens'
  * figure's shadow is half its height and stays at its feet instead of landing a step away as a second shape.
  */
 export const KEY_DIR = new Vector3(-0.32, 0.9, 0.33).normalize()
-export const KEY_INTENSITY = 2.5
-/** Warm white, built from the gold token so no stray hue enters the palette. */
-export const KEY_COLOR = new Color('#ffffff').lerp(new Color(color.gold), 0.07)
+/**
+ * The key carries a little over half of what reaches the floor, so the shade behind a figure or a post is deep
+ * enough to read as its shadow from the overview. The sky and the fill make up the rest; raise them and every
+ * shadow in the model goes pale.
+ */
+export const KEY_INTENSITY = 2.85
+/** Warm white, built from the gold token so no stray hue enters the palette. Sunlit faces lean warm, shade leans cool. */
+export const KEY_COLOR = new Color('#ffffff').lerp(new Color(color.gold), 0.12)
 
 /** Cool fill from the right front, no shadows: it only models the faces the key cannot reach. */
 export const FILL_DIR = new Vector3(0.7, 0.3, 0.64).normalize()
-export const FILL_INTENSITY = 0.9
+export const FILL_INTENSITY = 0.8
 export const FILL_COLOR = new Color('#ffffff').lerp(new Color(color.system), 0.1)
 
-export const SKY_INTENSITY = 2.0
+export const SKY_INTENSITY = 1.75
 export const SKY_COLOR = new Color('#ffffff').lerp(new Color(color.system), 0.045)
 /** Bounce from the pale table. */
 export const GROUND_COLOR = new Color(color.paper).multiplyScalar(0.9)
@@ -91,6 +96,24 @@ export function paint(hex: string, exposure: number = E_SIDE): Color {
 /** A colour that is not lit at all (background, unlit lines) and should display as the token. */
 export function unlit(hex: string): Color {
   return beforeToneMap(new Color(hex))
+}
+
+/**
+ * Share of the baked sky occlusion that is also taken off the direct light. The bake only scales the sky term, and
+ * the fill casts no shadow, so on its own it leaves the floor under a rack or along a wall base almost as bright as
+ * open floor. Open surfaces bake to 1 and are untouched, which keeps the paint calibration above true.
+ */
+export const CONTACT_SHADE = 0.5
+
+/** Adds the contact shade to a standard material's program. Call from onBeforeCompile. */
+export function addContactShade(shader: { fragmentShader: string }): void {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <aomap_fragment>',
+    `#include <aomap_fragment>
+#ifdef USE_AOMAP
+  reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, ${CONTACT_SHADE.toFixed(3)});
+#endif`,
+  )
 }
 
 /** Blend of two tokens, for quiet tones that sit between them. */

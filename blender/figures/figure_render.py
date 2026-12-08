@@ -41,7 +41,8 @@ T_STONE = blend(STONE, INK_SOFT, 0.26)
 T_STONE_LIGHT = blend(STONE, INK_SOFT, 0.12)
 T_MAROON = blend(blend(MAROON, INK, 0.4), INK_SOFT, 0.3)
 T_GOLD = blend(blend(GOLD, INK, 0.42), INK_SOFT, 0.34)
-SKIN = blend(blend(STONE, GOLD, 0.22), INK_SOFT, 0.12)
+# Skin, light to deep (SKIN_HEX in palette.ts). A figure takes one by its outfit number.
+SKIN = ['#EBCDB4', '#DDB796', '#C99C78', '#AC7C59', '#845A40']
 HAIR = [blend(INK, INK_SOFT, 0.05), blend(INK, INK_SOFT, 0.42)]
 SHOE = blend(INK, INK_SOFT, 0.06)
 BAG = blend(blend(STONE, GOLD, 0.18), MODEL, 0.2)
@@ -92,7 +93,7 @@ def dress(obj, geo, spec, outfit_index, show_bag):
         if spec['bottom'] == 'hidden':
             # A matching set: the skirt is cut from the cloth of the top.
             bottom = top
-    tones = [SKIN, hair, top, bottom, SHOE, BAG, MODEL]
+    tones = [SKIN[(outfit_index * 3 + 1) % len(SKIN)], hair, top, bottom, SHOE, BAG, MODEL]
     mesh = obj.data
     for tone in tones:
         mesh.materials.append(material(tone))
@@ -219,8 +220,8 @@ def render_group(figures, make_mesh, path, samples, cpu):
     def put(fig, x, z, heading, walking, outfit, bag):
         """x, z and heading in product terms: z runs towards the camera, heading 0 faces +z."""
         scale = 1.0 + rng.uniform(-0.035, 0.035)
-        verts = pose(fig['geo'].v, fig['geo'].rig, fig['pivots'], rng.random(), walk=1.0 if walking else 0.0, bag=1.0 if bag else 0.0,
-                     time_s=rng.uniform(0, 20), seed=rng.uniform(0, 6.28))
+        # A stroll: the step the browser draws at about 1.1 m/s.
+        verts = pose(fig['geo'].v, fig['geo'].rig, fig['pivots'], rng.random(), walk=1.0 if walking else 0.0, bag=1.0 if bag else 0.0, stride=0.8)
         place(scene, fig, make_mesh, x, -z, heading, outfit, bag, verts=verts, scale=scale)
 
     count = 0

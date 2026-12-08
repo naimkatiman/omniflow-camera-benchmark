@@ -14,9 +14,9 @@
  *           that the renderer lays back over its frame.
  */
 import {
-  AmbientLight, BufferGeometry, CanvasTexture, Color, HalfFloatType, InstancedMesh, LinearSRGBColorSpace, Matrix4, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, RGBAFormat, SRGBColorSpace, Scene, UnsignedByteType, Vector3,
-  WebGLRenderTarget, type Material, type Object3D, type PerspectiveCamera, type WebGLRenderer,
+  AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, HalfFloatType, InstancedMesh,
+  LinearSRGBColorSpace, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, RGBAFormat, SRGBColorSpace, Scene,
+  UnsignedByteType, Vector3, WebGLRenderTarget, type Material, type Object3D, type PerspectiveCamera, type WebGLRenderer,
 } from 'three'
 import { EXRExporter } from 'three/examples/jsm/exporters/EXRExporter.js'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
@@ -30,7 +30,7 @@ import { SLAB, SLAB_RECT, TABLE_Y } from '../dims'
 import {
   E_SIDE, E_UP, FILL_COLOR, FILL_DIR, FILL_INTENSITY, GROUND_COLOR, KEY_COLOR, KEY_DIR, KEY_INTENSITY, SKY_COLOR, SKY_INTENSITY, paint, unlit,
 } from '../lighting'
-import { floorLetterPaint, floorWordPaint } from '../materials'
+import { floorLetterPaint } from '../materials'
 import { ATLAS_SIZE } from './atlas'
 import { isFigureMesh, poseFigures } from './exportFigures'
 
@@ -49,6 +49,8 @@ export interface ExportApi {
 const FLOOR_TEXTURE_WIDTH = 4096
 const OVERLAY_SAMPLES = 4
 const CHUNK_BYTES = 3 * 1024 * 1024
+/** Name prefix of an exported mesh that must not cast a shadow. Mirrored in blender/render_targets.py. */
+const NO_SHADOW_PREFIX = 'ns__'
 
 const rgb = (c: Color): [number, number, number] => [c.r, c.g, c.b]
 
@@ -183,7 +185,7 @@ function isContactShadow(mesh: Mesh): boolean {
 /** Text is drawn with a material derived from the one it was given; the original is kept on `baseMaterial`. */
 function isFloorPaint(material: Material): boolean {
   const base = (material as { baseMaterial?: Material }).baseMaterial ?? material
-  return base === floorLetterPaint || base === floorWordPaint
+  return base === floorLetterPaint
 }
 
 /** Custom shaders and text glyph quads: drawn by programs a glTF material cannot describe. */
@@ -327,6 +329,82 @@ async function overlayExr(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCa
   }
 }
 
+/** Deepest a pleat may be for the offline render, as a share of the distance from one pleat to the next. */
+const PLEAT_DEPTH_TO_PITCH = 0.3
+
+/** Cloth that is reshaped every frame: the fitting room curtains. Double sided, vertex painted, indexed. */
+function isCloth(mesh: Mesh, material: Material): boolean {
+  const position = mesh.geometry.getAttribute('position') as BufferAttribute | undefined
+  return material.side === DoubleSide && material.vertexColors && mesh.geometry.index !== null && position?.usage === DynamicDrawUsage
+}
+
+/**
+ * A curtain drawn back is a stack of pleats three centimetres apart and three times as deep. Path traced, no light
+ * reaches the bottom of them and the whole curtain renders as a dark slab, which is not what the page shows (its
+ * shadow map cannot resolve a pleat). For the export each piece of cloth gets its pleats made no deeper than a
+ * share of their pitch: a closed curtain is left as it is, a gathered one becomes a shallow ripple.
+ */
+function relaxPleats(source: BufferGeometry): BufferGeometry {
+  const geo = plainGeometry(source, null)
+  const from = source.getAttribute('position')
+  const index = source.index
+  if (!index) return geo
+  const pos = new Float32Array(from.array as Float32Array)
+  // Pieces of cloth are the connected parts of the mesh.
+  const parent = new Int32Array(from.count)
+  for (let i = 0; i < parent.length; i++) parent[i] = i
+  const find = (start: number): number => {
+    let i = start
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]]
+      i = parent[i]
+    }
+    return i
+  }
+  for (let i = 0; i < index.count; i += 3) {
+    const a = find(index.getX(i))
+    parent[find(index.getX(i + 1))] = a
+    parent[find(index.getX(i + 2))] = a
+  }
+  const pieces = new Map<number, number[]>()
+  for (let i = 0; i < from.count; i++) {
+    const root = find(i)
+    const members = pieces.get(root)
+    if (members) members.push(i)
+    else pieces.set(root, [i])
+  }
+  for (const members of pieces.values()) {
+    if (members.length < 6) continue
+    let x0 = Infinity
+    let x1 = -Infinity
+    let y0 = Infinity
+    let zSum = 0
+    for (const i of members) {
+      x0 = Math.min(x0, pos[i * 3])
+      x1 = Math.max(x1, pos[i * 3])
+      y0 = Math.min(y0, pos[i * 3 + 1])
+      zSum += pos[i * 3 + 2]
+    }
+    const zMid = zSum / members.length
+    // Along the hem, each change of side is half a pleat.
+    const hem = members.filter((i) => pos[i * 3 + 1] - y0 < 1e-4).sort((a, b) => pos[a * 3] - pos[b * 3])
+    let crossings = 0
+    for (let k = 1; k < hem.length; k++) {
+      if ((pos[hem[k] * 3 + 2] - zMid) * (pos[hem[k - 1] * 3 + 2] - zMid) < 0) crossings++
+    }
+    let depth = 0
+    for (const i of members) depth = Math.max(depth, Math.abs(pos[i * 3 + 2] - zMid))
+    if (crossings < 2 || depth < 1e-4) continue
+    const pitch = (2 * (x1 - x0)) / crossings
+    const keep = Math.min(1, (PLEAT_DEPTH_TO_PITCH * pitch) / depth)
+    if (keep >= 1) continue
+    for (const i of members) pos[i * 3 + 2] = zMid + (pos[i * 3 + 2] - zMid) * keep
+  }
+  geo.setAttribute('position', new BufferAttribute(pos, 3))
+  geo.computeVertexNormals()
+  return geo
+}
+
 /** What the offline renderer needs to rebuild a material: the importer's own reading of a glTF material is not relied on. */
 interface MaterialNote {
   kind: 'lit' | 'unlit'
@@ -386,8 +464,9 @@ function exportScene(parts: Parts, floorTexture: CanvasTexture): { scene: Scene;
   let serial = 0
   for (const mesh of parts.solids) {
     const source = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
-    const geometry = plain(mesh.geometry)
-    const name = `${mesh.name || source.name || mesh.geometry.type}_${serial++}`
+    const geometry = isCloth(mesh, source) ? relaxPleats(mesh.geometry) : plain(mesh.geometry)
+    // What casts no shadow on the page casts none in the offline render: the prefix is read by render_targets.py.
+    const name = `${mesh.castShadow ? '' : NO_SHADOW_PREFIX}${mesh.name || source.name || mesh.geometry.type}_${serial++}`
     if (mesh instanceof InstancedMesh) {
       for (let i = 0; i < mesh.count; i++) {
         mesh.getMatrixAt(i, world)

@@ -23,5 +23,5 @@ export function SiteSwitch({ floating = false }: { floating?: boolean }): ReactN
     script.src = SRC
     document.head.append(script)
   }, [])
-  return <omniflow-switch current="twin" class={floating ? 'of-switch of-switch--floating' : 'of-switch'} />
+  return <omniflow-switch current="twin" class={floating ? 'of-siteswitch of-siteswitch--floating' : 'of-siteswitch'} />
 }

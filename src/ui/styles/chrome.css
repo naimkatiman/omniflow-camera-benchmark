@@ -734,11 +734,11 @@
   pointer-events: auto;
 }
 /* The shared page switcher is a custom element, so it has to ask for the pointer like a button does. */
-.of-switch {
+.of-siteswitch {
   flex: none;
   pointer-events: auto;
 }
-.of-switch--floating {
+.of-siteswitch--floating {
   position: absolute;
   top: var(--m);
   right: var(--m);

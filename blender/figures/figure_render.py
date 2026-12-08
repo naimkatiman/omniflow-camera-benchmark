@@ -33,21 +33,35 @@ def _linear(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-# The same quiet garment tones the racks use (src/scene/materials.ts).
-G = [
-    blend(INK, INK_SOFT, 0.12), blend(INK, INK_SOFT, 0.55), STONE, blend(STONE, MODEL, 0.45),
-    blend(MODEL, STONE, 0.12), blend(MAROON, INK, 0.22), blend(GOLD, INK, 0.42), INK_SOFT,
-]
-SKIN = blend(STONE, MODEL, 0.4)
-HAIR = [blend(INK, INK_SOFT, 0.05), blend(INK, INK_SOFT, 0.4)]
-SHOE = blend(INK, INK_SOFT, 0.08)
-BAG = MODEL
-# (top, bottom, hair or headwear) per outfit.
+# The tones of src/scene/figures/palette.ts, in the same order. Change both together.
+T_INK = blend(INK, INK_SOFT, 0.1)
+T_INK_MID = blend(INK, INK_SOFT, 0.5)
+T_SLATE = blend(INK_SOFT, STONE, 0.4)
+T_STONE = blend(STONE, INK_SOFT, 0.26)
+T_STONE_LIGHT = blend(STONE, INK_SOFT, 0.12)
+T_MAROON = blend(blend(MAROON, INK, 0.4), INK_SOFT, 0.3)
+T_GOLD = blend(blend(GOLD, INK, 0.42), INK_SOFT, 0.34)
+SKIN = blend(blend(STONE, GOLD, 0.22), INK_SOFT, 0.12)
+HAIR = [blend(INK, INK_SOFT, 0.05), blend(INK, INK_SOFT, 0.42)]
+SHOE = blend(INK, INK_SOFT, 0.06)
+BAG = blend(blend(STONE, GOLD, 0.18), MODEL, 0.2)
+# (top, bottom, hair) per outfit.
 OUTFITS = [
-    (G[2], G[0], HAIR[0]), (G[0], G[7], HAIR[1]), (G[7], G[0], HAIR[0]), (G[3], G[1], HAIR[0]),
-    (G[5], G[0], HAIR[0]), (G[1], G[2], HAIR[1]), (G[4], G[7], HAIR[0]), (G[6], G[0], HAIR[0]),
+    (T_STONE, T_INK, HAIR[0]), (T_INK, INK_SOFT, HAIR[1]), (T_SLATE, T_INK, HAIR[0]), (T_STONE_LIGHT, T_INK_MID, HAIR[0]),
+    (T_INK_MID, T_SLATE, HAIR[0]), (T_MAROON, T_INK, HAIR[0]), (INK_SOFT, T_INK, HAIR[1]), (T_STONE, INK_SOFT, HAIR[0]),
+    (T_INK, T_STONE, HAIR[0]), (T_SLATE, T_INK_MID, HAIR[1]), (T_GOLD, T_INK, HAIR[0]), (T_STONE_LIGHT, T_INK, HAIR[1]),
 ]
-SCARVES = [G[3], G[7], G[5], G[2], G[1]]
+SCARVES = [INK_SOFT, T_STONE_LIGHT, T_INK_MID, T_SLATE, T_MAROON, T_INK]
+LIGHTNESS = {T_INK: 0, T_INK_MID: 1, INK_SOFT: 2, T_MAROON: 2, T_GOLD: 3, T_SLATE: 3, T_STONE: 4, T_STONE_LIGHT: 5}
+
+
+def scarf_tone(pick, top):
+    """The first scarf tone from pick on that is clearly lighter or darker than the top it lies on."""
+    for k in range(len(SCARVES)):
+        tone = SCARVES[(pick + k) % len(SCARVES)]
+        if abs(LIGHTNESS[tone] - LIGHTNESS[top]) >= 2:
+            return tone
+    return SCARVES[pick % len(SCARVES)]
 STAFF_OUTFIT = (SYSTEM, blend(SYSTEM, INK, 0.55), HAIR[0])
 
 _materials = {}
@@ -74,9 +88,10 @@ def dress(obj, geo, spec, outfit_index, show_bag):
     else:
         top, bottom, hair = OUTFITS[outfit_index % len(OUTFITS)]
         if spec['hair'] in ('hijab', 'hijab_long'):
-            hair = SCARVES[outfit_index % len(SCARVES)]
+            hair = scarf_tone(outfit_index, top)
         if spec['bottom'] == 'hidden':
-            bottom = blend(top, INK, 0.12)
+            # A matching set: the skirt is cut from the cloth of the top.
+            bottom = top
     tones = [SKIN, hair, top, bottom, SHOE, BAG, MODEL]
     mesh = obj.data
     for tone in tones:
@@ -95,6 +110,8 @@ def dress(obj, geo, spec, outfit_index, show_bag):
 
 
 def studio(scene, samples, cpu):
+    # Each render starts from an emptied file, so materials cached for the previous one no longer exist.
+    _materials.clear()
     scene.render.engine = 'CYCLES'
     cycles = scene.cycles
     cycles.samples = samples
@@ -132,7 +149,7 @@ def studio(scene, samples, cpu):
     scene.collection.objects.link(floor)
 
     sun_data = bpy.data.lights.new('key', 'SUN')
-    sun_data.energy = 3.4
+    sun_data.energy = 2.9
     sun_data.angle = math.radians(7.0)
     sun_data.color = (1.0, 0.975, 0.94)
     sun = bpy.data.objects.new('key', sun_data)
@@ -213,18 +230,18 @@ def render_group(figures, make_mesh, path, samples, cpu):
         x = -6.2 + k * 1.22 + rng.uniform(-0.25, 0.25)
         z = (1.9 if going else 3.0) + rng.uniform(-0.3, 0.3)
         heading = math.radians(90 if going else -90) + rng.uniform(-0.12, 0.12)
-        put(shoppers[count % len(shoppers)], x, z, heading, True, rng.randrange(8), bag=k % 3 == 0)
+        put(shoppers[count % len(shoppers)], x, z, heading, True, rng.randrange(12), bag=k % 3 == 0)
         count += 1
     # A queue of nine, close together, all facing the same way.
     for k in range(9):
         put(shoppers[(count + 3) % len(shoppers)], 3.6 - k * 0.78 + rng.uniform(-0.05, 0.05), -0.4 + rng.uniform(-0.06, 0.06),
-            math.radians(90) + rng.uniform(-0.2, 0.2), False, rng.randrange(8), bag=False)
+            math.radians(90) + rng.uniform(-0.2, 0.2), False, rng.randrange(12), bag=False)
         count += 1
     # People browsing: loose, turned every way.
     for k in range(8):
         a = rng.uniform(0, 6.28)
         r = rng.uniform(0.5, 1.9)
-        put(shoppers[count % len(shoppers)], -3.4 + math.cos(a) * r * 1.4, -2.9 + math.sin(a) * r * 0.7, rng.uniform(0, 6.28), k % 4 == 0, rng.randrange(8), bag=k % 5 == 0)
+        put(shoppers[count % len(shoppers)], -3.4 + math.cos(a) * r * 1.4, -2.9 + math.sin(a) * r * 0.7, rng.uniform(0, 6.28), k % 4 == 0, rng.randrange(12), bag=k % 5 == 0)
         count += 1
     put(staff[0], 4.9, -0.9, math.radians(-110), False, 0, False)
     put(staff[1], 1.2, -3.1, math.radians(20), True, 0, False)

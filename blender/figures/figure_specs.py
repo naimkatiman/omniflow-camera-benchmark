@@ -25,12 +25,12 @@ SHOPPERS = [
     {
         'name': 'man_shirt', 'note': 'man, short hair, short sleeved shirt, trousers',
         'height': 1.72, 'sex': 'm', 'build': 1.0, 'hair': 'short',
-        'top': {'hem': 0.500, 'ease': 0.005}, 'sleeves': 'short', 'bottom': 'trousers', 'bag': 'R',
+        'top': {'hem': 0.492, 'ease': 0.005}, 'sleeves': 'short', 'bottom': 'trousers', 'bag': 'R',
     },
     {
         'name': 'woman_long_hair', 'note': 'woman, long hair, long sleeved top, slim trousers',
         'height': 1.60, 'sex': 'f', 'build': 0.96, 'hair': 'long',
-        'top': {'hem': 0.490, 'ease': 0.004}, 'sleeves': 'long', 'bottom': 'trousers', 'bag': 'L',
+        'top': {'hem': 0.488, 'ease': 0.004}, 'sleeves': 'long', 'bottom': 'trousers', 'bag': 'L',
     },
     {
         'name': 'woman_kurung', 'note': 'woman, headscarf, baju kurung: knee length tunic over an ankle length skirt',
@@ -41,7 +41,7 @@ SHOPPERS = [
     {
         'name': 'man_songkok', 'note': 'man, songkok, long tunic over trousers',
         'height': 1.68, 'sex': 'm', 'build': 1.04, 'hair': 'songkok',
-        'top': {'hem': 0.405, 'ease': 0.007, 'flare': 0.006}, 'sleeves': 'long', 'bottom': 'trousers', 'bag': 'R',
+        'top': {'hem': 0.405, 'ease': 0.007, 'flare': 0.014}, 'sleeves': 'long', 'bottom': 'trousers', 'bag': 'R',
     },
     {
         'name': 'woman_dress', 'note': 'woman, bobbed hair, knee length dress',
@@ -52,17 +52,17 @@ SHOPPERS = [
     {
         'name': 'man_cap', 'note': 'man, heavier build, peaked cap, short sleeved shirt',
         'height': 1.76, 'sex': 'm', 'build': 1.2, 'hair': 'cap',
-        'top': {'hem': 0.495, 'ease': 0.006}, 'sleeves': 'short', 'bottom': 'trousers', 'bag': 'R',
+        'top': {'hem': 0.490, 'ease': 0.006}, 'sleeves': 'short', 'bottom': 'trousers', 'bag': 'R',
     },
     {
         'name': 'woman_tudung_tunic', 'note': 'woman, long headscarf, thigh length tunic over trousers',
         'height': 1.59, 'sex': 'f', 'build': 1.1, 'hair': 'hijab_long',
-        'top': {'hem': 0.410, 'ease': 0.008, 'flare': 0.012}, 'sleeves': 'long', 'bottom': 'trousers', 'bag': 'L',
+        'top': {'hem': 0.410, 'ease': 0.008, 'flare': 0.016}, 'sleeves': 'long', 'bottom': 'trousers', 'bag': 'L',
     },
     {
         'name': 'man_tall', 'note': 'tall slim man, fuller hair, long sleeves',
         'height': 1.82, 'sex': 'm', 'build': 0.92, 'hair': 'full',
-        'top': {'hem': 0.500, 'ease': 0.004}, 'sleeves': 'long', 'bottom': 'trousers', 'bag': 'R',
+        'top': {'hem': 0.492, 'ease': 0.004}, 'sleeves': 'long', 'bottom': 'trousers', 'bag': 'R',
     },
 ]
 
@@ -70,7 +70,7 @@ STAFF = [
     {
         'name': 'staff_apron', 'note': 'staff: short waist apron and a lanyard with a badge',
         'height': 1.70, 'sex': 'm', 'build': 1.0, 'hair': 'short',
-        'top': {'hem': 0.500, 'ease': 0.005}, 'sleeves': 'short', 'bottom': 'trousers', 'bag': None,
+        'top': {'hem': 0.492, 'ease': 0.005}, 'sleeves': 'short', 'bottom': 'trousers', 'bag': None,
         'lanyard': True, 'apron': True,
     },
     {

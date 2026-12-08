@@ -35,20 +35,22 @@
    "name": "man_shirt",
    "kind": "shopper",
    "note": "man, short hair, short sleeved shirt, trousers",
-   "height": 1.7355,
-   "triangles": 698,
-   "vertices": 453,
+   "headwear": "none",
+   "matchingSet": false,
+   "height": 1.7441,
+   "triangles": 676,
+   "vertices": 463,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.3088,
+     -0.3266,
      0.0,
-     -0.1264
+     -0.1317
     ],
     "max": [
-     0.2739,
-     1.7355,
-     0.1978
+     0.2965,
+     1.7441,
+     0.1958
     ]
    },
    "pivots": {
@@ -65,16 +67,16 @@
      0.0
     ],
     "shoulder": [
-     1.3966,
+     1.3708,
      -0.0069
     ],
     "elbow": [
-     1.1112,
+     1.0877,
      -0.0069
     ],
     "hand": [
-     0.7986,
-     0.0653
+     0.7839,
+     0.0633
     ]
    },
    "gait": {
@@ -82,7 +84,8 @@
     "kneeFlex": 0.95,
     "armSwing": 0.42,
     "legLength": 0.8308,
-    "bagSide": -1.0
+    "bagSide": -1.0,
+    "bagX": -0.2679
    },
    "shoulderWidth": 0.4816,
    "lowestWalkPoint": -0.0
@@ -93,20 +96,22 @@
    "name": "woman_long_hair",
    "kind": "shopper",
    "note": "woman, long hair, long sleeved top, slim trousers",
-   "height": 1.6192,
-   "triangles": 714,
-   "vertices": 466,
+   "headwear": "none",
+   "matchingSet": false,
+   "height": 1.624,
+   "triangles": 692,
+   "vertices": 476,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.2389,
+     -0.2536,
      0.0,
      -0.1312
     ],
     "max": [
-     0.265,
-     1.6192,
-     0.184
+     0.2816,
+     1.624,
+     0.1821
     ]
    },
    "pivots": {
@@ -123,16 +128,16 @@
      0.0
     ],
     "shoulder": [
-     1.2992,
+     1.2752,
      -0.0064
     ],
     "elbow": [
-     1.0337,
+     1.0118,
      -0.0064
     ],
     "hand": [
-     0.7429,
-     0.0607
+     0.7292,
+     0.0588
     ]
    },
    "gait": {
@@ -140,7 +145,8 @@
     "kneeFlex": 0.95,
     "armSwing": 0.42,
     "legLength": 0.7728,
-    "bagSide": 1.0
+    "bagSide": 1.0,
+    "bagX": 0.227
    },
    "shoulderWidth": 0.4001,
    "lowestWalkPoint": -0.0
@@ -151,20 +157,22 @@
    "name": "woman_kurung",
    "kind": "shopper",
    "note": "woman, headscarf, baju kurung: knee length tunic over an ankle length skirt",
+   "headwear": "scarf",
+   "matchingSet": true,
    "height": 1.574,
-   "triangles": 654,
-   "vertices": 430,
+   "triangles": 622,
+   "vertices": 427,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.2613,
+     -0.2775,
      0.0,
-     -0.1288
+     -0.1342
     ],
     "max": [
-     0.2358,
+     0.2502,
      1.574,
-     0.1794
+     0.1776
     ]
    },
    "pivots": {
@@ -181,16 +189,16 @@
      0.0
     ],
     "shoulder": [
-     1.2667,
+     1.2433,
      -0.0062
     ],
     "elbow": [
-     1.0079,
+     0.9865,
      -0.0062
     ],
     "hand": [
-     0.7243,
-     0.0592
+     0.711,
+     0.0574
     ]
    },
    "gait": {
@@ -198,7 +206,8 @@
     "kneeFlex": 0.75,
     "armSwing": 0.42,
     "legLength": 0.7535,
-    "bagSide": -1.0
+    "bagSide": -1.0,
+    "bagX": -0.2243
    },
    "shoulderWidth": 0.3994,
    "lowestWalkPoint": -0.0
@@ -209,20 +218,22 @@
    "name": "man_songkok",
    "kind": "shopper",
    "note": "man, songkok, long tunic over trousers",
+   "headwear": "hat",
+   "matchingSet": false,
    "height": 1.7304,
-   "triangles": 706,
-   "vertices": 473,
+   "triangles": 662,
+   "vertices": 459,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.3052,
+     -0.3226,
      0.0,
-     -0.1346
+     -0.1513
     ],
     "max": [
-     0.2777,
+     0.2932,
      1.7304,
-     0.1932
+     0.1912
     ]
    },
    "pivots": {
@@ -239,16 +250,16 @@
      0.0
     ],
     "shoulder": [
-     1.3642,
+     1.339,
      -0.0067
     ],
     "elbow": [
-     1.0854,
+     1.0624,
      -0.0067
     ],
     "hand": [
-     0.78,
-     0.0638
+     0.7657,
+     0.0618
     ]
    },
    "gait": {
@@ -256,7 +267,8 @@
     "kneeFlex": 0.95,
     "armSwing": 0.42,
     "legLength": 0.8114,
-    "bagSide": -1.0
+    "bagSide": -1.0,
+    "bagX": -0.2652
    },
    "shoulderWidth": 0.4812,
    "lowestWalkPoint": -0.0
@@ -267,20 +279,22 @@
    "name": "woman_dress",
    "kind": "shopper",
    "note": "woman, bobbed hair, knee length dress",
-   "height": 1.6876,
-   "triangles": 702,
-   "vertices": 466,
+   "headwear": "none",
+   "matchingSet": false,
+   "height": 1.663,
+   "triangles": 694,
+   "vertices": 475,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.2377,
+     -0.2592,
      0.0,
-     -0.1502
+     -0.1544
     ],
     "max": [
-     0.2709,
-     1.6876,
-     0.1886
+     0.2879,
+     1.663,
+     0.1867
     ]
    },
    "pivots": {
@@ -297,16 +311,16 @@
      0.0
     ],
     "shoulder": [
-     1.3317,
+     1.3071,
      -0.0066
     ],
     "elbow": [
-     1.0596,
+     1.0371,
      -0.0066
     ],
     "hand": [
-     0.7615,
-     0.0623
+     0.7474,
+     0.0603
     ]
    },
    "gait": {
@@ -314,7 +328,8 @@
     "kneeFlex": 0.8,
     "armSwing": 0.42,
     "legLength": 0.7921,
-    "bagSide": 1.0
+    "bagSide": 1.0,
+    "bagX": 0.2319
    },
    "shoulderWidth": 0.4077,
    "lowestWalkPoint": -0.0
@@ -325,20 +340,22 @@
    "name": "man_cap",
    "kind": "shopper",
    "note": "man, heavier build, peaked cap, short sleeved shirt",
+   "headwear": "hat",
+   "matchingSet": false,
    "height": 1.7829,
-   "triangles": 708,
-   "vertices": 467,
+   "triangles": 686,
+   "vertices": 477,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.3346,
+     -0.3528,
      0.0,
-     -0.1598
+     -0.1641
     ],
     "max": [
-     0.299,
+     0.3221,
      1.7829,
-     0.2024
+     0.2004
     ]
    },
    "pivots": {
@@ -355,16 +372,16 @@
      0.0
     ],
     "shoulder": [
-     1.4291,
+     1.4027,
      -0.007
     ],
     "elbow": [
-     1.1371,
+     1.113,
      -0.007
     ],
     "hand": [
-     0.8172,
-     0.0668
+     0.8021,
+     0.0647
     ]
    },
    "gait": {
@@ -372,7 +389,8 @@
     "kneeFlex": 0.95,
     "armSwing": 0.42,
     "legLength": 0.8501,
-    "bagSide": -1.0
+    "bagSide": -1.0,
+    "bagX": -0.2928
    },
    "shoulderWidth": 0.5493,
    "lowestWalkPoint": -0.0
@@ -383,20 +401,22 @@
    "name": "woman_tudung_tunic",
    "kind": "shopper",
    "note": "woman, long headscarf, thigh length tunic over trousers",
+   "headwear": "scarf",
+   "matchingSet": false,
    "height": 1.6043,
-   "triangles": 722,
-   "vertices": 457,
+   "triangles": 662,
+   "vertices": 437,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.2479,
+     -0.2625,
      0.0,
-     -0.1508
+     -0.1603
     ],
     "max": [
-     0.2738,
+     0.2903,
      1.6043,
-     0.1829
+     0.181
     ]
    },
    "pivots": {
@@ -413,16 +433,16 @@
      0.0
     ],
     "shoulder": [
-     1.2911,
+     1.2672,
      -0.0064
     ],
     "elbow": [
-     1.0272,
+     1.0055,
      -0.0064
     ],
     "hand": [
-     0.7383,
-     0.0604
+     0.7246,
+     0.0585
     ]
    },
    "gait": {
@@ -430,7 +450,8 @@
     "kneeFlex": 0.95,
     "armSwing": 0.42,
     "legLength": 0.768,
-    "bagSide": 1.0
+    "bagSide": 1.0,
+    "bagX": 0.236
    },
    "shoulderWidth": 0.4306,
    "lowestWalkPoint": -0.0
@@ -441,20 +462,22 @@
    "name": "man_tall",
    "kind": "shopper",
    "note": "tall slim man, fuller hair, long sleeves",
-   "height": 1.8455,
-   "triangles": 674,
-   "vertices": 441,
+   "headwear": "none",
+   "matchingSet": false,
+   "height": 1.8546,
+   "triangles": 652,
+   "vertices": 451,
    "bagTriangles": 24,
    "bounds": {
     "min": [
-     -0.319,
+     -0.3379,
      0.0,
-     -0.1209
+     -0.1261
     ],
     "max": [
-     0.2893,
-     1.8455,
-     0.2093
+     0.306,
+     1.8546,
+     0.2072
     ]
    },
    "pivots": {
@@ -471,16 +494,16 @@
      0.0
     ],
     "shoulder": [
-     1.4778,
+     1.4505,
      -0.0073
     ],
     "elbow": [
-     1.1758,
+     1.1509,
      -0.0073
     ],
     "hand": [
-     0.845,
-     0.0691
+     0.8295,
+     0.0669
     ]
    },
    "gait": {
@@ -488,7 +511,8 @@
     "kneeFlex": 0.95,
     "armSwing": 0.42,
     "legLength": 0.8791,
-    "bagSide": -1.0
+    "bagSide": -1.0,
+    "bagX": -0.2758
    },
    "shoulderWidth": 0.4862,
    "lowestWalkPoint": -0.0
@@ -499,19 +523,21 @@
    "name": "staff_apron",
    "kind": "staff",
    "note": "staff: short waist apron and a lanyard with a badge",
-   "height": 1.7153,
-   "triangles": 732,
-   "vertices": 469,
+   "headwear": "none",
+   "matchingSet": false,
+   "height": 1.7238,
+   "triangles": 690,
+   "vertices": 467,
    "bagTriangles": 0,
    "bounds": {
     "min": [
-     -0.2708,
+     -0.2931,
      0.0,
-     -0.125
+     -0.1301
     ],
     "max": [
-     0.2708,
-     1.7153,
+     0.2931,
+     1.7238,
      0.1792
     ]
    },
@@ -529,16 +555,16 @@
      0.0
     ],
     "shoulder": [
-     1.3804,
+     1.3549,
      -0.0068
     ],
     "elbow": [
-     1.0983,
+     1.075,
      -0.0068
     ],
     "hand": [
-     0.7893,
-     0.0645
+     0.7748,
+     0.0625
     ]
    },
    "gait": {
@@ -546,7 +572,8 @@
     "kneeFlex": 0.95,
     "armSwing": 0.42,
     "legLength": 0.8211,
-    "bagSide": -1.0
+    "bagSide": -1.0,
+    "bagX": -0.2648
    },
    "shoulderWidth": 0.476,
    "lowestWalkPoint": -0.0
@@ -557,19 +584,21 @@
    "name": "staff_vest",
    "kind": "staff",
    "note": "staff: long square vest over darker sleeves, lanyard with a badge, hair in a bun",
-   "height": 1.64,
-   "triangles": 708,
-   "vertices": 447,
+   "headwear": "none",
+   "matchingSet": false,
+   "height": 1.6411,
+   "triangles": 644,
+   "vertices": 423,
    "bagTriangles": 0,
    "bounds": {
     "min": [
-     -0.2449,
+     -0.2598,
      0.0,
-     -0.1358
+     -0.1409
     ],
     "max": [
-     0.2449,
-     1.64,
+     0.2598,
+     1.6411,
      0.1635
     ]
    },
@@ -587,16 +616,16 @@
      0.0
     ],
     "shoulder": [
-     1.3154,
+     1.2911,
      -0.0065
     ],
     "elbow": [
-     1.0466,
+     1.0244,
      -0.0065
     ],
     "hand": [
-     0.7522,
-     0.0615
+     0.7383,
+     0.0596
     ]
    },
    "gait": {
@@ -604,11 +633,12 @@
     "kneeFlex": 0.95,
     "armSwing": 0.42,
     "legLength": 0.7825,
-    "bagSide": -1.0
+    "bagSide": -1.0,
+    "bagX": -0.2329
    },
    "shoulderWidth": 0.4147,
    "lowestWalkPoint": -0.0
   }
  ],
- "glbBytes": 233024
+ "glbBytes": 230436
 }

@@ -68,15 +68,17 @@ def _super(c, power):
     return math.copysign(abs(c) ** (2.0 / power), c)
 
 
-def hring(cx, y, cz, rx, rz, n, power=2.0, egg=0.0, yaw=0.0):
+def hring(cx, y, cz, rx, rz, n, power=2.0, egg=0.0, yaw=0.0, phase=0.0):
     """
     A horizontal ring of n points around (cx, y, cz). The first point faces
     forward so the ring is symmetric left to right. egg widens the front and
     narrows the back (feet, heads). yaw turns the ring about the vertical.
+    phase 0.5 puts an edge at the front instead of a point: no point then
+    lies on the centre line, which cloth shared between the two legs needs.
     """
     pts = []
     for k in range(n):
-        a = pi / 2 + 2 * pi * k / n
+        a = pi / 2 + 2 * pi * (k + phase) / n
         px = _super(cos(a), power) * rx
         pz = _super(sin(a), power) * rz
         px *= 1.0 + egg * sin(a)
@@ -223,6 +225,9 @@ class Geo:
         return (min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs))
 
 
+CROWN_SPAN = 75.0 * pi / 180.0
+
+
 def cap_rings(c, r, rim, n, bands):
     """
     Rings of an ellipsoid cap that hangs from the top pole down to a rim whose
@@ -236,6 +241,9 @@ def cap_rings(c, r, rim, n, bands):
         for k in range(n):
             th = pi / 2 + 2 * pi * k / n
             ph = rim(th) * t
+            if j < bands:
+                # Pull the inner rings towards level circles, so the crown is a round dome whatever the rim does.
+                ph = 0.5 * ph + 0.5 * CROWN_SPAN * t
             pts.append((c[0] + r[0] * sin(ph) * cos(th), c[1] + r[1] * cos(ph), c[2] + r[2] * sin(ph) * sin(th)))
         rings.append(pts)
     return (c[0], c[1] + r[1], c[2]), rings

@@ -1,9 +1,10 @@
 """
 Generates the scale-model figures for OmniFlow.
 
-Run headless from the project root (PowerShell):
+Run headless from the project root (Git Bash; TEMP keeps Blender's scratch files inside the project):
 
-  & "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P blender/figures/make_figures.py -- --export --sheet --group
+  export TEMP=E:/Ai/ainxt-research/omniflow/.tmp TMP=E:/Ai/ainxt-research/omniflow/.tmp
+  "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup -P blender/figures/make_figures.py -- --export --sheet --group
 
   --export   write public/models/figures.glb and public/models/figures.json
   --sheet    render the turntable sheet to cook/stills/dev/figures-sheet.png
@@ -35,6 +36,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 
+# Blender's scratch files go where TEMP points (the project's .tmp folder), never to the system drive.
+_TEMP = os.environ.get('TEMP') or os.environ.get('TMP')
+if _TEMP and os.path.isdir(_TEMP):
+    bpy.context.preferences.filepaths.temporary_directory = _TEMP
+
 import figure_render  # noqa: E402
 from figure_body import build_figure  # noqa: E402
 from figure_pose import lowest_point  # noqa: E402
@@ -43,7 +49,7 @@ from figure_specs import VARIANTS  # noqa: E402
 GLB_PATH = os.path.join(ROOT, 'public', 'models', 'figures.glb')
 JSON_PATH = os.path.join(ROOT, 'public', 'models', 'figures.json')
 STILLS = os.path.join(ROOT, 'cook', 'stills', 'dev')
-MAX_TRIANGLES = 760
+MAX_TRIANGLES = 700
 MAX_GLB_BYTES = 1_500_000
 
 
@@ -128,12 +134,15 @@ def export(figures):
         bag_triangles = sum(len(f) - 2 for f in geo.f if int(geo.rig[f[0]][3]) == 5)
         variants.append({
             'index': fig['index'], 'mesh': fig['name'], 'name': sp['name'], 'kind': sp['kind'], 'note': sp['note'],
+            'headwear': 'scarf' if sp['hair'] in ('hijab', 'hijab_long') else 'hat' if sp['hair'] in ('songkok', 'cap') else 'none',
+            'matchingSet': sp['bottom'] == 'hidden',
             'height': round(hi[1], 4), 'triangles': triangles, 'vertices': vertices, 'bagTriangles': bag_triangles,
             'bounds': {'min': [round(v, 4) for v in lo], 'max': [round(v, 4) for v in hi]},
             'pivots': {k: [round(v[0], 4), round(v[1], 4)] for k, v in piv.items() if isinstance(v, list)},
             'gait': {
                 'halfStep': round(piv['halfStep'], 4), 'kneeFlex': piv['kneeFlex'], 'armSwing': piv['armSwing'],
                 'legLength': round(piv['legLength'], 4), 'bagSide': piv['bagSide'],
+                'bagX': round(piv['bagX'], 4),
             },
             'shoulderWidth': round(piv['shoulderWidth'], 4),
             'lowestWalkPoint': round(low, 4),

@@ -63,7 +63,11 @@ function incidentAt(snap: Snapshot, stage: StageId, status: Incident['status']):
   return snap.incidents.find((i) => i.stage === stage && i.status === status)
 }
 
-const newPayIncident = (snap: Snapshot): boolean => incidentAt(snap, 'pay', 'new') !== undefined
+/** The engine first raises the checkout alert as a forecast and escalates it in place once people stand in the walkway. */
+const WALKWAY_RULE = 'queue_in_walkway_10s'
+/** The judged frames show the line already in the walkway, so the forecast stage of the same incident does not count. */
+const newPayIncident = (snap: Snapshot): boolean =>
+  snap.incidents.some((i) => i.stage === 'pay' && i.status === 'new' && i.rule === WALKWAY_RULE)
 const stillWaitingForManager = (snap: Snapshot): string | null =>
   newPayIncident(snap) ? null : 'pay incident is no longer waiting for the manager'
 

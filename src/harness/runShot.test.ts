@@ -43,7 +43,7 @@ function snapshot(): Snapshot {
   const partial = {
     timeS: s.t,
     durationS: 1800,
-    incidents: s.incident ? [{ id: 'inc-1', stage: 'pay', status: s.incident, chosen: s.chosen }] : [],
+    incidents: s.incident ? [{ id: 'inc-1', stage: 'pay', rule: 'queue_in_walkway_10s', status: s.incident, chosen: s.chosen }] : [],
     staff: dispatched ? [{ id: 'S1', incidentId: 'inc-1', taskState: s.staffAfterDispatch, route: [[1, 1], [2, 2]] }] : [],
     sign: { active: s.autopilot && s.t >= 200 },
     zones: { A: { quality: down ? 'lost' : 'good' }, B: { count: Math.floor(s.t / 20), quality: 'good' } },

@@ -9,15 +9,18 @@
   text-decoration: none;
 }
 .of-landing__tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   /* The card's own gap separates blocks; these belong to the button above them. */
   margin-top: -12px;
 }
+/* Icon over label, so three fit the card's width on one row. */
 .of-landing__tools .of-btn {
-  gap: 6px;
-  font-size: 13px;
+  flex-direction: column;
+  gap: 4px;
+  height: auto;
+  padding: 8px 4px;
+  font-size: 12px;
   text-decoration: none;
 }

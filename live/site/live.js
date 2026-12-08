@@ -29,20 +29,23 @@ function unavailable(error) {
   if (error.status === 429) return 'The service is busy. Wait briefly and try again.';
   return 'Service unreachable. Check connectivity before continuing.';
 }
-async function request(url, method = 'GET', data, secret) {
+async function request(url, method = 'GET', data, secret, csv = false) {
   const headers = {};
   if (secret) headers.Authorization = 'Bearer ' + secret;
   if (data !== undefined) headers['Content-Type'] = 'application/json';
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), 6000);
+  const timer = setTimeout(() => abort.abort(), csv ? 30000 : 6000);
   const started = performance.now();
   try {
     const response = await fetch(url, {
       method, headers, body: data === undefined ? undefined : JSON.stringify(data),
       cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: abort.signal
     });
-    if (!response.ok) throw Object.assign(new Error('Request failed'), { status: response.status });
-    const body = await response.json();
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw Object.assign(new Error(detail.error || 'Request failed'), { status: response.status });
+    }
+    const body = csv ? await response.blob() : await response.json();
     return { body, serverDate: Date.parse(response.headers.get('Date')), rtt: Math.round(performance.now() - started) };
   } finally { clearTimeout(timer); }
 }
@@ -104,10 +107,13 @@ function exportRun() {
     return '"' + text.replace(/"/g, '""') + '"';
   }
   const lines = [columns.join(','), ...recorded.map(r => columns.map(k => cell(r[k])).join(','))];
-  const url = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }));
+  saveCsv(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }), 'omniflow-trial');
+}
+function saveCsv(blob, name) {
+  const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'omniflow-trial-' + Date.now() + '.csv';
+  anchor.download = name + '-' + Date.now() + '.csv';
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
@@ -143,7 +149,8 @@ async function replay() {
       if (!running) break;
       const tick = performance.now();
       const data = { seq: ++sequence, observedAt: Date.now(), queueCount: frame.queueCount, passageCount: frame.passageCount,
-        source: 'benchmark-replay', network: el('network').value, priorRttMs: priorRtt };
+        source: 'benchmark-replay', network: el('network').value, priorRttMs: priorRtt,
+        clipId: body.clipId, mediaTimeMs: Math.round(frame.frame * 1000 / body.fps) };
       // Reserve the number before sending. A lost acknowledgement can never reuse it for a different observation.
       saveLocal('trial-seq-' + sessionId, String(sequence));
       const ack = await request(path('/events'), 'POST', data, credential);
@@ -273,6 +280,18 @@ function supervisor(sender) {
   pairing(sender);
   el('confirm').onclick = () => decide('confirm');
   el('dismiss').onclick = () => decide('dismiss');
+  el('export-log').onclick = async () => {
+    el('export-log').disabled = true;
+    try {
+      const result = await request(path('/export.csv'), 'GET', undefined, credential, true);
+      saveCsv(result.body, 'omniflow-supervisor');
+      write('export-status', 'Downloaded the observations and decisions recorded so far.');
+    } catch (error) {
+      write('export-status', error.status === 409 ? error.message : unavailable(error));
+    } finally {
+      el('export-log').disabled = closed;
+    }
+  };
   window.addEventListener('offline', () => { snapshot = null; drawViewer(); });
   window.addEventListener('online', poll);
   setInterval(drawViewer, 500);

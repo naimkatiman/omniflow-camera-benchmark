@@ -81,10 +81,13 @@
       <p>For a candidate alert, inspect the location and record whether the floor team confirms the blockage.</p>
       <div class="actions"><button id="confirm" class="primary" type="button" disabled>Confirm obstruction</button><button id="dismiss" type="button" disabled>Dismiss alert</button></div>
       <p id="decision" role="status"></p>
+      <div class="actions"><button id="export-log" type="button">Download supervisor log (CSV)</button></div>
+      <p class="small">After the take ends, download the log before this session expires. It includes observations, alert times and floor decisions. <a href="https://github.com/naimkatiman/omniflow-camera-benchmark/tree/benchmark/evaluation">Score a reviewed recording</a>.</p>
+      <p id="export-status" class="small" role="status"></p>
     </section>
     <p id="message" class="feedback" role="status"></p>
     <p id="restart" hidden><a href="./">Start another session</a></p>
-    <section class="panel"><h2>Data sent</h2><p class="note">The trial sends timestamped aggregate counts, sequence numbers and connection metadata. Camera footage stays off the uplink. A session expires after 30 minutes.</p></section>
+    <section class="panel"><h2>Data sent</h2><p class="note">The trial sends aggregate counts and connection metadata. Recorded inputs include a file fingerprint and clip time so reviewers can match the log to local footage. The relay keeps the observation and decision log for the session’s 30-minute lifetime. Video stays on the source device.</p></section>
   </main>
   <footer><a href="https://github.com/naimkatiman/omniflow-camera-benchmark#readme">Field trial instructions</a><a href="https://omniflow-camera-benchmark.pages.dev/benchmark.html">Lisbon benchmark</a></footer>
 </body>

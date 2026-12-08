@@ -1,0 +1,144 @@
+import * as THREE from './vendor/three.module.js';
+
+const ink = '#124a45', jade = '#237d6f', pale = '#a8cbb7', brass = '#d6a55d';
+const cream = '#ffefd2', tile = '#e4c9a6', coral = '#e56e50', wood = '#986749';
+const coats = [coral, '#d99d39', '#317d7c', '#d18887', '#697563', '#f4c08d'];
+const faces = ['#8e583f', '#bf8b61', '#d7aa83', '#9d6451'];
+
+export function mountWorld(host, { onSelect } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const canvas = renderer.domElement;
+  canvas.style.cssText = 'display:block;width:100%;height:100%;';
+  canvas.setAttribute('aria-hidden', 'true');
+  host.append(canvas);
+  const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-8,8,5,-5,.1,100);
+  const sun = new THREE.DirectionalLight('#fff1cf', 2.05);
+  sun.position.set(-4, 9, 7);
+  scene.add(sun, new THREE.HemisphereLight('#fffcf3','#c4b6a3',1.95));
+  const shape = new THREE.Shape();
+  shape.moveTo(-.5,0); shape.lineTo(-.5,1.5); shape.lineTo(.5,1.5); shape.lineTo(.5,0);
+  shape.lineTo(.36,0); shape.lineTo(.36,.70); shape.bezierCurveTo(.36,.98,.19,1.1,0,1.24);
+  shape.bezierCurveTo(-.19,1.1,-.36,.98,-.36,.70); shape.lineTo(-.36,0); shape.closePath();
+  const forms = {
+    box: new THREE.BoxGeometry(1,1,1), pill: new THREE.SphereGeometry(.5,12,8),
+    drum: new THREE.CylinderGeometry(.5,.5,1,12), taper: new THREE.CylinderGeometry(.36,.50,1,12),
+    arch: new THREE.ExtrudeGeometry(shape,{depth:1, bevelEnabled:false,curveSegments:10})
+  };
+  const palette = new THREE.MeshStandardMaterial({roughness:.82,metalness:.02});
+  const batches = new Map(), meshes = [], poses = new THREE.Object3D();
+  function part(kind,x,y,z,sx,sy,sz,color,rz=0,ry=0,rx=0) {
+    if (!batches.has(kind)) batches.set(kind,[]);
+    batches.get(kind).push([x,y,z,sx,sy,sz,color,rz,ry,rx]);
+  }
+  const box=(...v)=>part('box',...v), pill=(...v)=>part('pill',...v), drum=(...v)=>part('drum',...v);
+  function flush() {
+    for(const [kind,items] of batches){
+      const mesh=new THREE.InstancedMesh(forms[kind],palette,items.length);
+      items.forEach(([x,y,z,sx,sy,sz,col,rz,ry,rx],i)=>{
+        poses.position.set(x,y,z); poses.scale.set(sx,sy,sz); poses.rotation.set(rx,ry,rz); poses.updateMatrix();
+        mesh.setMatrixAt(i,poses.matrix); mesh.setColorAt(i,new THREE.Color(col));
+      });
+      scene.add(mesh);meshes.push(mesh);
+    }
+    batches.clear();
+  }
+
+  // The stepped plinth and veranda are built at the scale of the people.
+  box(0,-.30,0,12.3,.30,6.55,ink);
+  box(0,-.13,0,12.42,.12,6.69,brass);
+  box(0,-.05,0,12.50,.14,6.77,cream);
+  for(let i=0;i<12;i++) for(let j=0;j<7;j++)
+    box(-5.66+i*1.03,.029,-2.88+j*.96,1.019,.02,.949,((i+j)%2)?'#ead4b8':'#f5dfc1');
+  box(.1,.082,1.72,12.12,.033,1.24,pale);
+  for(const z of [1.08,2.36]) box(.1,.091,z,12.12,.04,.048,jade);
+  for(let n=0;n<10;n++) box(-5.48+n*1.21,.112,1.72,.54,.02,.035,cream);
+
+  // Three adjoining shop bays and the raised rear cornice.
+  for(const [x,width,wall] of [[-4.15,3.40,jade],[-.48,3.67,'#cf9e65'],[3.55,4.12,'#4b9b90']]){
+    box(x,1.08,-2.83,width,2.1,.35,wall);
+    box(x,2.17,-2.84,width+.10,.16,.53,cream);
+    box(x,2.31,-2.86,width+.18,.13,.56,ink);
+    for(const dx of [-.31,.31]){
+      box(x+dx*width,1,-2.59,.18,1.96,.24,cream);
+      box(x+dx*width,.17,-2.55,.31,.22,.33,pale);
+      box(x+dx*width,2.02,-2.52,.36,.16,.38,brass);
+    }
+    part('arch',x,.14,-2.61,width*.68,1.18,.20,cream);
+    box(x, .94,-2.57,width*.49,1.62,.055,ink);
+    box(x,.50,-2.21,width*.50,.80,.59,wall);
+    box(x,.95,-2.18,width*.57,.12,.76,cream);
+  }
+  function till(x) {
+    box(x,.39,-.91,1.63,.74,.92,jade);
+    box(x,.77,-.89,1.77,.12,1.01,cream);
+    box(x,.36,-.435,1.39,.44,.045,pale);
+    for(let j=0;j<8;j++) box(x-.57+j*.16,.36,-.40,.045,.36,.028,jade);
+    box(x+.43,.91,-.87,.36,.17,.28,ink);
+    box(x+.44,1.05,-.94,.42,.25,.07,'#304643',0,0,-.18);
+  }
+  till(.90);till(3.57);
+  for(const [x,z] of [[-5.46,-.48],[-4.30,-.48],[4.76,.35]]){
+    drum(x,.28,z,.60,.50,.60,wood);
+    pill(x,.78,z,.83,.88,.78,jade);
+    pill(x-.13,1.02,z,.48,.54,.45,'#77a76d');
+  }
+  function person(x,z,i,staff=false) {
+    const skin=faces[i%faces.length],coat=staff?ink:coats[i%coats.length],floor=.12;
+    for(const dir of [-1,1]){
+      box(x+dir*.075,floor+.19,z,.11,.30,.13,ink);
+      box(x+dir*.075,floor+.055,z+.033,.13,.07,.20,'#493f38');
+    }
+    part('taper',x,floor+.45,z,.34,.33,.29,coat);
+    pill(x,floor+.72,z,.245,.29,.24,skin);
+    pill(x,floor+.815,z-.021,.256,.145,.24,i%4===0?ink:'#463632');
+    for(const d of [-1,1]) pill(x+d*.166, floor+.46,z,.106,.25,.13,coat,d*.15);
+    /*PERSON*/
+  }
+  person(.7,-1.70,3,true);person(-3.75,-1.36,8);person(-2.62,.63,11);person(5.29,-.61,2);
+  /*BUILD*/
+  flush();
+  const fixedCount=meshes.length;
+  let model={stage:'normal',waiting:3,interrupted:false,lanes:1};
+  function dynamic(){
+    for(const mesh of meshes.splice(fixedCount)){scene.remove(mesh);mesh.dispose();}
+    const count=Math.max(0,Math.min(36,Math.round(Number(model.waiting)||0)));
+    for(let i=0;i<count;i++){
+      const lane=model.lanes>1?i%2:0, k=model.lanes>1?Math.floor(i/2):i;
+      const x=(lane?3.55:.84)-Math.max(0,k-4)*.60;
+      const z=-.01+Math.min(4,k)*.40+Math.min(Math.max(0,k-11),4)*.16;
+      person(Math.max(-5.66,x),z,i);
+    }
+    if(model.lanes>1)person(3.53,-1.63,2,true);
+    const mark=model.interrupted?'#8b8780':count>5?coral:jade;
+    for(const x of [.87,3.55]) drum(x,.858,-.65,.17,.06,.17,x>3&&model.lanes<2?'#aba69a':mark);
+    /*STATE*/
+    flush();
+  }
+  let view='overview', angle=0;
+  function draw(){
+    const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+    renderer.setSize(w,h,false);
+    const aspect=w/h, half=Math.max(4.0,7.6/aspect);
+    camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
+    const target=new THREE.Vector3(0,.80,0);
+    let az=.48+angle, distance=20, elevation=11.3;
+    /*CAMERA*/
+    camera.position.set(target.x+Math.sin(az)*distance,target.y+elevation,target.z+Math.cos(az)*distance);
+    camera.lookAt(target);camera.updateProjectionMatrix();renderer.render(scene,camera);
+  }
+  const observer=new ResizeObserver(draw);observer.observe(host);
+  function setView(next){view=next||'overview';draw();}
+  /*INPUT*/
+  function update(next){model={...model,...next};dynamic();draw();}
+  function dispose(){
+    observer.disconnect();
+    /*DISPOSE*/
+    for(const mesh of meshes)mesh.dispose();
+    for(const geo of Object.values(forms))geo.dispose();
+    palette.dispose();renderer.dispose();canvas.remove();
+  }
+  update(model);
+  return {update,dispose,setView};
+}

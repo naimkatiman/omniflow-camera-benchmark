@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { BellRing, Check, Loader, Minus, Plus, Users, type LucideIcon } from 'lucide-react'
 import { useApp } from '../../state/store'
-import type { CounterState, ZoneState } from '../../sim/types'
+import type { CounterState } from '../../sim/types'
 import { stateColor } from '../../theme/tokens'
 import { lightState, stageLook } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
@@ -15,10 +15,6 @@ const COUNTER_TIP: Record<CounterState, string> = { open: 'Open', opening: 'Open
 const GAUGE_SEGMENTS = 10
 const THRESHOLD_MIN = 1
 const THRESHOLD_MAX = 8
-
-function spillState(p: number): ZoneState {
-  return p >= 0.75 ? 'blocked' : p >= 0.5 ? 'spilling' : p >= 0.25 ? 'building' : 'clear'
-}
 
 /** The one live parameter: people standing in the walkway before an alert is raised. */
 function SpillThreshold(): ReactNode {
@@ -38,14 +34,17 @@ function SpillThreshold(): ReactNode {
   )
 }
 
-/** The checkout screen: counters, the line, how much walkway is left, and the chance of a spill. */
+/**
+ * The checkout screen: counters, the line, and the walkway. The walkway is one figure, the clear width left for
+ * people passing the queue, out of its full width: 0.0 m is a blocked walkway. While it is still open a second
+ * row gives the chance of the queue reaching it; once the queue stands in it that forecast has nothing left to say.
+ */
 export function PayDevice(): ReactNode {
   const snap = useSnap()
   const c = snap.checkout
   const w = snap.walkway
   const look = stageLook(snap, 'pay')
   const walk = lightState(w.light)
-  const spill = spillState(c.pSpill5)
   const lit = Math.round(clamp(c.pSpill5, 0, 1) * GAUGE_SEGMENTS)
   const lanes = Math.max(c.counters.length, c.lanesNeeded)
 
@@ -78,28 +77,27 @@ export function PayDevice(): ReactNode {
           </span>
         </span>
       </div>
-      <div className="of-meter" data-tip="Clear walkway width" data-tip-pos="above" aria-label={`Clear walkway width ${w.clearWidthM.toFixed(1)} of ${w.fullWidthM} metres`}>
-        <span className="of-label">Walkway</span>
+      <div className="of-meter" data-tip="Width left for people passing the queue" data-tip-pos="above" aria-label={`Clear walkway width ${w.clearWidthM.toFixed(1)} of ${w.fullWidthM} metres`}>
+        <span className="of-label">Walkway clear</span>
         <span className="of-dim">
           <i style={{ width: `${clamp(w.clearWidthM / w.fullWidthM, 0, 1) * 100}%`, background: look.uncertain ? undefined : stateColor[walk] }} />
         </span>
         <span className="of-meter__value">
           <StateGlyph kind={look.uncertain ? 'uncertain' : walk} size={14} />
-          <span className="of-num">{look.uncertain ? DASH : w.clearWidthM.toFixed(1)}</span><span className="of-label">m</span>
+          <span className="of-num">{look.uncertain ? DASH : w.clearWidthM.toFixed(1)}</span><span className="of-label">/ {w.fullWidthM} m</span>
         </span>
       </div>
-      <div className="of-meter" data-tip="Chance the queue spills within 5 min" data-tip-pos="above" aria-label={`Chance of spilling within 5 minutes: ${Math.round(c.pSpill5 * 100)} percent`}>
-        <span className="of-label">Spill risk</span>
-        <span className="of-gauge" aria-hidden>
-          {Array.from({ length: GAUGE_SEGMENTS }, (_, i) => (
-            <i key={i} style={i < lit && !look.uncertain ? { background: stateColor[spill] } : undefined} />
-          ))}
-        </span>
-        <span className="of-meter__value">
-          <StateGlyph kind={look.uncertain ? 'uncertain' : spill} size={14} />
-          <span className="of-num">{look.uncertain ? DASH : Math.round(c.pSpill5 * 100)}</span><span className="of-label">%</span>
-        </span>
-      </div>
+      {w.light !== 'red' && (
+        <div className="of-meter of-fade" data-tip="Chance the queue reaches the walkway within 5 min, predicted" data-tip-pos="above" aria-label={`Chance of the queue reaching the walkway within 5 minutes: ${Math.round(c.pSpill5 * 100)} percent`}>
+          <span className="of-label">Spill in 5 min</span>
+          <span className="of-gauge" aria-hidden>
+            {Array.from({ length: GAUGE_SEGMENTS }, (_, i) => <i key={i} className={i < lit && !look.uncertain ? 'is-lit' : ''} />)}
+          </span>
+          <span className="of-meter__value">
+            <span className="of-num of-pred">{look.uncertain ? DASH : `${Math.round(c.pSpill5 * 100)}%`}</span>
+          </span>
+        </div>
+      )}
       <SpillThreshold />
     </DeviceShell>
   )

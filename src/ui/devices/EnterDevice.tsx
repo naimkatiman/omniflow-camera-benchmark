@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LogIn, LogOut } from 'lucide-react'
+import { LogIn, LogOut, type LucideIcon } from 'lucide-react'
 import type { Snapshot } from '../../sim/types'
 import { stageLook } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
@@ -41,30 +41,43 @@ function InsideSpark({ snap, uncertain }: { snap: Snapshot; uncertain: boolean }
   )
 }
 
-/** The manager screen at the entrance: how full, how fast it is filling, and where it will be in five minutes. */
+interface RateProps { icon: LucideIcon; word: string; tip: string; value: number; uncertain: boolean }
+
+/** One door rate with its own name. The two rates share one unit, printed once under them. */
+function Rate({ icon, word, tip, value, uncertain }: RateProps): ReactNode {
+  return (
+    <span className="of-enter__rate" data-tip={tip} data-tip-pos="right">
+      <Ico icon={icon} size={18} />
+      <span className="of-label of-enter__way">{word}</span>
+      {uncertain ? <span className="of-num">{DASH}</span> : <Num className="of-num" value={value} />}
+    </span>
+  )
+}
+
+/**
+ * The manager screen at the entrance: how many are inside against the store limit, how fast people come and go,
+ * and where the count will be in five minutes. The measured count is the large figure; the forecast is smaller
+ * and set as a prediction.
+ */
 export function EnterDevice(): ReactNode {
   const snap = useSnap()
   const s = snap.store
   const look = stageLook(snap, 'enter')
   return (
-    <DeviceShell stage="enter" name="Store" look={look}>
+    <DeviceShell stage="enter" name="Entrance" look={look}>
       <div className="of-enter__top">
-        <CountRing count={s.inside} capacity={s.capacity} look={look} size={124} forecast={s.forecast5} />
+        <CountRing count={s.inside} capacity={s.capacity} look={look} size={124} forecast={s.forecast5} tag="inside" />
         <div className="of-enter__rates" aria-label={`${s.inPerMin} in and ${s.outPerMin} out per minute`}>
-          <span className="of-enter__rate" data-tip="Entering per minute" data-tip-pos="right">
-            <Ico icon={LogIn} size={18} />{look.uncertain ? <span className="of-num">{DASH}</span> : <Num className="of-num" value={s.inPerMin} />}
-          </span>
-          <span className="of-enter__rate" data-tip="Leaving per minute" data-tip-pos="right">
-            <Ico icon={LogOut} size={18} />{look.uncertain ? <span className="of-num">{DASH}</span> : <Num className="of-num" value={s.outPerMin} />}
-          </span>
-          <span className="of-label">/ min</span>
+          <Rate icon={LogIn} word="In" tip="Entering per minute" value={s.inPerMin} uncertain={look.uncertain} />
+          <Rate icon={LogOut} word="Out" tip="Leaving per minute" value={s.outPerMin} uncertain={look.uncertain} />
+          <span className="of-label of-faint of-enter__unit">/min</span>
         </div>
       </div>
-      <div className="of-enter__ahead" aria-label={`Forecast ${Math.round(s.forecast5)} in 5 minutes, between ${Math.round(s.forecastLo)} and ${Math.round(s.forecastHi)}`}>
+      <div className="of-enter__ahead" aria-label={`Forecast ${Math.round(s.forecast5)} inside in 5 minutes, between ${Math.round(s.forecastLo)} and ${Math.round(s.forecastHi)}`}>
         <InsideSpark snap={snap} uncertain={look.uncertain} />
-        <div className="of-enter__readout">
-          <Num className="of-num of-enter__f5" value={s.forecast5} />
+        <div className="of-enter__readout" data-tip="Predicted count inside in 5 minutes, with its 10 to 90 percent range" data-tip-pos="above">
           <span className="of-label">+5 min</span>
+          <Num className="of-num of-pred of-enter__f5" value={s.forecast5} />
           <span className="of-label of-faint">{Math.round(s.forecastLo)}{DASH}{Math.round(s.forecastHi)}</span>
         </div>
       </div>

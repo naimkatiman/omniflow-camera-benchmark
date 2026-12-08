@@ -13,7 +13,7 @@ const SAMPLE_S = 10
 const KEY_STEP_S = 30
 const TICK_EVERY_S = 600
 
-interface ChartPaths { arrival: string; observed: string; backfilled: string; bands: [number, number][] }
+interface ChartPaths { arrival: string; arrivalLine: string; observed: string; backfilled: string; bands: [number, number][] }
 
 /** Everything the chart draws from the series. Rebuilt only when the engine hands over new arrays. */
 function buildPaths(snap: Snapshot): ChartPaths {
@@ -25,6 +25,7 @@ function buildPaths(snap: Snapshot): ChartPaths {
   const first = (H - (arrivalProfile[0] / peakArrival) * (H - 14)).toFixed(1)
   const last = (H - (arrivalProfile[arrivalProfile.length - 1] / peakArrival) * (H - 14)).toFixed(1)
   const arrival = arrivalProfile.length ? `M0 ${H}L0 ${first}L${top.join('L')}L${W} ${last}L${W} ${H}Z` : ''
+  const arrivalLine = arrivalProfile.length ? `M0 ${first}L${top.join('L')}L${W} ${last}` : ''
 
   const scale = Math.max(snap.store.capacity, ...series.inside) * 1.08
   const y = (v: number): number => H - 2 - (v / scale) * (H - 8)
@@ -37,7 +38,7 @@ function buildPaths(snap: Snapshot): ChartPaths {
     if (i > 0 && series.backfilled[i]) backfilled += `M${x(series.t[i - 1]).toFixed(1)} ${y(series.inside[i - 1]).toFixed(1)}L${point}`
   })
   const bands = runs(series.blocked).map(([a, b]): [number, number] => [x(series.t[a]), x(series.t[b - 1] + SAMPLE_S)])
-  return { arrival, observed, backfilled, bands }
+  return { arrival, arrivalLine, observed, backfilled, bands }
 }
 
 function raisedKind(incident: Incident): GlyphKind {
@@ -80,6 +81,7 @@ function TimeChart(): ReactNode {
   const headS = dragS ?? snap.timeS
   const pct = (t: number): string => `${clamp(t / durationS, 0, 1) * 100}%`
   const ticks = Array.from({ length: Math.floor(durationS / TICK_EVERY_S) + 1 }, (_, i) => i * TICK_EVERY_S)
+  const nowX = (snap.timeS / durationS) * W
 
   return (
     <div
@@ -88,8 +90,16 @@ function TimeChart(): ReactNode {
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDragS(null)} onKeyDown={onKey}
     >
       <svg className="of-tl__svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden focusable={false}>
-        <path className="of-tl__arrival" d={paths.arrival} />
-        <rect className="of-tl__veil" x={(snap.timeS / durationS) * W} y={0} width={W - (snap.timeS / durationS) * W} height={H} />
+        <defs>
+          <clipPath id="of-tl-past"><rect x={0} y={0} width={nowX} height={H} /></clipPath>
+          <clipPath id="of-tl-ahead"><rect x={nowX} y={0} width={W - nowX} height={H} /></clipPath>
+        </defs>
+        {/* Planned arrivals: solid where they have happened, a dashed outline where they are still a plan. With the link down the plan is all there is to go on, so it fades. */}
+        <path className="of-tl__arrival" d={paths.arrival} clipPath="url(#of-tl-past)" />
+        <g className={`of-tl__ahead${snap.link.down ? ' is-stale' : ''}`} clipPath="url(#of-tl-ahead)">
+          <path className="of-tl__plan-fill" d={paths.arrival} />
+          <path className="of-tl__plan" d={paths.arrivalLine} />
+        </g>
         {paths.bands.map(([a, b]) => <rect key={a} className="of-tl__band" x={a} y={0} width={Math.max(2, b - a)} height={H} />)}
         <path className="of-tl__observed" d={paths.observed} />
         {paths.backfilled && <path className="of-tl__backfilled" d={paths.backfilled} />}

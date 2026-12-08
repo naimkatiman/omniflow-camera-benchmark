@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Check, Dices, Footprints, Hourglass, Shirt, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, Dices, Footprints, Hourglass, Shirt, type LucideIcon } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { Spread } from '../../sim/types'
 import { useShadowSnap, useSnap } from '../lib/hooks'
@@ -56,13 +56,26 @@ function Change({ base, omni, verdict }: ChangeProps): ReactNode {
   )
 }
 
+/** The mark the 30-seed spread is drawn with on every bar, repeated in the button that ran the seeds so it explains itself. */
+function SpreadKey(): ReactNode {
+  return (
+    <svg className="of-score__key" width="22" height="12" viewBox="0 0 22 12" aria-hidden focusable={false}>
+      <path d="M2 1.5v9M20 1.5v9M2 6h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="10" cy="6" r="3" fill="var(--card)" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  )
+}
+
 interface ArmBarProps { arm: 'base' | 'omni'; value: number; scale: number; spread: Spread | null; wins: boolean }
 
-/** One arm of one metric: the single run on screen as a bar, and under it the 30-seed quartiles with a median tick. */
+/**
+ * One arm of one metric. The bar is the run on screen. The 30-seed quartiles and median are drawn across it on
+ * the bar's own centre line, in ink, so the two share a baseline and a scale and cannot be read as one measurement.
+ */
 function ArmBar({ arm, value, scale, spread, wins }: ArmBarProps): ReactNode {
   const pct = (v: number): string => `${Math.min(100, (v / scale) * 100)}%`
   return (
-    <div className={`of-score__arm of-score__arm--${arm}${wins ? ' is-win' : ''}`}>
+    <div className={`of-score__arm of-score__arm--${arm}${wins ? ' is-win' : ''}`} aria-label={`${arm === 'base' ? 'Baseline' : 'OmniFlow'} ${mmss(value)}${wins ? ', better' : ''}`}>
       <div className="of-score__track">
         <span className="of-score__bar" style={{ width: pct(value) }} />
         {spread && (
@@ -73,7 +86,6 @@ function ArmBar({ arm, value, scale, spread, wins }: ArmBarProps): ReactNode {
         )}
       </div>
       <span className="of-score__value">{mmss(value)}</span>
-      <span className="of-score__win" aria-label={wins ? 'Better' : undefined}>{wins && <Ico icon={Check} size={12} />}</span>
     </div>
   )
 }
@@ -100,10 +112,11 @@ export function Scoreboard(): ReactNode {
         <button
           type="button" className={`of-btn of-btn--secondary of-score__run${monteCarlo ? ' is-done' : ''}`}
           onClick={runMonteCarlo} disabled={running || monteCarlo !== null}
-          aria-label={monteCarlo ? `${seedCount} seeds compared` : `Compare across ${seedCount} seeds`}
+          aria-label={monteCarlo ? `${seedCount} seeds compared: quartiles and median drawn on each bar` : `Compare across ${seedCount} seeds`}
+          data-tip={monteCarlo ? 'Quartiles and median of 30 other seeds. Bars are this run' : undefined} data-tip-pos="above-end"
         >
           {running && <span className="of-score__progress" style={{ width: `${Math.round(progress * 100)}%` }} />}
-          <Ico icon={monteCarlo ? Check : Dices} size={16} />
+          {monteCarlo ? <SpreadKey /> : <Ico icon={Dices} size={16} />}
           <span>{running ? `${Math.round(progress * seedCount)} / ${seedCount}` : `${seedCount} seeds`}</span>
         </button>
       </header>
@@ -125,6 +138,51 @@ export function Scoreboard(): ReactNode {
           )
         })}
       </div>
+      <details className="of-score__more">
+        <summary className="of-score__more-summary of-label">More measures</summary>
+        <style>{`
+.of-score__more { margin-top: .5rem; }
+.of-score__more-summary { cursor: pointer; padding: .35rem 0; }
+.of-score__table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.of-score__table caption { padding: .25rem 0; text-align: left; }
+.of-score__table th, .of-score__table td { padding: .3rem .5rem; text-align: right; white-space: nowrap; }
+.of-score__table thead th, .of-score__table tbody th { text-align: left; font-weight: 600; }
+.of-score__table tbody th { width: 100%; }
+@media (max-width: 30rem) {
+  .of-score__table { table-layout: fixed; }
+  .of-score__table th, .of-score__table td { font-size: .75rem; padding: .25rem; }
+}
+`}</style>
+        <table className="of-score__table">
+          <caption className="of-score__table-caption of-label">
+            Both arms of seed {main.seed}, predicted in simulation
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Measure</th>
+              <th scope="col">Baseline</th>
+              <th scope="col">OmniFlow</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Time over capacity</th>
+              <td>{mmss(shadow.metrics.overCapS)}</td>
+              <td>{mmss(main.metrics.overCapS)}</td>
+            </tr>
+            <tr>
+              <th scope="row">Shoppers served</th>
+              <td>{shadow.metrics.served}</td>
+              <td>{main.metrics.served}</td>
+            </tr>
+            <tr>
+              <th scope="row">Staff-hours</th>
+              <td>{((shadow.staff.length * shadow.timeS) / 3600).toFixed(2)}</td>
+              <td>{((main.staff.length * main.timeS) / 3600).toFixed(2)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
     </section>
   )
 }

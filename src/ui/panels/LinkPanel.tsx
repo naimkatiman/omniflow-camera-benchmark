@@ -16,7 +16,9 @@ const MAX_RTT_MS = Math.max(...ORDER.map((id) => LINK_PROFILES[id].rttMs))
 
 /**
  * Opened from the link chip, which already carries the age of the newest count. Here: the simulated profiles as
- * one delay scale, a one-tap outage, and what the link carried against what video would have needed.
+ * one delay scale with where the selected one's figures come from, and what the link carried against what video
+ * would have needed. The outage is a small switch in the header. While the link is down the delays are greyed:
+ * nothing is arriving, so a delay of 31 ms would contradict the chip.
  */
 export function LinkPanel(): ReactNode {
   const snap = useSnap()
@@ -30,13 +32,19 @@ export function LinkPanel(): ReactNode {
   const sentPct = Math.max(MIN_BAR_PCT, (link.bytesSent / Math.max(1, link.bytesVideoEquivalent)) * 100)
 
   return (
-    <section className="of-panel of-card of-in" data-testid="link-panel" data-panel="link" data-panel-fill="1" role="dialog" aria-label="Simulated link">
+    <section className={`of-panel of-card of-in${link.down ? ' is-down' : ''}`} data-testid="link-panel" data-panel="link" data-panel-fill="1" role="dialog" aria-label="Simulated link">
       <header className="of-panel__head">
         <span className="of-link__title" data-tip="Round trip time of each simulated profile" data-tip-pos="right">
           <span className="of-strong">Delay</span>
           <span className="of-label">ms</span>
         </span>
         {link.down && <StateGlyph kind="uncertain" size={18} />}
+        <button
+          type="button" className="of-iconbtn of-panel__tool" data-testid="drop-link" disabled={link.down} onClick={() => dropLink(DROP_S)}
+          aria-label={`Drop the simulated link for ${DROP_S} seconds`} data-tip={`Drop the link for ${DROP_S} s`} data-tip-pos="left"
+        >
+          <Ico icon={Unplug} size={16} />
+        </button>
         <button type="button" className="of-iconbtn of-panel__close" aria-label="Close link panel" onClick={() => setPanel(null)}>
           <Ico icon={X} size={16} />
         </button>
@@ -59,6 +67,8 @@ export function LinkPanel(): ReactNode {
           )
         })}
       </div>
+      {/* Where the selected profile's figures come from, in the panel itself and not only on hover. */}
+      <p className="of-link__source">Source: {LINK_PROFILES[profile].provenance}</p>
       <div className="of-diet" aria-label={`Sent as counts: ${sent.value} ${sent.unit}. Continuous video would have needed ${video.value} ${video.unit}, and was never sent`}>
         <span className="of-diet__track" data-tip="Video was never sent. Size assumes 2 Mbps" data-tip-pos="above">
           <span className="of-diet__bar of-diet__bar--video" />
@@ -69,10 +79,6 @@ export function LinkPanel(): ReactNode {
           <span><i className="of-diet__dot of-diet__dot--video" />Video <span className="of-strong">{video.value}</span> {video.unit}</span>
         </div>
       </div>
-      <button type="button" className="of-btn of-btn--secondary of-btn--block" data-testid="drop-link" disabled={link.down} onClick={() => dropLink(DROP_S)}>
-        <Ico icon={Unplug} size={16} />
-        Drop {DROP_S} s
-      </button>
     </section>
   )
 }

@@ -7,7 +7,7 @@ import { Num } from '../widgets/Num'
 
 interface Cell { key: string; icon: LucideIcon; label: string; tip: string; value: number; format?: (v: number) => string }
 
-/** Bottom right: three numbers at most, each tagged as simulated. */
+/** Bottom right: three numbers at most, each tagged as simulated with the dashed ring the Simulation pill names. */
 export function Headline(): ReactNode {
   const m = useSnap().metrics
   const cells: Cell[] = [
@@ -25,7 +25,6 @@ export function Headline(): ReactNode {
           </div>
         ))}
       </div>
-      <span className="of-headline__legend"><SimMark />simulated</span>
     </section>
   )
 }

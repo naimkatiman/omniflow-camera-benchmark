@@ -93,16 +93,23 @@
 }
 .of-enter__rate {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: baseline;
+  gap: 6px;
   color: var(--ink-soft);
 }
-.of-enter__rate .of-num {
-  font-size: 28px;
-  color: var(--ink);
+.of-enter__rate svg {
+  align-self: center;
 }
-.of-enter__rates .of-label {
-  padding-left: 28px;
+.of-enter__way {
+  width: 22px;
+}
+/* Under the two figures, in line with them: past the icon and the name. */
+.of-enter__unit {
+  margin: -4px 0 0 52px;
+}
+.of-enter__rate .of-num {
+  font-size: 26px;
+  color: var(--ink);
 }
 .of-enter__ahead {
   display: flex;
@@ -119,9 +126,10 @@
   gap: 4px;
   min-width: 0;
 }
+/* Smaller than the measured count in the ring: a forecast must not outweigh the measurement. */
 .of-enter__f5 {
-  font-size: 34px;
-  color: var(--system);
+  font-size: 22px;
+  line-height: 28px;
 }
 .of-spark {
   overflow: visible;
@@ -240,17 +248,10 @@
   padding: 0 6px 10px;
 }
 .of-browse__flow {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
   color: var(--ink-faint);
+  transition: color 320ms var(--ease-out);
 }
-.of-browse__moved {
-  font-size: 20px;
-}
-.of-browse__moved.is-on,
-.of-browse__moved.is-on + svg {
+.of-browse__flow.is-on {
   color: var(--system);
 }
 .of-browse__stock {
@@ -302,18 +303,22 @@
   background: var(--system);
   color: var(--card);
 }
-.of-fit__rooms {
+/* The eight doors as a small map with its key: which rooms, not how many. The count above is the figure. */
+.of-fit__doors {
   display: flex;
-  justify-content: space-between;
-  padding: 12px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.of-fit__key {
+.of-fit__rooms {
   display: flex;
   justify-content: space-between;
-  margin-top: -6px;
-  padding: 0 12px;
+}
+.of-fit__key {
+  display: flex;
+  gap: 14px;
 }
 .of-fit__key li {
   display: inline-flex;
@@ -373,7 +378,7 @@
 }
 .of-meter {
   display: grid;
-  grid-template-columns: 58px 1fr 70px;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 10px;
   color: var(--ink-soft);
@@ -427,6 +432,10 @@
   border-radius: 2px;
   background: var(--line);
   transition: background-color 260ms var(--ease-out);
+}
+/* A chance, not a state: lit in ink, never in a state colour. */
+.of-gauge i.is-lit {
+  background: var(--ink-soft);
 }
 .of-stepper {
   display: flex;
@@ -580,12 +589,18 @@
   height: 40px;
   padding: 0 12px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--clear) 12%, var(--card));
-  color: var(--clear);
+  background: var(--paper);
   font-size: 13px;
 }
-.of-task__done .of-strong {
-  color: var(--ink);
+.of-task__why {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.of-task__why .of-body {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
 }
 /* Nothing to do is a state of its own, drawn in the middle of the screen the way a phone app shows an empty inbox. */
 .of-task--idle {
@@ -620,7 +635,7 @@
   color: var(--card);
 }
 .of-task--done .of-task__icon {
-  background: var(--clear);
+  background: var(--ink);
 }
 .of-task__title {
   margin-top: 2px;
@@ -714,46 +729,28 @@
 }
 .of-pool {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: auto;
 }
 .of-pool li {
+  flex: 1 1 40%;
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 0 6px;
+  padding: 0 10px;
   border-radius: 12px;
   background: var(--card);
-}
-.of-pool__icon {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
   color: var(--ink-soft);
 }
-.of-pool__chip {
-  display: inline-grid;
-  place-items: center;
-  min-width: 32px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 8px;
-  background: var(--paper);
-  font-size: 12px;
-  font-weight: 700;
+.of-pool li .of-num {
+  margin-left: auto;
+  font-size: 17px;
+  color: var(--ink);
 }
-.of-pool__chip.is-eligible {
-  background: var(--card);
+.of-pool li.is-mine {
   box-shadow: inset 0 0 0 1.5px var(--system);
-  color: var(--system);
-}
-.of-pool__chip.is-active {
-  background: var(--system);
-  box-shadow: none;
-  color: var(--card);
 }
 
 @media (max-height: 900px), (max-width: 1500px) {

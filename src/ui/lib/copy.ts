@@ -34,13 +34,17 @@ export const ACTIONS: Record<ActionId, ActionCopy> = {
   no_action: { name: 'Do nothing', icon: CircleSlash, needs: '' },
 }
 
-/** The engine's rule keys (Incident.rule). The early checkout warning turns into the walkway alert in place, so the title follows the rule, not the stage. */
+/**
+ * The engine's rule keys (Incident.rule). The early checkout warning turns into the walkway alert in place, so the
+ * title follows the rule, not the stage. A title uses a state word (Blocked, Building) only where the zone is in
+ * that state whenever the rule fires, so a title never disagrees with the zone's own marker.
+ */
 const RULE_TITLES: Record<string, string> = {
   queue_spill_forecast: 'Queue will reach walkway',
   queue_in_walkway_10s: 'Queue blocks walkway',
-  zone_a_over_capacity_20s: 'Zone A over limit',
-  fitting_queue_4_for_30s: 'Fitting queue building',
-  store_forecast_over_capacity_5min: 'Store nearing capacity',
+  zone_a_over_capacity_20s: 'Zone A blocked',
+  fitting_queue_4_for_30s: 'Long fitting queue',
+  store_may_reach_capacity_5min: 'Nearing capacity',
   task_not_accepted_60s: 'Task not accepted',
 }
 
@@ -49,9 +53,9 @@ export function incidentTitle(incident: Incident): string {
   const known = RULE_TITLES[incident.rule]
   if (known) return known
   switch (incident.stage) {
-    case 'enter': return 'Store nearing capacity'
-    case 'browse': return incident.area === 'B' ? 'Zone B over limit' : 'Zone A over limit'
-    case 'fit': return 'Fitting queue building'
+    case 'enter': return 'Nearing capacity'
+    case 'browse': return incident.area === 'B' ? 'Zone B blocked' : 'Zone A blocked'
+    case 'fit': return 'Long fitting queue'
     case 'pay': return 'Queue blocks walkway'
     case 'staff': return 'Task not accepted'
   }
@@ -80,23 +84,60 @@ export function blockerWords(blocker: string | null): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-export const confidenceWord: Record<Confidence, string> = { high: 'High', likely: 'Likely', uncertain: 'Uncertain' }
+export const confidenceWord: Record<Confidence, string> = { high: 'Confident', likely: 'Likely', uncertain: 'Uncertain' }
+
+export interface MeasureCopy {
+  /** Names the seconds the rule's symptom holds: an option's predicted.blockedS and the outcome's blockedS. */
+  symptom: string
+  /** The same, under a card whose title already names the place. */
+  symptomShort: string
+  symptomTip: string
+  /** What the rule counts (evidence.waiting) and the forecast receipt plots, for tooltips and for screen readers. */
+  metric: string
+}
+
+/**
+ * Each rule counts its own thing, so each stage has its own words for the engine's shared fields. The count itself
+ * is printed once, on the device card of the stage, which is always open beside the full alert.
+ */
+export const MEASURES: Record<StageId, MeasureCopy> = {
+  pay: { symptom: 'Walkway blocked', symptomShort: 'Blocked', symptomTip: 'Time the walkway is blocked', metric: 'Checkout queue' },
+  browse: { symptom: 'Zone A blocked', symptomShort: 'Blocked', symptomTip: 'Time zone A is over its limit', metric: 'People in zone A' },
+  fit: { symptom: 'Long queue', symptomShort: 'Long queue', symptomTip: 'Time the fitting queue is four or more', metric: 'Fitting queue' },
+  enter: { symptom: 'Walkway blocked', symptomShort: 'Walkway blocked', symptomTip: 'Time the walkway is blocked', metric: 'People in the store' },
+  staff: { symptom: 'Walkway blocked', symptomShort: 'Blocked', symptomTip: 'Time the walkway is blocked', metric: 'Checkout queue' },
+}
+
+/** The word for an action that is in effect, on the manager's card and on the staff phone. */
+export const ACTIVE_WORD = 'Active'
 
 /** The four steps a dispatched incident walks through, and the single word shown for the current one. */
 export const FOLLOW_STEPS: readonly { status: IncidentStatus; word: string }[] = [
   { status: 'dispatched', word: 'Sent' },
   { status: 'accepted', word: 'Accepted' },
-  { status: 'actioned', word: 'In effect' },
-  { status: 'verified', word: 'Verified' },
+  { status: 'actioned', word: ACTIVE_WORD },
+  { status: 'verified', word: 'Checked' },
 ]
 
-export interface TaskGroup { key: string; icon: LucideIcon; tip: string; tasks: StaffTask[] }
+/** True or false once the engine has checked the action against its measure; null before that, or with no verdict. */
+export function verdict(incident: Incident): boolean | null {
+  return incident.status === 'verified' ? incident.outcome?.improved ?? null : null
+}
 
-/** Staff pool grouped by where people are working. Icons carry the group, so no labels are needed. */
+/** Where an incident has got to, in one or two words. Once checked it is the engine's verdict. */
+export function followWord(incident: Incident): string | null {
+  const worked = verdict(incident)
+  if (worked !== null) return worked ? 'Worked' : 'No change'
+  return FOLLOW_STEPS.find((s) => s.status === incident.status)?.word ?? null
+}
+
+export interface TaskGroup { key: string; icon: LucideIcon; /** One word beside the head count. */ label: string; tip: string; tasks: StaffTask[] }
+
+/** Staff pool grouped by where people are working. */
 export const TASK_GROUPS: readonly TaskGroup[] = [
-  { key: 'floor', icon: Store, tip: 'Shop floor', tasks: ['floor'] },
-  { key: 'fitting', icon: Shirt, tip: 'Fitting rooms', tasks: ['fitting'] },
-  { key: 'counter', icon: CreditCard, tip: 'Checkout counters', tasks: ['counter1', 'counter2', 'counter3'] },
-  { key: 'queue', icon: Route, tip: 'Queue marshal', tasks: ['queue_marshal'] },
-  { key: 'break', icon: Coffee, tip: 'On break', tasks: ['break'] },
+  { key: 'floor', icon: Store, label: 'Floor', tip: 'Shop floor', tasks: ['floor'] },
+  { key: 'fitting', icon: Shirt, label: 'Fitting', tip: 'Fitting rooms', tasks: ['fitting'] },
+  { key: 'counter', icon: CreditCard, label: 'Counters', tip: 'Checkout counters', tasks: ['counter1', 'counter2', 'counter3'] },
+  { key: 'queue', icon: Route, label: 'Queue', tip: 'Queue marshal', tasks: ['queue_marshal'] },
+  { key: 'break', icon: Coffee, label: 'Break', tip: 'On break', tasks: ['break'] },
 ]

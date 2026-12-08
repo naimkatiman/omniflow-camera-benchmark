@@ -98,6 +98,16 @@
   color: var(--ink-faint);
 }
 
+/* A predicted figure: lighter than a measured one and underlined with dashes, the numeral form of a dashed line. */
+.of-pred {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink-soft);
+  text-decoration: underline dashed color-mix(in srgb, currentColor 50%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
 /* Cards: one family. */
 .of-card {
   background: var(--card);

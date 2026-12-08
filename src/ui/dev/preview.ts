@@ -19,8 +19,10 @@ const isFixture = params.get('fixture') === '1'
 /**
  * The frozen snapshot holds its incident before any decision, so on its own it can never show the staff shot
  * (cook/SHOTS.md S05: the phone with the task and its accept button). That one shot defaults to the sent state.
+ * The browse and fitting shots default to their own incident in effect, as the engine reaches them: the full card
+ * takes the whole right column, and the camera composes around it.
  */
-const SHOT_DEFAULTS: Record<string, string> = { S05: 'sent' }
+const SHOT_DEFAULTS: Record<string, string> = { S03: 'signeffect', S04: 'attendant', S05: 'sent' }
 const shotId = (params.get('shot') ?? '').slice(0, 3).toUpperCase()
 const uiState = isFixture ? params.get('ui') ?? SHOT_DEFAULTS[shotId] ?? null : null
 /** The comparison shot needs a second arm that differs, or the fixture compares a snapshot with itself. */
@@ -74,8 +76,15 @@ function build(snap: Snapshot, state: string): Snapshot {
     case 'verified':
       return withIncident(snap, {
         ...decided, status: 'verified', actionedAtS: 790, receipt: receipt(RECEIPT_STEPS),
-        outcome: { blockedSBefore: 96, blockedSAfter: 12, peakBefore: 14, peakAfter: 6 },
+        outcome: { blockedSBefore: 96, blockedSAfter: 12, peakBefore: 14, peakAfter: 6, improved: true },
       }, { timeS: 1050 })
+    // Checked and found no better: the sign at seed 7, where zone A stayed over its limit.
+    case 'nochange':
+      return withIncident(snap, {
+        stage: 'browse', area: 'A', rule: 'zone_a_over_capacity_20s', confidence: 'high', decidedAtS: 742, chosen: 'redirect_to_b', staffId: 'S4',
+        status: 'verified', actionedAtS: 749, receipt: receipt(RECEIPT_STEPS),
+        outcome: { blockedSBefore: 54, blockedSAfter: 120, peakBefore: 36, peakAfter: 40, improved: false },
+      }, { timeS: 1050, sign: { active: true, stockB: 46, divertedSoFar: 4 } })
     case 'watching':
       return withIncident(snap, { status: 'watching', decidedAtS: 750.4 }, { timeS: 768 })
     case 'withheld':
@@ -115,6 +124,16 @@ function build(snap: Snapshot, state: string): Snapshot {
         zones: { ...snap.zones, A: { ...snap.zones.A, count: 22, state: 'building', overCapS: 0 }, B: { ...snap.zones.B, count: 16, state: 'building' } },
         fitting: { ...snap.fitting, attendant: true, free: 3, queue: 4, waitAvgS: 95, rooms: snap.fitting.rooms.map((r) => (r.state === 'reset' ? { ...r, state: 'free' as const } : r)) },
       }
+    case 'signeffect':
+      return withIncident(snap, {
+        stage: 'browse', area: 'A', rule: 'zone_a_over_capacity_20s', confidence: 'high', decidedAtS: 742, chosen: 'redirect_to_b', staffId: 'S4',
+        status: 'actioned', actionedAtS: 749, receipt: receipt(9),
+      }, { sign: { active: true, stockB: 46, divertedSoFar: 4 } })
+    case 'attendant':
+      return withIncident(snap, {
+        stage: 'fit', area: 'C', rule: 'fitting_queue_4_for_30s', confidence: 'high', decidedAtS: 741, chosen: 'assign_fitting_attendant', staffId: 'S2',
+        status: 'actioned', actionedAtS: 752, receipt: receipt(9),
+      }, { fitting: { ...snap.fitting, attendant: true } })
     case 'backfill':
       return {
         ...snap,

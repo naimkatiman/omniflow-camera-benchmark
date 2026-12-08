@@ -43,6 +43,10 @@
   flex-direction: column;
   gap: var(--gap);
 }
+/* The comparison has no headline card: its scoreboard and the timeline run the full width, under both stores. */
+.of--compare .of-bottom {
+  right: var(--m);
+}
 
 /* Brand */
 .of-brand {
@@ -103,6 +107,10 @@
 .of-rail__btn:active .of-rail__disc {
   transform: scale(0.94);
 }
+/* In the comparison the state shapes would be about one of the two stores without saying which, so the rail drops them. */
+.of--compare .of-rail__dot {
+  display: none;
+}
 .of-rail__dot {
   position: absolute;
   top: -4px;
@@ -140,11 +148,7 @@
   transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 120ms var(--ease-out);
 }
 .of-chip {
-  flex: 1;
-  padding-right: 12px;
-}
-.of-chip .of-pill {
-  margin-left: auto;
+  flex: none;
 }
 .of-chip:hover,
 .of-toggle:hover {
@@ -157,11 +161,6 @@
 .of-chip[aria-expanded='true'] {
   border-color: var(--system);
 }
-.of-chip__age {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 .of-chip__icon {
   color: var(--system);
 }
@@ -171,9 +170,6 @@
 .of-chip--down {
   border-color: var(--uncertain);
   background: var(--hatch), color-mix(in srgb, var(--uncertain) 10%, var(--card));
-}
-.of-chip--down .of-pill--sim {
-  background: var(--card);
 }
 .of-toggle {
   font-weight: 600;
@@ -261,10 +257,22 @@
 .of-tl__arrival {
   fill: color-mix(in srgb, var(--ink) 15%, var(--card));
 }
-/* What has not happened yet is the same plan, drawn lighter. */
-.of-tl__veil {
-  fill: var(--card);
-  opacity: 0.62;
+/* What has not happened yet is the same plan as a dashed outline: a prediction, not a record. */
+.of-tl__ahead {
+  transition: opacity 320ms var(--ease-out);
+}
+.of-tl__ahead.is-stale {
+  opacity: 0.3;
+}
+.of-tl__plan-fill {
+  fill: color-mix(in srgb, var(--ink) 4%, var(--card));
+}
+.of-tl__plan {
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
 }
 .of-tl__band {
   fill: color-mix(in srgb, var(--blocked) 18%, transparent);
@@ -441,23 +449,6 @@
 .of-headline__num {
   font-size: 34px;
 }
-/* A tab on the card's edge, in the same dashed language as the Simulation pill. */
-.of-headline__legend {
-  position: absolute;
-  top: -10px;
-  right: 14px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 20px;
-  padding: 0 8px 0 6px;
-  border: 1px dashed var(--ink-faint);
-  border-radius: 999px;
-  background: var(--card);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
 
 /* Scoreboard (compare mode) */
 .of-score {
@@ -505,9 +496,9 @@
 }
 .of-score__run.is-done {
   opacity: 1;
-  color: var(--system);
-  box-shadow: inset 0 0 0 1px var(--system-soft);
-  background: var(--system-soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--paper);
 }
 .of-score__progress {
   position: absolute !important;
@@ -554,38 +545,19 @@
 }
 .of-score__arm {
   display: grid;
-  grid-template-columns: 1fr 40px 18px;
-  align-items: start;
-  gap: 8px;
-}
-/* The tick sits on the arm that did better, so the winner is found without reading a number. */
-.of-score__win {
-  display: grid;
-  place-items: center;
-  width: 18px;
+  grid-template-columns: 1fr 44px;
+  align-items: center;
+  gap: 10px;
   height: 18px;
-  border-radius: 50%;
 }
-.of-score__arm.is-win .of-score__win {
-  background: currentColor;
-}
-.of-score__arm.is-win .of-score__win svg {
-  color: var(--card);
-}
+/* The arm that did better keeps full ink; the other steps back. No tick: a tick beside a prediction reads as "verified". */
 .of-score__metric:not(.is-equal) .of-score__arm:not(.is-win) .of-score__value {
   color: var(--ink-soft);
   font-weight: 600;
 }
-.of-score__arm--base.is-win {
-  color: var(--ink-soft);
-}
 .of-score__track {
   position: relative;
   height: 10px;
-  margin-top: 4px;
-}
-.of-score__track:has(.of-score__spread) {
-  height: 20px;
 }
 .of-score__bar {
   position: absolute;
@@ -594,38 +566,35 @@
   height: 10px;
   min-width: 4px;
   border-radius: 5px;
+  background: var(--ink-faint);
   transition: width 420ms var(--ease-out);
 }
-.of-score__arm--base {
-  color: var(--ink-faint);
+.of-score__arm--omni .of-score__bar {
+  background: var(--system);
 }
-.of-score__arm--omni {
-  color: var(--system);
-}
-.of-score__bar {
-  background: currentColor;
-}
+/* 30-seed quartiles and median, on the bar's own centre line. */
 .of-score__spread {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 13px;
-  height: 7px;
+  inset: 0;
+  color: var(--ink);
 }
 .of-score__iqr {
   position: absolute;
-  top: 3px;
-  height: 1.5px;
+  top: 4px;
+  height: 2px;
   background: currentColor;
+  box-shadow: 0 0 0 1px var(--card);
 }
 .of-score__iqr::before,
 .of-score__iqr::after {
   content: '';
   position: absolute;
-  top: -2px;
-  width: 1.5px;
-  height: 5.5px;
+  top: -5px;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
   background: currentColor;
+  box-shadow: 0 0 0 1px var(--card);
 }
 .of-score__iqr::before {
   left: 0;
@@ -636,12 +605,15 @@
 .of-score__median {
   position: absolute;
   top: 0;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
   border-radius: 50%;
   background: var(--card);
   border: 2px solid currentColor;
+}
+.of-score__key {
+  color: var(--ink);
 }
 .of-score__value {
   font-size: 15px;

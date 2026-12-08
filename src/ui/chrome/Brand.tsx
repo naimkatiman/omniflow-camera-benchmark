@@ -3,9 +3,12 @@ import { LampCeiling, MoonStar, ShieldCheck, Thermometer } from 'lucide-react'
 import { useApp } from '../../state/store'
 import { useSnap } from '../lib/hooks'
 import { mmss } from '../lib/format'
-import { BrandMark, Ico } from '../widgets/glyphs'
+import { BrandMark, Ico, SimMark } from '../widgets/glyphs'
 
-/** Top left: the mark, the name, the Simulation pill, the scenario clock, and three quiet icon switches. */
+/**
+ * Top left: the mark, the name, the Simulation pill, the scenario clock, and three quiet icon switches. The pill
+ * carries the dashed ring that tags simulated values everywhere else, so this is where that ring gets its word.
+ */
 export function Brand(): ReactNode {
   const snap = useSnap()
   const theme = useApp((s) => s.theme)
@@ -17,10 +20,10 @@ export function Brand(): ReactNode {
   const nextTheme = theme === 'cny' ? 'raya' : 'cny'
 
   return (
-    <header className="of-brand of-card" data-panel="brand">
+    <header className="of-brand of-card" data-panel="brand" data-panel-row="1">
       <BrandMark size={32} />
       <span className="of-brand__name">OmniFlow</span>
-      <span className="of-pill of-pill--sim">Simulation</span>
+      <span className="of-pill of-pill--sim"><SimMark />Simulation</span>
       <span className="of-divider" />
       <span className="of-brand__clock" role="timer" aria-label="Scenario time">
         <span className="of-strong">{mmss(snap.timeS)}</span>

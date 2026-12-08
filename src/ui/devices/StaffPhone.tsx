@@ -1,9 +1,9 @@
 import { useRef, type ReactNode } from 'react'
-import { BadgeCheck, Check, CircleCheck, Footprints } from 'lucide-react'
+import { BadgeCheck, Check, Footprints, Zap } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { ActionId, Incident, Snapshot, StaffView } from '../../sim/types'
-import { arrivedAtS, fallbackS, isOnSite } from '../lib/arrival'
-import { ACTIONS, TASK_GROUPS } from '../lib/copy'
+import { fallbackLeft, isOnSite } from '../lib/arrival'
+import { ACTIONS, ACTIVE_WORD, TASK_GROUPS, incidentTitle } from '../lib/copy'
 import { phoneIncident } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
 import { clamp, mmss } from '../lib/format'
@@ -31,11 +31,11 @@ function useWalk(incident: Incident | null, who: StaffView | null): Walk {
   return { progress: longest.current.length > 0 ? clamp(1 - left / longest.current.length, 0, 1) : 1, leftM: left }
 }
 
-/** The training a task asks for, where the engine tracks one. Used to ring the people who could take it. */
+/** The training a task asks for, where the engine tracks one. Used to count the people who could take it. */
 const SKILL: Partial<Record<ActionId, 'cashier' | 'fitting'>> = { open_counter_3: 'cashier', assign_fitting_attendant: 'fitting' }
 
 type Phase = 'new' | 'walking' | 'arrived' | 'done'
-const PHASE_WORD: Record<Phase, string> = { new: 'New', walking: 'On the way', arrived: 'Arrived', done: 'In effect' }
+const PHASE_WORD: Record<Phase, string> = { new: 'New', walking: 'On the way', arrived: 'Arrived', done: ACTIVE_WORD }
 
 function phaseOf(incident: Incident, onSite: boolean): Phase {
   if (incident.status === 'dispatched') return 'new'
@@ -67,7 +67,7 @@ function Countdown({ leftS, totalS }: CountdownProps): ReactNode {
 
 interface TaskProps { incident: Incident; walk: Walk; /** Everyone sent is at the place of the task. */ onSite: boolean; /** Seconds until the engine acts without a tap, and out of how many. */ auto: CountdownProps | null }
 
-/** The task as it lands on the staff phone: what to do, where, and the one answer that moves it on. */
+/** The task as it lands on the staff phone: what to do, why, when it was sent, and the one answer that moves it on. */
 function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
   const staffReply = useApp((s) => s.staffReply)
   const action = ACTIONS[incident.chosen ?? 'verify_on_floor']
@@ -77,10 +77,15 @@ function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
   return (
     <div className={`of-task of-task--${phase} of-in`} key={`${incident.id}-${incident.status}`}>
       <div className="of-task__head">
-        <span className="of-task__icon"><Ico icon={phase === 'done' ? Check : action.icon} size={22} /></span>
+        <span className="of-task__icon"><Ico icon={phase === 'done' ? Zap : action.icon} size={22} /></span>
         <span className={`of-pill ${phase === 'done' ? 'of-pill--ink' : 'of-pill--system'}`}>{PHASE_WORD[phase]}</span>
       </div>
       <span className="of-task__title">{action.name}</span>
+      {/* Why the task exists and when the manager sent it: the alert's own title and the scenario clock. */}
+      <div className="of-task__why">
+        <span className="of-body">{incidentTitle(incident)}</span>
+        {incident.decidedAtS !== null && <span className="of-label">Sent {mmss(incident.decidedAtS)}</span>}
+      </div>
       {/* The walk still to do, in metres: the task name already says where. */}
       {!verify && phase !== 'done' && (
         <div className={`of-task__walk${phase === 'new' ? '' : ' is-walking'}`} role="progressbar" aria-label="Walk to the task" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(walk.progress * 100)}>
@@ -91,7 +96,7 @@ function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
       )}
       {phase === 'done' && incident.actionedAtS !== null && (
         <div className="of-task__done" aria-label={`In effect since ${mmss(incident.actionedAtS)}`}>
-          <Ico icon={CircleCheck} size={16} /><span className="of-strong">{mmss(incident.actionedAtS)}</span>
+          <span className="of-label">Since</span><span className="of-strong">{mmss(incident.actionedAtS)}</span>
         </div>
       )}
       {phase === 'new' && (
@@ -125,19 +130,23 @@ function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
 
 interface PoolProps { snap: Snapshot; activeId: string | null; skill: 'cashier' | 'fitting' | null }
 
-/** The shared pool of six, by role id and grouped by where each one is working. A ring marks who is trained for the task on screen. */
+/**
+ * The shared pool of six, as a head count for each place people are working. Role ids are in the tooltip: six
+ * bare ids on a phone read as codes. An outline marks the place the person holding this phone is in.
+ */
 function Pool({ snap, activeId, skill }: PoolProps): ReactNode {
   return (
     <ul className="of-pool" aria-label="Staff pool">
       {TASK_GROUPS.map((g) => {
         const members = snap.staff.filter((s) => g.tasks.includes(s.task))
         if (!members.length) return null
+        const trained = skill ? members.filter((s) => s[skill]).length : 0
+        const tip = `${g.tip}: ${members.map((s) => s.id).join(', ')}${skill ? `. Trained for this task: ${trained}` : ''}`
         return (
-          <li key={g.key} data-tip={g.tip} data-tip-pos="right">
-            <span className="of-pool__icon"><Ico icon={g.icon} size={16} /></span>
-            {members.map((s) => (
-              <span key={s.id} className={`of-pool__chip${s.id === activeId ? ' is-active' : ''}${skill && s[skill] ? ' is-eligible' : ''}`}>{s.id}</span>
-            ))}
+          <li key={g.key} className={members.some((s) => s.id === activeId) ? 'is-mine' : ''} data-tip={tip} data-tip-pos="right">
+            <Ico icon={g.icon} size={16} />
+            <span className="of-label">{g.label}</span>
+            <span className="of-num">{members.length}</span>
           </li>
         )
       })}
@@ -161,9 +170,7 @@ export function StaffPhone(): ReactNode {
   const onSite = sent.length > 0 && sent.every(isOnSite)
   const staffId = incident?.staffId ?? who?.id ?? null
   const walk = useWalk(incident, who)
-  const sinceS = incident && onSite ? arrivedAtS(snap, incident.id) : null
-  const totalS = who ? fallbackS(who.task) : 0
-  const auto = sinceS === null ? null : { leftS: clamp(totalS - (snap.timeS - sinceS), 0, totalS), totalS }
+  const auto = incident ? fallbackLeft(snap, incident) : null
   const skill = incident?.chosen ? SKILL[incident.chosen] ?? null : null
   const needs = incident ? ACTIONS[incident.chosen ?? 'verify_on_floor'].needs : ''
 
@@ -178,7 +185,7 @@ export function StaffPhone(): ReactNode {
         {incident ? (
           <>
             <div className="of-phone__who">
-              <span className="of-phone__avatar">{staffId ?? ''}</span>
+              <span className="of-phone__avatar" data-tip="Staff role id. Staff are never named" data-tip-pos="right">{staffId ?? ''}</span>
               {needs && <span className="of-phone__needs of-label"><Ico icon={BadgeCheck} size={16} />{needs}</span>}
             </div>
             <Task incident={incident} walk={walk} onSite={onSite} auto={auto} />

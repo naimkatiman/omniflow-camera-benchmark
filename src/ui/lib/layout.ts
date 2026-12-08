@@ -21,6 +21,11 @@ export const SAFE_GAP_PX = 16
 const PANEL = '[data-panel]'
 /** A panel inside a band owns the band's whole height for composition, so a card growing by a row does not move the camera. */
 const BAND = '[data-band]'
+/**
+ * A panel marked `data-panel-row="1"` owns its strip across the whole window: the top bar. Without this the camera
+ * would compose a tall subject up beside the brand card, and its far end would show cut off above and between the bars.
+ */
+const ROW = 'panelRow'
 
 interface Measured { panels: PanelRect[]; obstacles: ScreenRect[]; viewport: ViewportSize }
 
@@ -53,7 +58,7 @@ function same(a: Measured, b: Measured): boolean {
     const o = a.obstacles[i]
     const r = b.obstacles[i]
     return p.name === q.name && p.left === q.left && p.top === q.top && p.right === q.right && p.bottom === q.bottom
-      && o.top === r.top && o.bottom === r.bottom
+      && o.left === r.left && o.right === r.right && o.top === r.top && o.bottom === r.bottom
   })
 }
 
@@ -70,7 +75,8 @@ function measure(): void {
     panels.push({ name: el.dataset.panel ?? '', ...box })
     const bandEl = el.dataset.panelFill === '1' ? el.closest<HTMLElement>(BAND) : null
     const band = bandEl ? boxOf(bandEl, within) : null
-    obstacles.push(band ? { left: box.left, right: box.right, top: band.top, bottom: band.bottom } : box)
+    if (el.dataset[ROW] === '1') obstacles.push({ left: 0, right: viewport.width, top: box.top, bottom: box.bottom })
+    else obstacles.push(band ? { left: box.left, right: box.right, top: band.top, bottom: band.bottom } : box)
   })
   const next = { panels, obstacles, viewport }
   if (same(measured, next)) return
@@ -87,7 +93,7 @@ function schedule(): void {
 export function watchLayout(el: HTMLElement): () => void {
   root = el
   const mutations = new MutationObserver(schedule)
-  mutations.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-panel', 'data-panel-fill'] })
+  mutations.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-panel', 'data-panel-fill', 'data-panel-row'] })
   const sizes = new ResizeObserver(schedule)
   sizes.observe(el)
   // Cards change height without any node being added (a number gains a digit, a list gains a row).

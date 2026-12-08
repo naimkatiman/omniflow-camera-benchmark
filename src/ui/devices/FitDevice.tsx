@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Hourglass, UserRoundCheck, UserRoundX, Users } from 'lucide-react'
+import { UserRoundCheck, UserRoundX } from 'lucide-react'
 import type { RoomState } from '../../sim/types'
 import { color } from '../../theme/tokens'
 import { stageLook } from '../lib/derive'
@@ -11,7 +11,7 @@ import { DeviceShell } from './DeviceShell'
 
 const ROOM_TIP: Record<RoomState, string> = { free: 'Free', occupied: 'Occupied', reset: 'Vacated, not yet checked' }
 
-/** The three door states, named once under the row so the shapes do not have to be guessed. */
+/** The door states, named under the row. Only the states on the row are named. */
 const KEY: readonly { state: RoomState; word: string }[] = [
   { state: 'free', word: 'Free' },
   { state: 'occupied', word: 'Busy' },
@@ -20,12 +20,12 @@ const KEY: readonly { state: RoomState; word: string }[] = [
 
 interface RoomDotProps { state: RoomState; size?: number }
 
-/** One room: an open ring when free, a solid ink dot when occupied, an amber diamond when it needs a reset. */
-function RoomDot({ state, size = 24 }: RoomDotProps): ReactNode {
+/** One room: an open ring when free, a quiet dot when occupied, an amber diamond when it needs a reset. */
+function RoomDot({ state, size = 16 }: RoomDotProps): ReactNode {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden focusable={false}>
-      {state === 'free' && <circle cx="12" cy="12" r="8.5" fill="none" stroke={color.clear} strokeWidth="3" />}
-      {state === 'occupied' && <circle cx="12" cy="12" r="10" fill={color.ink} />}
+      {state === 'free' && <circle cx="12" cy="12" r="8.5" fill="none" stroke={color.clear} strokeWidth="4" />}
+      {state === 'occupied' && <circle cx="12" cy="12" r="7" fill={color.inkFaint} />}
       {state === 'reset' && <path d="M12 2.5L21.5 12 12 21.5 2.5 12z" fill={color.building} stroke={color.building} strokeWidth="1.5" strokeLinejoin="round" />}
     </svg>
   )
@@ -35,6 +35,7 @@ function RoomDot({ state, size = 24 }: RoomDotProps): ReactNode {
 export function FitDevice(): ReactNode {
   const snap = useSnap()
   const f = snap.fitting
+  const present = KEY.filter((k) => f.rooms.some((r) => r.state === k.state))
   return (
     <DeviceShell stage="fit" name="Fitting" look={stageLook(snap, 'fit')}>
       <div className="of-fit__top">
@@ -49,19 +50,27 @@ export function FitDevice(): ReactNode {
           <Ico icon={f.attendant ? UserRoundCheck : UserRoundX} size={22} />
         </span>
       </div>
-      <ol className="of-fit__rooms" aria-label="Rooms">
-        {f.rooms.map((r) => (
-          <li key={r.id} data-tip={ROOM_TIP[r.state]} data-tip-pos="above" aria-label={`Room ${r.id + 1}: ${ROOM_TIP[r.state]}`}>
-            <RoomDot state={r.state} />
-          </li>
-        ))}
-      </ol>
-      <ul className="of-fit__key of-label" aria-hidden>
-        {KEY.map((k) => <li key={k.state}><RoomDot state={k.state} size={12} />{k.word}</li>)}
-      </ul>
+      <div className="of-fit__doors">
+        <ol className="of-fit__rooms" aria-label="Rooms">
+          {f.rooms.map((r) => (
+            <li key={r.id} data-tip={`Room ${r.id + 1}: ${ROOM_TIP[r.state]}`} data-tip-pos="above" aria-label={`Room ${r.id + 1}: ${ROOM_TIP[r.state]}`}>
+              <RoomDot state={r.state} />
+            </li>
+          ))}
+        </ol>
+        <ul className="of-fit__key of-label" aria-hidden>
+          {present.map((k) => <li key={k.state}><RoomDot state={k.state} size={12} />{k.word}</li>)}
+        </ul>
+      </div>
       <div className="of-stats">
-        <span className="of-stat" data-tip="People waiting" data-tip-pos="above"><Ico icon={Users} size={18} /><Num className="of-num" value={f.queue} /></span>
-        <span className="of-stat" data-tip="Average wait, min:sec" data-tip-pos="above"><Ico icon={Hourglass} size={18} /><Num className="of-num" value={f.waitAvgS} format={mmss} /></span>
+        <span className="of-stat of-stat--named" data-tip="People waiting for a room" data-tip-pos="above">
+          <span className="of-label">Queue</span>
+          <span className="of-stat__row"><Num className="of-num" value={f.queue} /></span>
+        </span>
+        <span className="of-stat of-stat--named" data-tip="Average wait for a room, min:sec" data-tip-pos="above">
+          <span className="of-label">Wait</span>
+          <span className="of-stat__row"><Num className="of-num" value={f.waitAvgS} format={mmss} /></span>
+        </span>
       </div>
     </DeviceShell>
   )

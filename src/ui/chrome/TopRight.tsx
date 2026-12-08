@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react'
-import { Clock, Columns2, History, RadioTower } from 'lucide-react'
+import { Columns2, History, RadioTower } from 'lucide-react'
 import { useApp } from '../../state/store'
-import { LINK_PROFILES } from '../../sim/layout'
+import { LINK_PROFILES, LOST_AFTER_S } from '../../sim/layout'
+import { zoneLook } from '../../theme/tokens'
 import { useSnap } from '../lib/hooks'
-import { tenths } from '../lib/format'
-import { Ico, StateGlyph } from '../widgets/glyphs'
+import { mmss, tenths } from '../lib/format'
+import { Ico, SimMark, StateGlyph } from '../widgets/glyphs'
 
-/** Link chip: which simulated profile is in use and how old the newest observation is. Opens the link panel. */
+/**
+ * Link chip: which simulated profile is in use. Opens the link panel. While counts arrive within a second or two
+ * their age is in the tooltip only. When the link is down the chip takes the same word the zone markers carry
+ * and is the one place that says for how long.
+ */
 function LinkChip(): ReactNode {
   const snap = useSnap()
   const profile = useApp((s) => s.link)
@@ -14,30 +19,30 @@ function LinkChip(): ReactNode {
   const setPanel = useApp((s) => s.setPanel)
   const link = snap.link
   const open = panel === 'link'
-  const age = link.down ? String(Math.round(link.ageS)) : tenths(link.ageS)
+  const age = tenths(link.ageS)
+  const downWord = zoneLook('clear', link.ageS > LOST_AFTER_S ? 'lost' : 'stale').word
 
   return (
     <button
       type="button" data-testid="link-chip"
       className={`of-chip of-card${link.down ? ' of-chip--down' : ''}`}
       aria-expanded={open} aria-haspopup="dialog"
-      aria-label={link.down ? `Simulated link is down. Data stale for ${age} seconds` : `Simulated link, ${LINK_PROFILES[profile].label}. Newest observation ${age} seconds old`}
+      aria-label={link.down ? `Simulated link is down. Newest count is ${Math.round(link.ageS)} seconds old` : `Simulated link, ${LINK_PROFILES[profile].label}. Newest count is ${age} seconds old`}
+      data-tip={link.down ? 'Simulated link, down' : `Simulated link. Newest count ${age} s old`}
       onClick={() => setPanel(open ? null : 'link')}
     >
       {link.down ? (
         <>
           <StateGlyph kind="uncertain" size={20} />
-          <span className="of-strong">Stale {age} s</span>
+          <span className="of-strong">{downWord} {mmss(link.ageS)}</span>
         </>
       ) : (
         <>
           <Ico icon={link.backfilling ? History : RadioTower} size={18} className={link.backfilling ? 'of-chip__backfill' : 'of-chip__icon'} />
           <span className="of-strong">{LINK_PROFILES[profile].label}</span>
-          {/* The clock says what the seconds are (age of the newest count), so they are not read against the delay in milliseconds. */}
-          <span className="of-chip__age of-soft"><Ico icon={Clock} size={14} />{age} s</span>
         </>
       )}
-      <span className="of-pill of-pill--sim">Simulated link</span>
+      <SimMark size={12} />
     </button>
   )
 }
@@ -59,7 +64,7 @@ function CompareToggle(): ReactNode {
 /** Top right: the compare toggle beside the link chip. */
 export function TopRight(): ReactNode {
   return (
-    <div className="of-tr" data-panel="links">
+    <div className="of-tr" data-panel="links" data-panel-row="1">
       <CompareToggle />
       <LinkChip />
     </div>

@@ -2,18 +2,18 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight, Layers } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { Incident, IncidentStatus } from '../../sim/types'
-import { FOLLOW_STEPS, confidenceWord, incidentTitle } from '../lib/copy'
+import { followWord, incidentTitle } from '../lib/copy'
 import { isOpen, pickIncident, stageLook } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
 import { Ico } from '../widgets/glyphs'
-import { IncidentCard, StageDisc, Stopwatch } from './IncidentCard'
+import { IncidentCard, StageDisc, Stopwatch, discKind } from './IncidentCard'
 
 /** How long a dismissed or cleared card stays up, so the frozen stopwatch can be read before it leaves. */
 const LINGER_MS = 3600
 
 function pillWord(incident: Incident): string | null {
   if (incident.status === 'watching') return 'Watching'
-  return FOLLOW_STEPS.find((s) => s.status === incident.status)?.word ?? null
+  return followWord(incident)
 }
 
 /**
@@ -57,11 +57,11 @@ export function IncidentSlot(): ReactNode {
   })
   if (!incident) return null
 
-  const kind = stageLook(snap, incident.stage).kind
+  const look = stageLook(snap, incident.stage)
   if (full) {
     return (
       <IncidentCard
-        key={incident.id} incident={incident} nowS={snap.timeS} kind={kind} more={lingering ? 0 : pick.more}
+        key={incident.id} incident={incident} nowS={snap.timeS} kind={look.kind} more={lingering ? 0 : pick.more}
         onNext={() => pick.nextStage && setStage(pick.nextStage)}
       />
     )
@@ -78,13 +78,12 @@ export function IncidentSlot(): ReactNode {
       className={`of-incpill of-card of-in of-in--right${incident.withheld ? ' of-inc--uncertain' : ''}`}
       aria-label={`${incidentTitle(incident)}. Open`} onClick={open}
     >
-      <StageDisc stage={incident.stage} kind={incident.withheld ? 'uncertain' : kind} />
+      <StageDisc stage={incident.stage} kind={discKind(incident, look.kind)} />
       <span className="of-incpill__text">
         <span className="of-inc__title">{incidentTitle(incident)}</span>
         <span className="of-incpill__sub">
-          {incident.withheld ? <span className="of-label">{confidenceWord.uncertain}</span>
-            : word ? <span className="of-label of-incpill__status">{word}</span>
-              : <Stopwatch incident={incident} nowS={snap.timeS} compact />}
+          {/* Data too old to act on is the hatched card and the question mark on its disc; the words for it are in the header chip, once. */}
+          {word ? <span className="of-label of-incpill__status">{word}</span> : <Stopwatch incident={incident} nowS={snap.timeS} />}
         </span>
       </span>
       {pick.more > 0 && <span className="of-inc__stack"><Ico icon={Layers} size={14} />{pick.more}</span>}

@@ -32,9 +32,9 @@ export function BrowseDevice(): ReactNode {
       </div>
       <div className="of-browse__zones">
         <CountRing count={A.count} capacity={A.capacity} look={look(A.state, A.quality)} size={92} tag="A" />
-        <div className="of-browse__flow" data-tip="Shoppers pointed to zone B so far" data-tip-pos="above">
-          <span className={`of-browse__moved of-num${sign.active ? ' is-on' : ''}`}>{sign.divertedSoFar}</span>
-          <Ico icon={MoveRight} size={22} />
+        {/* The count of shoppers pointed to B is in the tooltip only: on the card it was a bare figure, and the two rings already show the move. */}
+        <div className={`of-browse__flow${sign.active ? ' is-on' : ''}`} data-tip={`Shoppers pointed to zone B so far: ${sign.divertedSoFar}`} data-tip-pos="above">
+          <Ico icon={MoveRight} size={26} />
         </div>
         <CountRing count={B.count} capacity={B.capacity} look={look(B.state, B.quality)} size={92} tag="B" />
       </div>

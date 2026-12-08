@@ -11,8 +11,7 @@ import { TopRight } from './chrome/TopRight'
 import { applyPreviewUiState } from './dev/preview'
 import { StageDevice } from './devices/StageDevice'
 import { IncidentSlot } from './incident/IncidentSlot'
-import { pickIncident } from './lib/derive'
-import { useHotkeys, useSnap } from './lib/hooks'
+import { useHotkeys } from './lib/hooks'
 import { watchLayout } from './lib/layout'
 import { LinkPanel } from './panels/LinkPanel'
 import { PrivacyPanel } from './panels/PrivacyPanel'
@@ -44,11 +43,9 @@ const wantsReadyFlag = new URLSearchParams(window.location.search).get('ready') 
  * cards and controls do.
  */
 export function Hud(): ReactNode {
-  const snap = useSnap()
   const started = useApp((s) => s.started)
   const compare = useApp((s) => s.compare)
   const panel = useApp((s) => s.panel)
-  const stage = useApp((s) => s.stage)
   const theme = useApp((s) => s.theme)
   const root = useRef<HTMLDivElement>(null)
   useHotkeys()
@@ -62,9 +59,9 @@ export function Hud(): ReactNode {
     if (wantsReadyFlag) (window as unknown as { __ready?: boolean }).__ready = true
   }, [])
 
-  // The right column is one stack. A full incident card or an open panel needs its height, so the headline yields.
-  const fullCard = pickIncident(snap, stage).full
-  const showHeadline = !compare && panel !== 'link' && !fullCard
+  // The headline numbers close the right column in every view but the comparison, whose scoreboard carries the same
+  // measures for both stores. So the bottom row keeps one width whatever card is open above it.
+  const showHeadline = !compare
 
   return (
     <div ref={root} className={`of${compare ? ' of--compare' : ''}`} style={cssVars(theme)}>

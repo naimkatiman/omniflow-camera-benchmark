@@ -39,27 +39,6 @@
   gap: 14px;
   padding: var(--pad);
 }
-/* More incidents behind this one: two card edges show under it. */
-.of-inc.has-stack::before,
-.of-inc.has-stack::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 12px;
-  right: 12px;
-  height: 6px;
-  border: 1px solid var(--line);
-  border-top: 0;
-  border-radius: 0 0 10px 10px;
-  background: var(--card);
-}
-.of-inc.has-stack::after {
-  top: calc(100% + 6px);
-  left: 24px;
-  right: 24px;
-  height: 5px;
-  background: var(--model);
-}
 .of-inc__head {
   display: flex;
   align-items: center;
@@ -92,6 +71,7 @@ button.of-inc__stack:hover {
   background: var(--line);
   color: var(--ink);
 }
+/* The decision clock: its name, then min:sec. */
 .of-watch {
   display: inline-flex;
   align-items: center;
@@ -99,13 +79,11 @@ button.of-inc__stack:hover {
   font-size: 15px;
   white-space: nowrap;
 }
-.of-watch.is-frozen {
-  align-self: flex-start;
-  gap: 6px;
+.of-watch svg {
   color: var(--ink-soft);
 }
-.of-watch.is-frozen svg {
-  color: var(--system);
+.of-watch.is-frozen {
+  color: var(--ink-soft);
 }
 .of-inc--uncertain {
   --hatch: repeating-linear-gradient(135deg, color-mix(in srgb, var(--uncertain) 16%, transparent) 0 1.5px, transparent 1.5px 7px);
@@ -121,7 +99,7 @@ button.of-inc__stack:hover {
   align-self: flex-start;
 }
 
-/* Evidence: three numbers and the confidence word. */
+/* The one fact under the title: how long a task has gone unanswered, or the confidence of a withheld alert. */
 .of-ev {
   display: flex;
   align-items: center;
@@ -141,23 +119,6 @@ button.of-inc__stack:hover {
 .of-ev__item .of-label {
   margin-right: 2px;
 }
-/* A cross-section of the walkway with the blocked share filled in. */
-.of-ev__walk {
-  width: 26px;
-  height: 10px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1.5px var(--ink-soft);
-  overflow: hidden;
-}
-.of-ev__walk i {
-  display: block;
-  height: 100%;
-  background: var(--blocked);
-  transition: width 320ms var(--ease-out);
-}
-.of-ev__conf {
-  margin-left: auto;
-}
 
 /* Option comparison */
 .of-opts {
@@ -167,9 +128,15 @@ button.of-inc__stack:hover {
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.of-opts__head {
-  align-self: flex-end;
+.of-opts__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
   margin-bottom: 2px;
+}
+.of-opts__head {
+  margin-left: auto;
   /* It says what every figure in the column below it is, so it is set as strongly as the option names. */
   color: var(--ink);
   font-size: 13px;
@@ -179,7 +146,7 @@ button.of-inc__stack:hover {
   position: relative;
   display: grid;
   grid-template-columns: 32px 1fr auto;
-  grid-template-rows: 22px 10px;
+  grid-template-rows: 22px 12px;
   column-gap: 10px;
   row-gap: 6px;
   align-items: center;
@@ -230,15 +197,40 @@ button.of-inc__stack:hover {
   white-space: nowrap;
 }
 .of-opt__value {
+  justify-self: end;
   font-size: 17px;
-  letter-spacing: -0.02em;
 }
+.of-opt.is-selected .of-opt__value {
+  color: var(--ink);
+}
+/* The track is the five minutes the forecast covers. */
 .of-opt__track {
-  grid-column: 2 / span 2;
+  grid-column: 2;
   position: relative;
   height: 10px;
   border-radius: 2px;
-  box-shadow: inset 0 -1px 0 var(--line);
+  background: var(--paper);
+}
+.of-opt.is-selected .of-opt__track {
+  background: color-mix(in srgb, var(--system) 10%, var(--card));
+}
+/* Where doing nothing ends: the gap between it and the bar is the saving. */
+.of-opt__ref {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink-soft);
+}
+.of-opt__saved {
+  justify-self: end;
+  line-height: 12px;
+  white-space: nowrap;
+}
+.of-opt__saved.is-less .of-strong {
+  color: var(--ink);
 }
 /* Segmented because it is a prediction: the thick-bar version of a dashed line. */
 .of-opt__bar {
@@ -251,18 +243,21 @@ button.of-inc__stack:hover {
 .of-opt.is-selected .of-opt__bar {
   background: repeating-linear-gradient(90deg, var(--system) 0 5px, transparent 5px 7px);
 }
+/* The recommended row is one line taller: its word sits inside the row, above the name. */
+.of-opt.is-rec {
+  grid-template-rows: 12px 22px 12px;
+  row-gap: 4px;
+}
+.of-opt.is-rec .of-opt__icon {
+  grid-row: 1 / span 3;
+}
 .of-opt__badge {
-  position: absolute;
-  top: -9px;
-  left: 52px;
-  height: 18px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--system);
-  color: var(--card);
+  grid-column: 2 / span 2;
+  color: var(--system);
   font-size: 11px;
   font-weight: 700;
-  line-height: 18px;
+  line-height: 12px;
+  letter-spacing: 0.02em;
 }
 .of-opt.is-blocked {
   color: var(--ink-faint);
@@ -319,6 +314,9 @@ button.of-inc__stack:hover {
 .of-follow__what .of-pill {
   background: var(--card);
 }
+.of-follow__who {
+  gap: 4px;
+}
 .of-steps {
   display: flex;
   align-items: flex-start;
@@ -363,6 +361,14 @@ button.of-inc__stack:hover {
   background: var(--system);
   color: var(--card);
   box-shadow: 0 0 0 4px var(--system-soft);
+}
+/* Checked and found no better: the last step is set in ink, not in the colour of a success. */
+.of-steps.is-flat li.is-current .of-steps__node {
+  background: var(--ink-soft);
+  box-shadow: 0 0 0 4px var(--paper);
+}
+.of-steps.is-flat .of-steps__word {
+  color: var(--ink);
 }
 .of-steps__word {
   position: absolute;
@@ -424,9 +430,17 @@ button.of-inc__stack:hover {
   stroke: var(--card);
   stroke-width: 2;
 }
+.of-receipt__band {
+  fill: color-mix(in srgb, var(--system) 14%, transparent);
+}
 .of-receipt__end {
   font-size: 12px;
   font-weight: 700;
+}
+.of-receipt__tick {
+  fill: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
 }
 .of-receipt__end--none {
   fill: var(--ink-faint);
@@ -455,30 +469,26 @@ button.of-inc__stack:hover {
 .of-receipt__key--none {
   border-top: 2px dotted var(--ink-faint);
 }
+/* One measure, before and after. */
 .of-outcome {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.of-outcome__pair {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 48px;
+  height: 44px;
   padding: 0 12px;
   border-radius: 12px;
   background: var(--paper);
   color: var(--ink-soft);
 }
+.of-outcome .of-label {
+  margin-right: auto;
+}
 .of-outcome__before {
   font-size: 15px;
   font-weight: 600;
-  text-decoration: line-through;
-  text-decoration-color: var(--ink-faint);
 }
 .of-outcome__after {
-  margin-left: auto;
-  font-size: 22px;
+  font-size: 20px;
   color: var(--ink);
 }
 
@@ -554,6 +564,14 @@ button.of-inc__stack:hover {
   height: 28px;
   margin: -2px -6px -2px 0;
 }
+.of-panel__tool {
+  width: 28px;
+  height: 28px;
+  margin: -2px 0;
+}
+.of-panel__tool:disabled {
+  opacity: 0.35;
+}
 .of-panel__head > .of-label:first-child {
   margin-right: auto;
 }
@@ -618,6 +636,27 @@ button.of-inc__stack:hover {
 .of-link__rtt {
   font-weight: 700;
   text-align: right;
+}
+/* Nothing is arriving: the delays are greyed so they do not read as live. */
+.of-panel.is-down .of-link__row[aria-checked='true'] {
+  background: var(--paper);
+}
+.of-panel.is-down .of-link__row[aria-checked='true'] .of-link__scale {
+  background: var(--line);
+}
+.of-panel.is-down .of-link__scale i,
+.of-panel.is-down .of-link__rtt {
+  opacity: 0.35;
+}
+.of-panel.is-down .of-link__row[aria-checked='true'] .of-link__scale i {
+  background: var(--ink-faint);
+}
+.of-link__source {
+  margin: -4px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--ink-soft);
 }
 /* What the link carried and what video would have needed, on one scale. */
 .of-diet {
@@ -779,9 +818,6 @@ button.of-inc__stack:hover {
   }
   .of-opt {
     padding: 8px 10px 10px 8px;
-  }
-  .of-opt__badge {
-    left: 48px;
   }
   .of-incpill {
     min-height: 58px;

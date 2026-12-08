@@ -66,16 +66,13 @@ const A = ZONES.A.rect
 const B = ZONES.B.rect
 const C = ZONES.C.rect
 const D = ZONES.D.rect
+/** The staff view shows the store from the middle of the sale zone eastwards: where the posts, the walkway and the counters are. */
+const STAFF_WEST_X = A.x0 + 7.5
 
 const SUBJECTS: Record<'overview' | StageId | 'compare', readonly Box[]> = {
   overview: STORE_BOXES,
-  // The doorway and its people counter in front, the walkway behind it, and the sale zone in the distance.
-  enter: [
-    // Floor level only: with the plinth face in the subject the bottom quarter of the frame was bare table.
-    box(STORE.x0, 0, A.z0, A.x1, 0, STORE.z1 + 0.5),
-    box(A.x0, 0, A.z0, A.x1, PEOPLE_Y, A.z1),
-    box(ENTRANCE.x0 - 0.6, 0, WALKWAY.z0, ENTRANCE.x1 + 2.2, 2.7, STORE.z1),
-  ],
+  // The doorway with its people counter and the privacy notice, and the stretch of walkway people step into.
+  enter: [box(ENTRANCE.x0 - 0.8, 0, WALKWAY.z0 - 0.5, ENTRANCE.x1 + 2.6, 2.7, STORE.z1 + 0.4)],
   // The crowded zone, the sign at its corner, and the zone the sign points to.
   browse: [
     box(A.x0, 0, A.z0, A.x1, PEOPLE_Y, A.z1),
@@ -83,20 +80,15 @@ const SUBJECTS: Record<'overview' | StageId | 'compare', readonly Box[]> = {
     box(SALE_SIGN[0] - 0.4, 0, SALE_SIGN[1] - 0.4, SALE_SIGN[0] + 0.4, FIXTURE_Y, SALE_SIGN[1] + 0.4),
   ],
   // The eight rooms, the waiting lane in front of them, and the display at the lane's mouth.
-  fit: [
-    box(C.x0, 0, STORE.z0, C.x1, CUBICLE.height + 0.25, CUBICLE.doorZ),
-    box(C.x0, 0, CUBICLE.doorZ, FITTING_DISPLAY[0] + 0.5, PEOPLE_Y, C.z1 + 0.4),
-  ],
-  // The counters, the whole line, and the stretch of walkway the line stands in, down to the exit.
+  fit: [box(C.x0, 0, STORE.z0, FITTING_DISPLAY[0] + 0.5, CUBICLE.height + 0.25, C.z1 + 0.4)],
+  // The counters, the whole line, the walkway it stands in, and the exit, down to the front edge of the base.
   pay: [
-    box(D.x0 + 1.6, 0, D.z0, D.x1, FIXTURE_Y, D.z1),
-    box(D.x0 + 1.6, 0, D.z1, STORE.x1, PEOPLE_Y, STORE.z1),
+    box(D.x0 + 1.4, 0, D.z0 - 0.2, STORE.x1 - 0.2, FIXTURE_Y, WALKWAY.z1),
+    box(D.x0 + 1.4, 0, WALKWAY.z1, STORE.x1 - 0.2, 0, SLAB_RECT.z1),
   ],
-  // The dispatch route: from the sales floor posts, along the walkway, to the counters.
-  staff: [
-    box(A.x0, 0, A.z0 + 1.6, A.x1, PEOPLE_Y, WALKWAY.z1),
-    box(A.x1, 0, D.z0, D.x1, FIXTURE_Y, WALKWAY.z1),
-  ],
+  // The dispatch route, from the sales floor posts along the walkway to the counters: the store from the middle of the
+  // sale zone eastwards, front to back. What lies west of that is under the phone.
+  staff: STORE_BOXES.map((b) => ({ min: [Math.max(b.min[0], STAFF_WEST_X), b.min[1], b.min[2]], max: [Math.max(b.max[0], STAFF_WEST_X), b.max[1], b.max[2]] })),
   // Both models and the name plates leaning in front of them.
   compare: [
     ...STORE_BOXES.map((b) => shifted(b, -COMPARE_HALF_GAP)),
@@ -105,15 +97,12 @@ const SUBJECTS: Record<'overview' | StageId | 'compare', readonly Box[]> = {
   ],
 }
 
-const overview: Framing = { subject: SUBJECTS.overview, azimuthDeg: 24, elevationDeg: 38, fov: 24, tiltShift: 1 }
-// Seen from just west of south: the west wall then runs straight up the frame beside the device card, so the card
-// lies over the table outside the store and everything to its right is shop floor.
-const enter: Framing = { subject: SUBJECTS.enter, azimuthDeg: -8, elevationDeg: 29, fov: 22, tiltShift: 0 }
-// Nearly square on: from further east the checkout queue, which another alert is about, slid under the headline card.
-const browse: Framing = { subject: SUBJECTS.browse, azimuthDeg: -10, elevationDeg: 44, fov: 22, tiltShift: 0.3 }
-const fit: Framing = { subject: SUBJECTS.fit, azimuthDeg: 12, elevationDeg: 30, fov: 22, tiltShift: 0 }
-const pay: Framing = { subject: SUBJECTS.pay, azimuthDeg: -18, elevationDeg: 40, fov: 22, tiltShift: 0 }
-const staff: Framing = { subject: SUBJECTS.staff, azimuthDeg: 12, elevationDeg: 47, fov: 22, tiltShift: 0.2 }
+const overview: Framing = { subject: SUBJECTS.overview, azimuthDeg: 24, elevationDeg: 32, fov: 24, tiltShift: 1 }
+const enter: Framing = { subject: SUBJECTS.enter, azimuthDeg: 16, elevationDeg: 42, fov: 22, tiltShift: 0 }
+const browse: Framing = { subject: SUBJECTS.browse, azimuthDeg: -12, elevationDeg: 52, fov: 22, tiltShift: 0.3 }
+const fit: Framing = { subject: SUBJECTS.fit, azimuthDeg: -22, elevationDeg: 46, fov: 22, tiltShift: 0 }
+const pay: Framing = { subject: SUBJECTS.pay, azimuthDeg: 6, elevationDeg: 46, fov: 22, tiltShift: 0 }
+const staff: Framing = { subject: SUBJECTS.staff, azimuthDeg: 12, elevationDeg: 48, fov: 22, tiltShift: 0.2 }
 const compare: Framing = { subject: SUBJECTS.compare, azimuthDeg: 0, elevationDeg: 50, fov: 24, tiltShift: 0.6 }
 
 export const CAMERA_PRESETS: Record<PresetId, Framing> = {

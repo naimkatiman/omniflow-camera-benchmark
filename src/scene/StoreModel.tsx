@@ -63,8 +63,6 @@ function Plate({ label }: PlateProps): ReactNode {
 export interface StoreModelProps {
   /** Plinth plate text, shown in the comparison. */
   label: string
-  /** No longer read: the card stands under the middle of the shopfront. Kept optional until StoreScene.tsx stops passing it. */
-  plateSide?: 'left' | 'right'
   /** The live layers for this store, in store-local coordinates. */
   children?: ReactNode
 }

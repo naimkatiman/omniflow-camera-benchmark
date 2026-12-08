@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A public evaluation of corridor occupancy on one CAVIAR camera clip, with sampled counts, annotated frames and reproducible methods.">
+  <title>Corridor occupancy benchmark | OmniFlow</title>
+  <style>
+    :root { color-scheme: light; --paper: #f5f4ee; --ink: #182e30; --muted: #4f615e; --line: #c7cec5; --accent: #006359; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 "Inter", system-ui, sans-serif; }
+    main, .bar, footer { width: min(1140px, calc(100% - 48px)); margin-inline: auto; }
+    .bar { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line); }
+    .brand { font-weight: 750; font-size: 1.25rem; letter-spacing: -.045em; }
+    a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    a:hover { text-decoration-thickness: 2px; }
+    a:focus-visible { outline: 3px solid #996500; outline-offset: 3px; }
+    .bar a, .figlinks a { font-size: .9rem; font-weight: 650; }
+    .intro { padding: clamp(42px, 7vw, 90px) 0 38px; }
+    .meta, .measure small { color: var(--muted); font-size: .8rem; font-weight: 650; }
+    h1, h2, p { margin: 0; }
+    h1, h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 500; line-height: 1.02; letter-spacing: -.048em; text-wrap: balance; }
+    h1 { font-size: clamp(3rem, 7vw, 6.2rem); margin: .14em 0 .2em; }
+    h2 { font-size: clamp(2rem, 4vw, 3.2rem); }
+    .lead { max-width: 70ch; font-size: clamp(1rem, 1.9vw, 1.3rem); color: var(--muted); }
+    .results { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--line); }
+    .measure { padding: 18px 0 24px; }
+    .measure + .measure { padding-left: 32px; border-left: 1px solid var(--line); }
+    .ratio { line-height: 1.1; margin: 4px 0; font-size: clamp(3rem, 5.4vw, 4.8rem); letter-spacing: -.07em; font-weight: 550; font-variant-numeric: tabular-nums; }
+    .ratio span { color: var(--muted); font-size: .54em; }
+    .measure p { max-width: 34ch; }
+    .finding { display: grid; gap: 36px; grid-template-columns: .83fr 1.25fr; align-items: start; padding: clamp(38px, 6vw, 70px) 0; }
+    .finding p, .downloads p { margin-top: 16px; }
+    figure { margin: 0; background: #e5e8df; }
+    img { display: block; width: 100%; height: auto; }
+    figcaption { padding: 16px 18px; color: var(--muted); font-size: .92rem; }
+    .figlinks { display: flex; gap: 8px 22px; flex-wrap: wrap; margin-top: 9px; }
+    .downloads { border-top: 1px solid var(--line); padding: 34px 0; }
+    .files { display: flex; gap: 10px 25px; flex-wrap: wrap; padding: 0; margin: 18px 0 8px; list-style: none; }
+    footer { padding: 24px 0 32px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+    footer p { max-width: 98ch; }
+    @media (max-width: 720px) {
+      main, .bar, footer { width: calc(100% - 32px); }
+      .finding { grid-template-columns: 1fr; gap: 22px; }
+      .measure { padding-right: 14px; }
+      .measure + .measure { padding-left: 16px; padding-right: 0; }
+      .measure p { font-size: .92rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="bar"><span class="brand">OmniFlow</span><a href="https://github.com/naimkatiman/omniflow-camera-benchmark">Public repository</a></header>
+  <main>
+    <section class="intro">
+      <div class="meta"><time datetime="2026-12-08">8 December 2026</time> · Lisbon, Portugal</div>
+      <h1>Corridor occupancy benchmark</h1>
+      <p class="lead">How many people are inside the marked floor area? Two independent AI reviewers counted a single camera clip once per second. One distant silhouette changes how often the tracker gets the count right.</p>
+    </section>
+    <section class="results" aria-label="Exact occupancy counts under each interpretation">
+      <div class="measure"><small>Exact counts</small><div class="ratio">8<span> / 16</span></div><p>Samples matched when the reviewers counted only clearly identifiable people.</p></div>
+      <div class="measure"><small>Exact counts</small><div class="ratio">6<span> / 16</span></div><p>Samples matched when the dark silhouette counted as one additional person throughout.</p></div>
+    </section>
+    <section class="finding">
+      <div>
+        <h2>Where the tracker missed people</h2>
+        <p>At startup, at least three people stood inside the area and the tracker reported zero. At frame 100, two walkers overlapped and the tracker counted three of at least four people.</p>
+        <p>Both reviewers counted the stationary person in white. A post obscured the feet of the adjacent dark figure, leaving its identity uncertain. The 16 samples span one 15.32-second clip.</p>
+      </div>
+      <figure>
+        <a href="frame-243.png"><img src="frame-243.png" width="768" height="288" alt="Frame 243 beside its overlay. Yellow boxes mark two nearby figures at the far end of the corridor."></a>
+        <figcaption>Frame 243. Yellow boxes mark the two distant tracks. Cyan marks other tracks and green marks the original annotated boxes.
+          <div class="figlinks"><a href="frame-243.png">Open frame 243</a><a href="occupancy-review.jpg">View all 16 annotated frames</a></div>
+        </figcaption>
+      </figure>
+    </section>
+    <section class="downloads">
+      <h2>Methods and measurements</h2>
+      <p>RF-DETR Nano detected people and ByteTrack associated detections across frames. The sampled benchmark compares each track’s bottom centre with the reviewers’ foot positions inside the same floor boundary.</p>
+      <ul class="files">
+        <li><a href="occupancy-labels.csv">Reviewed foot positions (CSV)</a></li>
+        <li><a href="occupancy-anchors.csv">Sampled track positions (CSV)</a></li>
+        <li><a href="counts.csv">Full-clip zone counts (CSV)</a></li>
+        <li><a href="tracks.csv">Full-clip tracks (CSV)</a></li>
+        <li><a href="results.json">Full-clip results (JSON)</a></li>
+      </ul>
+      <p><a href="https://github.com/naimkatiman/omniflow-camera-benchmark#readme">Read the full methods and reproduction instructions</a></p>
+    </section>
+  </main>
+  <footer><p>Source footage and original annotations come from the EC Funded CAVIAR project/IST 2001 37540, clip <i>EnterExitCrossingPaths1cor</i>. OmniFlow selected frames and added tracking overlays, floor boundaries and foot markers. The adapted images are shared under Creative Commons Attribution-ShareAlike (CC BY-SA). <a href="https://homepages.inf.ed.ac.uk/rbf/CAVIAR/">CAVIAR project</a> · <a href="https://homepages.inf.ed.ac.uk/rbf/CAVIARDATA1/">Dataset and terms</a></p></footer>
+</body>
+</html>

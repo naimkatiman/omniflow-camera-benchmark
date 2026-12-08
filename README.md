@@ -1,4 +1,14 @@
-# OmniFlow camera-count benchmark
+# OmniFlow visitor flow
+
+Try the [Raya concourse simulation](https://omniflow-camera-benchmark.pages.dev/) as a floor supervisor at a fictional Kuala Lumpur mall. Replay the rush, confirm the spill and open a second staffed lane. Change arrivals during the response minute to compare staffing choices under the same demand.
+
+The queue starts with three people waiting. Six people join in the ordinary minute and twelve in the rush. Each staffed till calls one waiting person every ten seconds. The first five people fit in the queue zone, the next three occupy the passage and any additional people reach the entrance. Obstruction time measures seconds of overlap during each minute.
+
+The Malaysian camera feed and 5G link are simulated. Interrupting the final ten seconds of updates hides the current queue estimate and prompts a floor check. A proposed pilot would compare edge-model counts with staff observations and measure time from obstruction to a confirmed decision over a real connection. The [AI NXT Visitor Flow brief](https://krackeddevs.com/ainxt/challenges/visitor-flow) and [U Mobile Enterprise Innovation Platform](https://www.u.com.my/en/enterprise-innovation-platform) informed this design. See also the organiser's 7 December briefing, pp. 4–6, 12 and 14–15.
+
+## Lisbon camera-count benchmark
+
+The [camera evidence](https://omniflow-camera-benchmark.pages.dev/benchmark.html) uses a recorded corridor in Lisbon.
 
 8 December 2026
 

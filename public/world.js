@@ -28,9 +28,13 @@ export function mountWorld(host, { onSelect } = {}) {
   };
   const palette = new THREE.MeshStandardMaterial({roughness:.82,metalness:.02});
   const batches = new Map(), meshes = [], poses = new THREE.Object3D();
+  let shift=null;
+  let animation=0;
+  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const transitions=[];
   function part(kind,x,y,z,sx,sy,sz,color,rz=0,ry=0,rx=0) {
     if (!batches.has(kind)) batches.set(kind,[]);
-    batches.get(kind).push([x,y,z,sx,sy,sz,color,rz,ry,rx]);
+    batches.get(kind).push([x,y,z,sx,sy,sz,color,rz,ry,rx,shift]);
   }
   const box=(...v)=>part('box',...v), pill=(...v)=>part('pill',...v), drum=(...v)=>part('drum',...v);
   function flush() {
@@ -40,6 +44,7 @@ export function mountWorld(host, { onSelect } = {}) {
         poses.position.set(x,y,z); poses.scale.set(sx,sy,sz); poses.rotation.set(rx,ry,rz); poses.updateMatrix();
         mesh.setMatrixAt(i,poses.matrix); mesh.setColorAt(i,new THREE.Color(col));
       });
+      items.forEach((item,i)=>{if(item[10])transitions.push({mesh,i,x:item[0],z:item[2],offset:item[10]});});
       scene.add(mesh);meshes.push(mesh);
     }
     batches.clear();
@@ -94,6 +99,16 @@ export function mountWorld(host, { onSelect } = {}) {
     pill(x,floor+.72,z,.245,.29,.24,skin);
     pill(x,floor+.815,z-.021,.256,.145,.24,i%4===0?ink:'#463632');
     for(const d of [-1,1]) pill(x+d*.166, floor+.46,z,.106,.25,.13,coat,d*.15);
+    if(!staff && i%3===1){
+      box(x+.21,floor+.22,z+.02,.16,.19,.13,i%2?brass:coral);
+      box(x+.21,floor+.34,z+.02,.05,.07,.03,wood);
+    }
+    if(i%5===0){
+      part('taper',x,floor+.75,z-.015,.29,.23,.28,coat);
+      pill(x,floor+.72,z+.079,.18,.18,.13,skin);
+    }else if(i%4===1){
+      drum(x,floor+.86,z,.24,.076,.24,cream);
+    }
     /*PERSON*/
   }
   person(.7,-1.70,3,true);person(-3.75,-1.36,8);person(-2.62,.63,11);person(5.29,-.61,2);
@@ -147,18 +162,31 @@ export function mountWorld(host, { onSelect } = {}) {
   flush();
   const fixedCount=meshes.length;
   let model={stage:'normal',waiting:3,interrupted:false,lanes:1};
+  let oldPlaces=[];
   function dynamic(){
+    cancelAnimationFrame(animation);transitions.length=0;
+    const newPlaces=[];
     for(const mesh of meshes.splice(fixedCount)){scene.remove(mesh);mesh.dispose();}
     const count=Math.max(0,Math.min(36,Math.round(Number(model.waiting)||0)));
     for(let i=0;i<count;i++){
       const lane=model.lanes>1?i%2:0, k=model.lanes>1?Math.floor(i/2):i;
       const x=(lane?3.55:.84)-Math.max(0,k-4)*.60;
       const z=-.01+Math.min(4,k)*.40+Math.min(Math.max(0,k-11),4)*.16;
-      person(Math.max(-5.66,x),z,i);
+      const xx=Math.max(-5.66,x),old=oldPlaces[i];
+      if(oldPlaces.length && !motion.matches){
+        const dx=(old?old.x:-5.25)-xx,dz=(old?old.z:1.78)-z;
+        if(Math.abs(dx)+Math.abs(dz)>.03)shift=[dx,dz,i];
+      }
+      person(xx,z,i);newPlaces.push({x:xx,z});shift=null;
     }
+    oldPlaces=newPlaces;
     if(model.lanes>1)person(3.53,-1.63,2,true);
     const mark=model.interrupted?'#8b8780':count>5?coral:jade;
     for(const x of [.87,3.55]) drum(x,.858,-.65,.17,.06,.17,x>3&&model.lanes<2?'#aba69a':mark);
+    for(let j=0;j<3;j++){
+      box(-4.84+j*.67,.34,-1.48,.48,.61,.48,wood);
+      for(let n=0;n<6;n++)pill(-4.93+j*.67+(n%2)*.17,.68,-1.63+Math.floor(n/2)*.16,.19,.19,.19,j===1?brass:coral);
+    }
     /*STATE*/
     flush();
   }
@@ -177,9 +205,26 @@ export function mountWorld(host, { onSelect } = {}) {
   const observer=new ResizeObserver(draw);observer.observe(host);
   function setView(next){view=next||'overview';draw();}
   /*INPUT*/
-  function update(next){model={...model,...next};dynamic();draw();}
+  function update(next){
+    model={...model,...next};dynamic();
+    if(!transitions.length){draw();return;}
+    const start=performance.now();
+    function walk(now){
+      let done=true;
+      for(const {mesh,i,x,z,offset} of transitions){
+        const t=Math.max(0,Math.min(1,(now-start-offset[2]*12)/840));
+        const ease=t*t*(3-2*t);
+        const a=mesh.instanceMatrix.array,base=i*16;
+        a[base+12]=x+offset[0]*(1-ease); a[base+14]=z+offset[1]*(1-ease);
+        mesh.instanceMatrix.needsUpdate=true;
+        if(t<1)done=false;
+      }
+      draw();if(!done)animation=requestAnimationFrame(walk);
+    }
+    walk(start);
+  }
   function dispose(){
-    observer.disconnect();
+    observer.disconnect();cancelAnimationFrame(animation);
     printed.flat().forEach(resource=>resource.dispose());
     /*DISPOSE*/
     for(const mesh of meshes)mesh.dispose();

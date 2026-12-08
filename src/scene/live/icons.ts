@@ -1,8 +1,6 @@
-/** One icon per idea, shared by the gauges and the incident pins so a shape always means the same thing. */
-import {
-  ArrowRightFromLine, Check, ChevronsUp, CreditCard, DoorOpen, OctagonX, Shirt, Store, Users, type LucideIcon,
-} from 'lucide-react'
-import type { StageId, ZoneState } from '../../sim/types'
+/** One icon per idea, so a shape always means the same thing on every gauge. */
+import { ArrowRightFromLine, Check, ChevronsUp, OctagonX, type LucideIcon } from 'lucide-react'
+import type { ZoneState } from '../../sim/types'
 
 /** State is never colour alone: each crowd state has its own shape. */
 export const STATE_ICON: Record<ZoneState, LucideIcon> = {
@@ -13,13 +11,3 @@ export const STATE_ICON: Record<ZoneState, LucideIcon> = {
 }
 
 export const STATE_ORDER: ZoneState[] = ['clear', 'building', 'spilling', 'blocked']
-
-export const STAGE_ICON: Record<StageId, LucideIcon> = {
-  enter: Store,
-  browse: Shirt,
-  fit: DoorOpen,
-  pay: CreditCard,
-  staff: Users,
-}
-
-export const STAGE_ORDER: StageId[] = ['enter', 'browse', 'fit', 'pay', 'staff']

@@ -2,8 +2,17 @@
  * Keeps a smooth pose for every shopper between engine reports, keyed by the
  * engine's interpolation id. The id never leaves this file: it is not drawn,
  * logged or stored anywhere else.
+ *
+ * Three things are added to what the engine reports, all in the drawing only:
+ * a queue steps forward as a ripple instead of as a block (queueRipple.ts),
+ * people standing at a rack now and then take a half step or turn a little,
+ * and each slot says what its figure is doing (browsing, queueing) so the
+ * figure can be posed for it.
  */
-import { MOTION_BLOCKING, SHOPPER_PHASES, type ShopperView } from '../../sim/types'
+import { FITTING_QUEUE_PATH } from '../../sim/layout'
+import { payPath } from '../../sim/queues'
+import { MOTION_BLOCKING, SHOPPER_PHASES, type QueueLayout, type ShopperView } from '../../sim/types'
+import { QueueRipple } from './queueRipple'
 import { damp, dampAngle } from './shared'
 import { StepClock, gaitShare, headingLambda, smoothLambda } from './stepClock'
 
@@ -16,7 +25,35 @@ const GONE_BELOW = 0.04
  * stepping forward is not "walking" to the engine, and would slide.
  */
 const WALKING_ABOVE_MPS = 0.12
+const PHASE_BROWSING = SHOPPER_PHASES.indexOf('browsing')
+const PHASE_FIT_QUEUE = SHOPPER_PHASES.indexOf('fitQueue')
+const PHASE_PAY_QUEUE = SHOPPER_PHASES.indexOf('payQueue')
 const PHASE_EXITING = SHOPPER_PHASES.indexOf('exiting')
+
+/** Engine speed below which a browsing shopper is standing at their rack, m/s. */
+const STANDING_BELOW_MPS = 0.05
+/**
+ * The half step of someone looking along a rack: how far to either side and
+ * towards or away from it, how far they turn, how often (simulated seconds)
+ * and how fast. Small enough that two neighbours 0.72 m apart never touch.
+ */
+const FIDGET_SIDE_M = 0.15
+const FIDGET_FORE_M = 0.04
+const FIDGET_TURN_RAD = 0.5
+const FIDGET_FIRST_S = 1.5
+const FIDGET_EVERY_S = 6
+const FIDGET_SPREAD_S = 9
+const FIDGET_MPS = 0.42
+/** Walking away, the offset is given back at this pace. */
+const FIDGET_RETURN_MPS = 0.9
+/** Faster than this, a half step would be over in a frame and read as jitter: people stand still at their racks. */
+const FIDGET_MAX_RATE = 4
+
+/** Stable pseudo-random number in [0, 1) for a slot and a count. */
+function hash(slot: number, n: number): number {
+  const v = Math.sin(slot * 127.1 + n * 269.5 + 7.7) * 43758.5453
+  return v - Math.floor(v)
+}
 
 export class Crowd {
   readonly alive = new Uint8Array(MAX_SHOPPERS)
@@ -29,17 +66,28 @@ export class Crowd {
   readonly walk = new Float32Array(MAX_SHOPPERS)
   /** Metres that count toward the walk cycle (see gaitShare). */
   readonly walked = new Float32Array(MAX_SHOPPERS)
+  /** Drawn pace in metres per simulated second, eased: the length of the figure's step follows it. */
+  readonly pace = new Float32Array(MAX_SHOPPERS)
   /** 1 while the figure stands in the walkway through-route, eased: drives its floor ring and its tone. */
   readonly blocking = new Float32Array(MAX_SHOPPERS)
   /** 0 to 1, eased: a shopping bag in hand once the shopper has paid. */
   readonly bag = new Float32Array(MAX_SHOPPERS)
+  /** What a standing figure is doing, eased: towards 1 browsing at a rack, towards -1 waiting in a queue, 0 otherwise. */
+  readonly activity = new Float32Array(MAX_SHOPPERS)
   /** 1 while the figure stands where the store cannot see: frozen at its last observed pose. */
   readonly ghost = new Uint8Array(MAX_SHOPPERS)
   readonly variant = new Uint8Array(MAX_SHOPPERS)
+  /** The engine's phase, an index into SHOPPER_PHASES. */
+  readonly phase = new Uint8Array(MAX_SHOPPERS)
 
   private readonly key = new Uint32Array(MAX_SHOPPERS)
   private readonly seen = new Int32Array(MAX_SHOPPERS)
   /** Where the engine last reported the figure. */
+  private readonly ex = new Float32Array(MAX_SHOPPERS)
+  private readonly ez = new Float32Array(MAX_SHOPPERS)
+  private readonly eh = new Float32Array(MAX_SHOPPERS)
+  private readonly espeed = new Float32Array(MAX_SHOPPERS)
+  /** Where the figure is drawn towards: the engine's place, or its place in the queue ripple, plus its half step at a rack. */
   private readonly tx = new Float32Array(MAX_SHOPPERS)
   private readonly tz = new Float32Array(MAX_SHOPPERS)
   private readonly th = new Float32Array(MAX_SHOPPERS)
@@ -51,9 +99,23 @@ export class Crowd {
   private readonly motion = new Uint8Array(MAX_SHOPPERS)
   private readonly zone = new Uint8Array(MAX_SHOPPERS)
   private readonly paid = new Uint8Array(MAX_SHOPPERS)
+  /** The half step at a rack: where it is now, where it is going, the turn that goes with it, when the next one is due and how many there have been. */
+  private readonly ox = new Float32Array(MAX_SHOPPERS)
+  private readonly oz = new Float32Array(MAX_SHOPPERS)
+  private readonly gx = new Float32Array(MAX_SHOPPERS)
+  private readonly gz = new Float32Array(MAX_SHOPPERS)
+  private readonly turned = new Float32Array(MAX_SHOPPERS)
+  private readonly fidgetAtS = new Float32Array(MAX_SHOPPERS)
+  private readonly fidgets = new Uint16Array(MAX_SHOPPERS)
   private readonly slotOf = new Map<number, number>()
   private readonly free = new Int16Array(MAX_SHOPPERS)
   private readonly clock = new StepClock()
+  private readonly payLine = new QueueRipple(MAX_SHOPPERS)
+  private readonly fitLine = new QueueRipple(MAX_SHOPPERS)
+  private readonly payMembers = new Int16Array(MAX_SHOPPERS)
+  private readonly fitMembers = new Int16Array(MAX_SHOPPERS)
+  private layout: QueueLayout | null = null
+  private lastReportS = Number.NaN
   private freeTop = MAX_SHOPPERS
   private stamp = 0
   private primed = false
@@ -73,10 +135,71 @@ export class Crowd {
   }
 
   /**
-   * uncertain follows ShopperView.zone: 1 where that area cannot be seen right
-   * now. timeS is the snapshot's simulated time and rate the playback speed.
+   * A new engine report: decides where each figure is drawn towards. Queue
+   * members take their place in the ripple, people at a rack their half step.
    */
-  update(view: ShopperView, uncertain: Uint8Array, dt: number, timeS: number, rate: number): void {
+  private retarget(timeS: number, simDtS: number, rate: number, layout: QueueLayout, stamp: number, cut: boolean): void {
+    if (cut || layout !== this.layout) {
+      this.payLine.reset()
+      if (cut) this.fitLine.reset()
+      this.layout = layout
+    }
+    let pay = 0
+    let fit = 0
+    const fidgeting = rate <= FIDGET_MAX_RATE && !cut
+    for (let s = 0; s < MAX_SHOPPERS; s++) {
+      if (!this.alive[s] || this.seen[s] !== stamp) continue
+      const phase = this.phase[s]
+      if (phase === PHASE_PAY_QUEUE) this.payMembers[pay++] = s
+      else this.payLine.leave(s)
+      if (phase === PHASE_FIT_QUEUE) this.fitMembers[fit++] = s
+      else this.fitLine.leave(s)
+
+      const standing = phase === PHASE_BROWSING && this.espeed[s] < STANDING_BELOW_MPS
+      if (standing && fidgeting) {
+        if (this.fidgetAtS[s] === 0) this.fidgetAtS[s] = timeS + FIDGET_FIRST_S + FIDGET_SPREAD_S * hash(s, 0)
+        if (timeS >= this.fidgetAtS[s]) {
+          const n = ++this.fidgets[s]
+          // One time in three they come back to where they stood.
+          const back = hash(s, n * 4 + 1) < 0.33
+          const side = back ? 0 : (hash(s, n * 4 + 2) * 2 - 1) * FIDGET_SIDE_M
+          const fore = back ? 0 : (hash(s, n * 4 + 3) * 2 - 1) * FIDGET_FORE_M
+          // Heading 0 faces +z: forward is (sin, cos), the figure's left is (cos, -sin).
+          const sin = Math.sin(this.eh[s])
+          const cos = Math.cos(this.eh[s])
+          this.gx[s] = cos * side + sin * fore
+          this.gz[s] = -sin * side + cos * fore
+          this.turned[s] = back ? 0 : (hash(s, n * 4 + 4) * 2 - 1) * FIDGET_TURN_RAD
+          this.fidgetAtS[s] = timeS + FIDGET_EVERY_S + FIDGET_SPREAD_S * hash(s, n * 4 + 5)
+        }
+      } else {
+        this.gx[s] = 0
+        this.gz[s] = 0
+        this.turned[s] = 0
+        this.fidgetAtS[s] = 0
+      }
+      const dx = this.gx[s] - this.ox[s]
+      const dz = this.gz[s] - this.oz[s]
+      const d = Math.hypot(dx, dz)
+      if (d > 1e-4) {
+        const step = cut ? d : Math.min(d, (standing ? FIDGET_MPS : FIDGET_RETURN_MPS) * simDtS)
+        this.ox[s] += (dx / d) * step
+        this.oz[s] += (dz / d) * step
+      }
+      this.tx[s] = this.ex[s] + this.ox[s]
+      this.tz[s] = this.ez[s] + this.oz[s]
+      this.th[s] = this.eh[s] + this.turned[s]
+    }
+    this.payLine.step(payPath(layout), this.payMembers, pay, this.ex, this.ez, this.tx, this.tz, simDtS)
+    this.fitLine.step(FITTING_QUEUE_PATH, this.fitMembers, fit, this.ex, this.ez, this.tx, this.tz, simDtS)
+  }
+
+  /**
+   * uncertain follows ShopperView.zone: 1 where that area cannot be seen right
+   * now. timeS is the snapshot's simulated time, rate the playback speed and
+   * layout the checkout queue's current layout.
+   */
+  update(view: ShopperView, uncertain: Uint8Array, dt: number, timeS: number, rate: number, layout: QueueLayout): void {
     const stamp = ++this.stamp
     const clock = this.clock
     clock.tick(timeS, dt, rate)
@@ -95,20 +218,43 @@ export class Crowd {
         this.scale[s] = this.primed ? 0 : 1
         this.walk[s] = 0
         this.walked[s] = 0
+        this.pace[s] = 0
         this.blocking[s] = 0
+        this.activity[s] = 0
         // Someone who is already leaving when first seen carries the bag from the start.
         this.bag[s] = view.phase[i] === PHASE_EXITING ? 1 : 0
         this.ghost[s] = 0
         this.variant[s] = view.variant[i] & 7
+        this.ox[s] = 0
+        this.oz[s] = 0
+        this.gx[s] = 0
+        this.gz[s] = 0
+        this.turned[s] = 0
+        this.fidgetAtS[s] = 0
+        this.fidgets[s] = 0
+        this.payLine.leave(s)
+        this.fitLine.leave(s)
       }
       this.seen[s] = stamp
-      this.tx[s] = view.x[i]
-      this.tz[s] = view.z[i]
-      this.th[s] = view.heading[i]
-      if (isNew) this.place(s)
+      this.ex[s] = view.x[i]
+      this.ez[s] = view.z[i]
+      this.eh[s] = view.heading[i]
+      this.espeed[s] = view.speed[i]
+      this.phase[s] = view.phase[i]
+      if (isNew) {
+        this.tx[s] = this.ex[s]
+        this.tz[s] = this.ez[s]
+        this.th[s] = this.eh[s]
+        this.place(s)
+      }
       this.motion[s] = view.motion[i]
       this.zone[s] = view.zone[i] < 6 ? view.zone[i] : 0
       this.paid[s] = view.phase[i] === PHASE_EXITING ? 1 : 0
+    }
+    if (clock.stepped) {
+      const simDtS = timeS - this.lastReportS
+      this.lastReportS = timeS
+      this.retarget(timeS, clock.cut || !(simDtS > 0) ? 0 : simDtS, rate, layout, stamp, clock.cut)
     }
 
     const snapNow = !this.primed
@@ -116,7 +262,8 @@ export class Crowd {
     const turn = headingLambda(rate)
     const share = gaitShare(rate)
     const cutSq = clock.cutDistanceM * clock.cutDistanceM
-    const walkingStepM = WALKING_ABOVE_MPS * dt * Math.max(rate, 1)
+    const simFrameS = dt * Math.max(rate, 1)
+    const walkingStepM = WALKING_ABOVE_MPS * simFrameS
     for (let s = 0; s < MAX_SHOPPERS; s++) {
       if (!this.alive[s]) continue
       if (this.seen[s] !== stamp) {
@@ -133,6 +280,7 @@ export class Crowd {
       if (hidden) {
         this.ghost[s] = 1
         this.walk[s] = damp(this.walk[s], 0, 10, dt)
+        this.pace[s] = 0
         this.blocking[s] = damp(this.blocking[s], 0, 10, dt)
         this.scale[s] = damp(this.scale[s], 1, 12, dt)
         continue
@@ -167,9 +315,15 @@ export class Crowd {
       this.z[s] += mz
       const stepM = Math.hypot(mx, mz)
       this.walked[s] += stepM * share
+      this.pace[s] = damp(this.pace[s], simFrameS > 0 ? stepM / simFrameS : 0, 7, dt)
       this.heading[s] = dampAngle(this.heading[s], this.th[s], turn, dt)
       this.scale[s] = damp(this.scale[s], 1, 12, dt)
       this.walk[s] = damp(this.walk[s], stepM > walkingStepM ? 1 : 0, 8, dt)
+
+      const phase = this.phase[s]
+      const doing = phase === PHASE_BROWSING ? 1 : phase === PHASE_PAY_QUEUE || phase === PHASE_FIT_QUEUE ? -1 : 0
+      // A gesture belongs to standing: it lets go as soon as the figure steps off.
+      this.activity[s] = snapNow ? doing : damp(this.activity[s], doing * (1 - this.walk[s]), 3, dt)
 
       const blocking = this.motion[s] === MOTION_BLOCKING ? 1 : 0
       this.blocking[s] = snapNow ? blocking : damp(this.blocking[s], blocking, 9, dt)

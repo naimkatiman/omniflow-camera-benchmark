@@ -1,23 +1,26 @@
 /**
  * The crowd: anonymous figures from scene/figures, drawn as two crowds (seen,
- * and frozen ghosts for areas the store cannot see right now), plus a red ring
- * on the floor around anyone standing in the walkway through-route. No labels,
- * no ids, no trails.
+ * and grey ghosts held at their last seen place for areas the store cannot
+ * see right now), plus a red ring on the floor around anyone standing in the
+ * walkway through-route and a grey one under each ghost. No labels, no ids,
+ * no trails.
  */
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { liveSnapshot, useApp, type Arm } from '../../state/store'
-import { createFigureCrowd, type FigureCrowd, type FigureInstance } from '../figures'
+import { createFigureCrowd, setFigureGaitStrength, type FigureCrowd, type FigureInstance } from '../figures'
 import { Crowd, MAX_SHOPPERS } from './crowd'
 import { publishDiag } from './diag'
-import { FloorMarks, MARK_STANDING } from './floorMarks'
+import { FloorMarks, MARK_LAST_SEEN, MARK_STANDING } from './floorMarks'
 import { C, LAYER, ambientTime, fillUncertain } from './shared'
-import { gaitStrength } from './stepClock'
+import { gaitStrength, standingTime, tickStandingClock } from './stepClock'
 
 export interface ShoppersProps { arm: Arm }
 
 /** Wide enough to clear the feet, so the ring reads as drawn around the person and not under them. */
 const BLOCK_RING_M = 0.44
+/** The ring under someone held at their last seen place. */
+const LAST_SEEN_RING_M = 0.38
 
 interface Rig {
   crowd: Crowd
@@ -55,16 +58,19 @@ export function Shoppers({ arm }: ShoppersProps): ReactNode {
     if (arm === 'main') publishDiag('__crowd', rig.crowd)
   }, [arm, rig])
 
-  useFrame((_, rawDt) => {
+  useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
     const snap = liveSnapshot(arm)
     const { crowd, solid, ghost, marks } = rig
     fillUncertain(snap, uncertain)
-    const rate = useApp.getState().speed
-    crowd.update(snap.shoppers, uncertain, dt, snap.timeS, rate)
-    const strength = gaitStrength(rate)
+    const app = useApp.getState()
+    const rate = app.speed
+    crowd.update(snap.shoppers, uncertain, dt, snap.timeS, rate, snap.checkout.layout)
+    tickStandingClock(state.gl.info.render.frame, dt, app.playing, snap.timeS)
+    setFigureGaitStrength(gaitStrength(rate))
 
     const t = ambientTime()
+    const standing = standingTime()
     solid.begin()
     ghost.begin()
     marks.begin(t)
@@ -76,8 +82,10 @@ export function Shoppers({ arm }: ShoppersProps): ReactNode {
       figure.z = crowd.z[s]
       figure.heading = crowd.heading[s]
       figure.variant = crowd.variant[s]
-      figure.walk = crowd.walk[s] * strength
+      figure.walk = crowd.walk[s]
       figure.walkedM = crowd.walked[s]
+      figure.speed = crowd.pace[s]
+      figure.activity = crowd.activity[s]
       figure.scale = crowd.scale[s]
       figure.emphasis = blocking
       figure.bag = crowd.bag[s]
@@ -86,10 +94,11 @@ export function Shoppers({ arm }: ShoppersProps): ReactNode {
       if (blocking > 0.02 && !isGhost) {
         marks.add(crowd.x[s], LAYER.disc, crowd.z[s], BLOCK_RING_M * (0.7 + 0.3 * blocking), C.blocked, blocking, MARK_STANDING, 0)
       }
+      if (isGhost) marks.add(crowd.x[s], LAYER.disc, crowd.z[s], LAST_SEEN_RING_M, C.uncertain, 1, MARK_LAST_SEEN, 0.1)
     }
     marks.end()
-    solid.commit(t)
-    ghost.commit(t)
+    solid.commit(standing)
+    ghost.commit(standing)
   })
 
   return (

@@ -3,60 +3,74 @@
  * wrote and touches the DOM only when the value on screen has to change, so
  * running them every frame costs a handful of comparisons.
  */
-import type { DataQuality, RoomState, ZoneState } from '../../sim/types'
-import { color, stateColor, zoneLook } from '../../theme/tokens'
+import type { DataQuality, ZoneState } from '../../sim/types'
+import { color, zoneLook } from '../../theme/tokens'
 import { inkedText } from './dom'
-import { OVER_LEN, RING, RING_LEN, ROOM_SEGMENTS, type GaugeSink } from './gaugeParts'
+import { OVER_LEN, RING, RING_LEN, type GaugeSink } from './gaugeParts'
+import { createHeld, flushHeld, hold, type Held } from './held'
 import { STATE_ORDER } from './icons'
 import { damp } from './shared'
 
 /** Shown instead of a number when the store cannot see. */
 const NO_VALUE = '–'
+/** One word for stale and for lost data: the pill says the zone is not known, the link chip says why and for how long. */
+const UNCERTAIN_WORD = 'Uncertain'
 const TICK_LAMBDA = 9
+/** A head count that wobbles by this much around the shown number is not redrawn (see held.ts). */
+const COUNT_BAND = 1
 
 /** State words are small type on white: the lighter state colours are deepened toward ink so they stay readable. */
 const WORD_COLOR: Record<ZoneState, string> = {
-  clear: inkedText(stateColor.clear, 82),
-  building: inkedText(stateColor.building, 62),
-  spilling: inkedText(stateColor.spilling, 80),
-  blocked: inkedText(stateColor.blocked, 90),
+  clear: inkedText(color.clear, 82),
+  building: inkedText(color.building, 62),
+  spilling: inkedText(color.spilling, 80),
+  blocked: inkedText(color.blocked, 90),
 }
-
-const ROOM_COLOR: Record<RoomState, string> = { free: color.clear, occupied: color.ink, reset: color.building }
-const ROOM_CODE: Record<RoomState, number> = { free: 1, occupied: 2, reset: 3 }
 
 export interface GaugeMemo {
   primed: boolean
   look: string
+  /** Flips between two values so the same pulse can be started again. */
+  pulse: boolean
+  held: Held
   shown: number
-  shownSub: number
   num: number
-  sub: number
   cap: number
   arc: number
   tick: number
-  age: number
   forecast: number
   show: number
   hide: number
-  rooms: number
 }
 
 export function createMemo(): GaugeMemo {
   return {
-    primed: false, look: '', shown: 0, shownSub: 0, num: NaN, sub: NaN, cap: NaN, arc: NaN, tick: NaN, age: NaN,
-    forecast: NaN, show: -1, hide: -1, rooms: NaN,
+    primed: false, look: '', pulse: false, held: createHeld(), shown: 0, num: NaN, cap: NaN, arc: NaN, tick: NaN,
+    forecast: NaN, show: -1, hide: -1,
   }
 }
 
-/** Colour, icon shape and word for the state, or the uncertain look when data is stale or lost. Returns true when blind. */
+/**
+ * Colour, icon shape and word for the state, or the uncertain look when data
+ * is stale or lost. Ring, icon and word always take the same colour. A change
+ * of state after the first frame gives the pill one short pulse. Returns true
+ * when blind.
+ */
 export function writeLook(sink: GaugeSink, memo: GaugeMemo, state: ZoneState, quality: DataQuality): boolean {
   const blind = quality !== 'good'
-  const key = blind ? quality : state
+  const key = blind ? 'blind' : state
   if (key === memo.look || !sink.root) return blind
+  const changed = memo.look !== ''
   memo.look = key
   const look = zoneLook(state, quality)
   sink.root.dataset.blind = blind ? '1' : '0'
+  sink.root.style.setProperty('--ofl-state', look.color)
+  if (changed) {
+    memo.pulse = !memo.pulse
+    sink.root.dataset.pulse = memo.pulse ? 'a' : 'b'
+    // The number shown belongs to the old state: let the next write take the current one at once.
+    memo.held.primed = false
+  }
   if (sink.track) sink.track.style.stroke = blind ? `url(#${sink.hatch})` : color.line
   if (sink.arc) sink.arc.style.stroke = look.color
   if (sink.over) sink.over.style.stroke = look.color
@@ -68,17 +82,19 @@ export function writeLook(sink: GaugeSink, memo: GaugeMemo, state: ZoneState, qu
   }
   if (sink.blind) sink.blind.style.opacity = blind ? '1' : '0'
   if (sink.word) {
-    sink.word.textContent = look.word
+    sink.word.textContent = blind ? UNCERTAIN_WORD : look.word
     sink.word.style.color = blind ? color.uncertain : WORD_COLOR[state]
   }
   // Values written below depend on blind, so make them write again.
   memo.num = NaN
-  memo.sub = NaN
   memo.arc = NaN
   memo.tick = NaN
-  memo.age = NaN
-  memo.rooms = NaN
   return blind
+}
+
+/** The count to draw: the observed count, held steady against flicker. nowS is real time in seconds. */
+export function heldCount(memo: GaugeMemo, count: number, nowS: number): number {
+  return memo.primed ? hold(memo.held, count, nowS, COUNT_BAND) : flushHeld(memo.held, count)
 }
 
 /** Main number. It ticks toward the target instead of jumping, and becomes a dash when blind. */
@@ -88,14 +104,6 @@ export function writeCount(sink: GaugeSink, memo: GaugeMemo, target: number, bli
   if (n === memo.num || !sink.num) return
   memo.num = n
   sink.num.textContent = blind ? NO_VALUE : String(n)
-}
-
-export function writeSub(sink: GaugeSink, memo: GaugeMemo, target: number, blind: boolean, dt: number): void {
-  memo.shownSub = memo.primed ? damp(memo.shownSub, target, TICK_LAMBDA, dt) : target
-  const n = blind ? -1 : Math.round(memo.shownSub)
-  if (n === memo.sub || !sink.sub) return
-  memo.sub = n
-  sink.sub.textContent = blind ? NO_VALUE : String(n)
 }
 
 export function writeCapacity(sink: GaugeSink, memo: GaugeMemo, capacity: number): void {
@@ -164,14 +172,6 @@ export function writeTick(sink: GaugeSink, memo: GaugeMemo, count: number, forec
   sink.aheadOut.style.opacity = outer ? '1' : '0'
 }
 
-/** Seconds since the last observation, shown only while blind: how stale the picture is. */
-export function writeAge(sink: GaugeSink, memo: GaugeMemo, ageS: number, blind: boolean): void {
-  const n = blind ? Math.round(ageS) : -1
-  if (n === memo.age || !sink.age) return
-  memo.age = n
-  sink.age.textContent = blind ? `${n} s` : ''
-}
-
 export function writeForecast(sink: GaugeSink, memo: GaugeMemo, forecast: number, blind: boolean): void {
   const n = blind ? -1 : Math.round(forecast)
   if (n === memo.forecast || !sink.forecast || !sink.forecastChip) return
@@ -193,23 +193,4 @@ export function writeHide(sink: GaugeSink, memo: GaugeMemo, hide: boolean): void
   if (n === memo.hide || !sink.root) return
   memo.hide = n
   sink.root.dataset.hide = hide ? '1' : '0'
-}
-
-/** One ring segment per fitting room: green free, ink occupied, amber waiting for a reset. */
-export function writeRooms(sink: GaugeSink, memo: GaugeMemo, rooms: { state: RoomState }[], blind: boolean): void {
-  if (sink.segs.length < ROOM_SEGMENTS) return
-  // Base 4 digits, one per room, so the comparison allocates nothing.
-  let key = -1
-  if (!blind) {
-    key = 0
-    for (let i = 0; i < ROOM_SEGMENTS; i++) key = key * 4 + (rooms[i] ? ROOM_CODE[rooms[i].state] : 0)
-  }
-  if (key === memo.rooms) return
-  memo.rooms = key
-  for (let i = 0; i < ROOM_SEGMENTS; i++) {
-    const seg = sink.segs[i]
-    if (!seg) continue
-    const room = rooms[i]
-    seg.style.stroke = blind || !room ? 'transparent' : ROOM_COLOR[room.state]
-  }
 }

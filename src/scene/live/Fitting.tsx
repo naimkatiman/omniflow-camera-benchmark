@@ -1,24 +1,24 @@
 /**
  * Live state of the eight fitting rooms. The curtain carries the state by
  * shape (drawn open is free, closed is occupied, half drawn with a tag means
- * vacated but not yet verified ready) and the door lamp repeats it in colour.
- * The display at the lane entrance shows free rooms as one numeral, and a
- * ring marks the attendant post when it is staffed. No camera, ever.
+ * vacated but not yet verified ready) and the bar over the door repeats it
+ * in colour.
+ * The display at the lane entrance shows free rooms as one numeral. No
+ * camera, ever.
  */
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry,
+  MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
 } from 'three'
-import { FITTING_ATTENDANT_POST, FITTING_DISPLAY, FITTING_ROOM_COUNT, fittingRoomCentre } from '../../sim/layout'
+import { FITTING_DISPLAY, FITTING_ROOM_COUNT, fittingRoomCentre } from '../../sim/layout'
 import type { RoomState } from '../../sim/types'
 import { liveSnapshot, useApp, type Arm } from '../../state/store'
 import type { Theme } from '../../theme/tokens'
 import { CUBICLE } from '../dims'
-import { FloorMarks, MARK_POST } from './floorMarks'
 import { createScreen, drawFitting, whenTypeReady, type Screen } from './screens'
-import { C, LAYER, LIT, PROP, ambientTime, damp, isUncertain } from './shared'
+import { C, LIT, PROP, damp, isUncertain } from './shared'
 
 export interface FittingProps { arm: Arm }
 
@@ -34,17 +34,19 @@ const DOOR_Z = CUBICLE.doorZ - CUBICLE.panel / 2
 const FOLDS = 6.5
 /** How far the curtain is drawn back: closed when occupied, half when waiting for a reset, open when free. */
 const DRAWN: Record<RoomState, number> = { occupied: 0, reset: 0.52, free: 1 }
+/** Occupied is the ink of the "Busy" dot on the fitting card, not a state colour. */
 const LAMP: Record<RoomState, Color> = { free: C.clear, occupied: C.ink, reset: C.building }
+/** A flat bar on the front face of the door header: a bar cannot be mistaken for a lens. */
+const LAMP_BAR = { w: 0.26, h: 0.06, d: 0.016 }
 const DISPLAY = { w: 0.56, h: 0.7, turn: Math.PI / 4 }
 
 interface Rig {
   curtains: Mesh<BufferGeometry, MeshStandardMaterial>
   rails: InstancedMesh<BoxGeometry, MeshStandardMaterial>
-  lamps: InstancedMesh<SphereGeometry, MeshBasicMaterial>
+  lamps: InstancedMesh<BoxGeometry, MeshBasicMaterial>
   tags: InstancedMesh<BoxGeometry, MeshBasicMaterial>
   display: Mesh<BoxGeometry, MeshStandardMaterial>
   screen: Screen
-  post: FloorMarks
   drawn: Float32Array
   tag: Float32Array
   lampColor: Color[]
@@ -135,7 +137,7 @@ function createRig(): Rig {
   const ink = new MeshStandardMaterial({ color: LIT.ink, roughness: 0.38, metalness: 0 })
   const railGeometry = new BoxGeometry(CUBICLE.doorWidth, 0.022, 0.022)
   const rails = new InstancedMesh(railGeometry, ink, ROOMS)
-  const lampGeometry = new SphereGeometry(0.09, 18, 12)
+  const lampGeometry = new BoxGeometry(LAMP_BAR.w, LAMP_BAR.h, LAMP_BAR.d)
   const lampMaterial = new MeshBasicMaterial()
   const lamps = new InstancedMesh(lampGeometry, lampMaterial, ROOMS)
   const tagGeometry = new BoxGeometry(0.15, 0.2, 0.014)
@@ -146,7 +148,7 @@ function createRig(): Rig {
   for (let i = 0; i < ROOMS; i++) {
     const cx = fittingRoomCentre(i)[0]
     rails.setMatrixAt(i, m.makeTranslation(cx, TOP_Y + 0.004, DOOR_Z))
-    lamps.setMatrixAt(i, m.makeScale(1, 0.8, 1).setPosition(cx, CUBICLE.lampY - 0.03, DOOR_Z))
+    lamps.setMatrixAt(i, m.makeTranslation(cx, CUBICLE.lampY, CUBICLE.doorZ + 0.006))
     lamps.setColorAt(i, C.ink)
     tags.setMatrixAt(i, m.makeScale(0, 0, 0))
     lampColor.push(new Color().copy(C.ink))
@@ -167,9 +169,8 @@ function createRig(): Rig {
   panel.position.z = 0.0215
   display.add(panel)
 
-  const post = new FloorMarks(1, 4)
   return {
-    curtains, rails, lamps, tags, display, screen, post,
+    curtains, rails, lamps, tags, display, screen,
     drawn: new Float32Array(ROOMS),
     tag: new Float32Array(ROOMS),
     lampColor,
@@ -186,7 +187,6 @@ function createRig(): Rig {
       tagMaterial.dispose()
       panelMaterial.dispose()
       screen.texture.dispose()
-      post.dispose()
     },
   }
 }
@@ -196,7 +196,7 @@ const matrix = new Matrix4()
 export function Fitting({ arm }: FittingProps): ReactNode {
   const theme = useApp((s) => s.theme)
   const rig = useMemo(createRig, [])
-  const anim = useMemo(() => ({ primed: false, displayKey: -2, attendant: 0 }), [])
+  const anim = useMemo(() => ({ primed: false, displayKey: -2 }), [])
   useEffect(() => {
     const cancel = whenTypeReady(() => { anim.displayKey = -2 })
     return () => {
@@ -254,16 +254,6 @@ export function Fitting({ arm }: FittingProps): ReactNode {
       anim.displayKey = key
       drawFitting(rig.screen, fitting.free, known)
     }
-
-    anim.attendant = first ? (fitting.attendant ? 1 : 0) : damp(anim.attendant, fitting.attendant ? 1 : 0, 6, dt)
-    rig.post.begin(ambientTime())
-    if (anim.attendant > 0.01) {
-      rig.post.add(
-        FITTING_ATTENDANT_POST[0], LAYER.route, FITTING_ATTENDANT_POST[1], 0.36 + 0.2 * anim.attendant,
-        C.system, anim.attendant, MARK_POST, 0.08,
-      )
-    }
-    rig.post.end()
   })
 
   return (
@@ -273,7 +263,6 @@ export function Fitting({ arm }: FittingProps): ReactNode {
       <primitive object={rig.lamps} />
       <primitive object={rig.tags} />
       <primitive object={rig.display} />
-      <primitive object={rig.post.mesh} />
     </>
   )
 }

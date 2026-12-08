@@ -1,8 +1,9 @@
 /**
  * Crowd pressure on the floor, drawn like a contour map: three quantised
- * bands (building amber, spilling orange, blocked red) with a fine line on
- * each contour. The engine's grid goes into one small texture that is reused
- * every frame and resampled smoothly in the shader.
+ * bands (building amber, spilling orange, blocked red) that step into each
+ * other over a soft edge, with no outline. The engine's grid goes into one
+ * small texture that is reused every frame and resampled smoothly in the
+ * shader.
  */
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -44,6 +45,8 @@ const fragmentShader = /* glsl */ `
   const float T1 = 0.2;
   const float T2 = 0.36;
   const float T3 = 0.56;
+  const float OUTER_FEATHER = 0.06;
+  const float STEP_FEATHER = 0.018;
 
   vec4 cubic(float v) {
     vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v;
@@ -82,17 +85,14 @@ const fragmentShader = /* glsl */ `
   void main() {
     vec2 uv = (vPos - uStore.xy) / (uStore.zw - uStore.xy);
     float h = heatAt(uv);
-    float aa = max(fwidth(h) * 0.9, 1e-4);
-    float b1 = smoothstep(T1 - aa, T1 + aa, h);
-    float b2 = smoothstep(T2 - aa, T2 + aa, h);
-    float b3 = smoothstep(T3 - aa, T3 + aa, h);
+    // Each band fades in over a feathered edge: wide on the outside so the heat has no hard rim on the floor,
+    // narrower between bands so the steps of the contour map still read.
+    float aa = fwidth(h);
+    float b1 = smoothstep(T1 - max(aa, OUTER_FEATHER), T1 + max(aa, OUTER_FEATHER), h);
+    float b2 = smoothstep(T2 - max(aa, STEP_FEATHER), T2 + max(aa, STEP_FEATHER), h);
+    float b3 = smoothstep(T3 - max(aa, STEP_FEATHER), T3 + max(aa, STEP_FEATHER), h);
     vec3 col = mix(mix(uLow, uMid, b2), uHigh, b3);
-    float alpha = b1 * 0.24 + b2 * 0.12 + b3 * 0.12;
-
-    float lw = aa * 1.6;
-    float contour = max(max(1.0 - smoothstep(0.0, lw, abs(h - T1)), 1.0 - smoothstep(0.0, lw, abs(h - T2))), 1.0 - smoothstep(0.0, lw, abs(h - T3)));
-    alpha += contour * 0.42 * b1;
-    alpha += contour * 0.42 * (1.0 - b1) * step(T1 - lw, h);
+    float alpha = b1 * 0.17 + b2 * 0.1 + b3 * 0.1;
 
     // No heat where the store cannot see: the hatch speaks there instead.
     float inAny = 0.0;

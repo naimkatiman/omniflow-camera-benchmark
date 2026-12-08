@@ -107,6 +107,41 @@ export function roundCorners(path: Pt[], radius: number, steps: number): Pt[] {
   return out
 }
 
+/**
+ * The same rounding for a path that changes every frame: reads n points (x, z pairs) from src and writes the
+ * rounded path into out without allocating. Returns the number of points written; out must hold
+ * 2 + (n - 2) * (steps + 1) of them.
+ */
+export function roundCornersInto(src: Float32Array, n: number, radius: number, steps: number, out: Float32Array): number {
+  if (n < 3) {
+    for (let i = 0; i < n * 2; i++) out[i] = src[i]
+    return n
+  }
+  out[0] = src[0]
+  out[1] = src[1]
+  let m = 1
+  for (let i = 1; i < n - 1; i++) {
+    const px = src[i * 2 - 2], pz = src[i * 2 - 1]
+    const cx = src[i * 2], cz = src[i * 2 + 1]
+    const nx = src[i * 2 + 2], nz = src[i * 2 + 3]
+    const inLen = Math.hypot(cx - px, cz - pz)
+    const outLen = Math.hypot(nx - cx, nz - cz)
+    const r = Math.min(radius, inLen / 2, outLen / 2)
+    const ax = cx + ((px - cx) / inLen) * r, az = cz + ((pz - cz) / inLen) * r
+    const bx = cx + ((nx - cx) / outLen) * r, bz = cz + ((nz - cz) / outLen) * r
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps
+      const u = 1 - t
+      out[m * 2] = u * u * ax + 2 * u * t * cx + t * t * bx
+      out[m * 2 + 1] = u * u * az + 2 * u * t * cz + t * t * bz
+      m++
+    }
+  }
+  out[m * 2] = src[n * 2 - 2]
+  out[m * 2 + 1] = src[n * 2 - 1]
+  return m + 1
+}
+
 /** Point at a distance along a polyline. Past the end it keeps going straight along the last segment. */
 export function pointAlong(path: readonly (readonly [number, number])[], dist: number, out: [number, number]): void {
   let left = dist

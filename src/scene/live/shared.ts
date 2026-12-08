@@ -5,7 +5,7 @@
 import { MathUtils, type Color } from 'three'
 import type { DataQuality, Snapshot, WalkwayLight, ZoneState } from '../../sim/types'
 import { color, stateColor } from '../../theme/tokens'
-import { CAMERA_PUCK_Y, COUNTER, COUNTER_BAR_Y, CUBICLE, STAND } from '../dims'
+import { COUNTER, COUNTER_BAR_Y, CUBICLE, STAND } from '../dims'
 import { paint, unlit } from '../lighting'
 
 /**
@@ -33,16 +33,12 @@ export const LAYER = {
 export const PROP = {
   /** Top of a checkout lane light pole, where the lamp sits in its cup. */
   laneLightY: COUNTER.poleTopY,
-  /** Ceiling camera puck height, for the link-down slash marker. */
-  cameraPuckY: CAMERA_PUCK_Y,
   /** Top of the fitting room door opening, where the curtain hangs. */
   curtainTopY: CUBICLE.doorHeight,
   /** Underside of the entrance counter bar. */
   counterBarY: COUNTER_BAR_Y,
   /** Top of the display posts: screens mount from here up. */
   standTopY: STAND.postTop,
-  /** Height the screen-space zone gauges are anchored at: just above the camera pucks. */
-  gaugeY: CAMERA_PUCK_Y + 0.2,
 } as const
 
 export const TAU = Math.PI * 2

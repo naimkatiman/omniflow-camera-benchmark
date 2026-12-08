@@ -31,24 +31,29 @@ const css = `
 .ofl-anchor[data-side='right'] { justify-content: flex-start; }
 .ofl-anchor[data-side='left'] { justify-content: flex-end; }
 
+.ofl-seat { position: absolute; left: 0; top: 0; pointer-events: none; }
 .ofl-gauge {
-  position: relative; flex: none; display: flex; align-items: center; gap: 10px;
-  margin-bottom: 11px; padding: 5px 17px 5px 5px;
+  position: relative; display: flex; align-items: center; gap: 10px; width: max-content;
+  padding: 5px 17px 5px 5px;
   background: ${color.card}; border: 1px solid ${color.line}; border-radius: 999px; box-shadow: ${shadow.card};
   font-family: ${font.family}; font-variant-numeric: tabular-nums; color: ${color.ink}; white-space: nowrap;
-  transition: opacity 320ms ${ease.out}, transform 320ms ${ease.out};
+  transition: opacity 320ms ${ease.out};
 }
-.ofl-gauge::after {
-  content: ''; position: absolute; left: calc(50% + var(--ofl-tip-x, 0px)); bottom: -5px; width: 8px; height: 8px; margin-left: -5px;
-  background: ${color.card}; border-right: 1px solid ${color.line}; border-bottom: 1px solid ${color.line};
-  border-bottom-right-radius: 2px; transform: rotate(45deg);
-}
-.ofl-gauge[data-tip='top']::after { bottom: auto; top: -5px; transform: rotate(225deg); }
-.ofl-gauge[data-show='0'] { opacity: 0; transform: translateY(6px); }
+.ofl-gauge[data-show='0'] { opacity: 0; }
 .ofl-gauge[data-hide='1'] { display: none; }
 .ofl-gauge[data-away='1'] { visibility: hidden; }
 .ofl-gauge[data-blind='1'] { border-style: dashed; border-color: ${color.inkFaint}; }
-.ofl-gauge[data-blind='1']::after { border-color: ${color.inkFaint}; }
+.ofl-lead { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.ofl-lead::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px;
+  background: ${color.inkSoft}; border-radius: 1px; box-shadow: 0 0 0 1px rgba(255,255,255,0.8);
+}
+.ofl-lead::after {
+  content: ''; position: absolute; right: -5px; top: -5px; width: 10px; height: 10px; box-sizing: border-box;
+  background: ${color.card}; border: 2.5px solid var(--ofl-state, ${color.inkSoft}); border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.8);
+  transition: border-color 300ms ${ease.out};
+}
 .ofl-ring { display: block; flex: none; width: 52px; height: 52px; overflow: visible; }
 .ofl-arc { transition: stroke-dashoffset 420ms ${ease.out}, stroke-dasharray 420ms ${ease.out}, stroke 300ms ${ease.out}, opacity 300ms ${ease.out}; }
 .ofl-fade { transition: opacity 300ms ${ease.out}; }
@@ -58,11 +63,9 @@ const css = `
 .ofl-gauge[data-blind='1'] .ofl-num { color: ${color.uncertain}; }
 .ofl-cap { margin-left: 3px; font-size: 12px; line-height: 1; font-weight: 600; color: ${color.inkSoft}; }
 .ofl-word { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1; font-weight: 600; }
-.ofl-age { color: ${color.inkFaint}; }
-.ofl-pair { display: inline-flex; align-items: center; gap: 4px; }
-.ofl-pair + .ofl-pair { margin-left: 10px; }
-.ofl-pair svg { flex: none; color: ${color.inkSoft}; align-self: center; }
-.ofl-sub { font-size: 16px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
+.ofl-pair { align-items: center; gap: 5px; }
+.ofl-pair svg { flex: none; color: ${color.inkSoft}; }
+.ofl-gauge[data-blind='1'] .ofl-pair svg { display: none; }
 .ofl-forecast {
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 5px;
   border: 1px dashed ${color.system}; border-radius: 999px; color: ${color.system};
@@ -70,33 +73,52 @@ const css = `
 }
 .ofl-forecast i { font-style: normal; font-weight: 600; opacity: 0.72; }
 
-.ofl-gauge[data-compact='1'] { gap: 6px; margin-bottom: 8px; padding: 3px 10px 3px 3px; }
+/* One short pulse when a zone changes state: the ring swells once and the pill's edge takes the new colour, then lets go. */
+@keyframes ofl-ring-a { 0% { transform: scale(1); } 35% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes ofl-ring-b { 0% { transform: scale(1); } 35% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes ofl-edge-a { 0% { box-shadow: ${shadow.card}, 0 0 0 3px var(--ofl-state); } 100% { box-shadow: ${shadow.card}, 0 0 0 3px transparent; } }
+@keyframes ofl-edge-b { 0% { box-shadow: ${shadow.card}, 0 0 0 3px var(--ofl-state); } 100% { box-shadow: ${shadow.card}, 0 0 0 3px transparent; } }
+.ofl-gauge[data-pulse='a'] { animation: ofl-edge-a 1200ms ${ease.out}; }
+.ofl-gauge[data-pulse='b'] { animation: ofl-edge-b 1200ms ${ease.out}; }
+.ofl-gauge[data-pulse='a'] .ofl-ring { animation: ofl-ring-a 520ms ${ease.out}; }
+.ofl-gauge[data-pulse='b'] .ofl-ring { animation: ofl-ring-b 520ms ${ease.out}; }
+@media (prefers-reduced-motion: reduce) {
+  .ofl-gauge[data-pulse], .ofl-gauge[data-pulse] .ofl-ring { animation: none; }
+}
+
+.ofl-gauge[data-compact='1'] { gap: 6px; padding: 3px 10px 3px 3px; }
 .ofl-gauge[data-compact='1'] .ofl-ring { width: 26px; height: 26px; }
 .ofl-gauge[data-compact='1'] .ofl-icons, .ofl-gauge[data-compact='1'] .ofl-word { display: none; }
 .ofl-gauge[data-compact='1'] .ofl-body { min-width: 0; }
 .ofl-gauge[data-compact='1'] .ofl-num { font-size: 16px; line-height: 1; }
 .ofl-gauge[data-compact='1'] .ofl-cap { font-size: 11px; margin-left: 2px; }
-.ofl-gauge[data-compact='1'] .ofl-sub { font-size: 13px; }
-.ofl-gauge[data-compact='1'] .ofl-pair + .ofl-pair { margin-left: 7px; }
+.ofl-gauge[data-compact='1'] .ofl-pair { gap: 3px; }
+.ofl-gauge[data-compact='1'] .ofl-lead::after { right: -3px; top: -3px; width: 6px; height: 6px; border-width: 1.5px; }
 
 .ofl-tag {
-  flex: none; margin-bottom: 5px; padding: 3px 7px; border-radius: 999px;
-  font-family: ${font.family}; font-size: 11px; line-height: 1; font-weight: 700; letter-spacing: 0.01em;
-  color: ${color.card}; background: ${color.system}; border: 1.5px solid ${color.card};
-  box-shadow: 0 1px 3px rgba(20,23,28,0.22);
+  position: relative; flex: none; display: flex; align-items: center; gap: 4px; margin-bottom: 13px; padding: 4px 9px 4px 7px;
+  border-radius: 999px; font-family: ${font.family}; font-size: 13px; line-height: 1; font-weight: 700; letter-spacing: 0.01em;
+  color: ${color.card}; background: ${color.system}; border: 2px solid ${color.card};
+  box-shadow: 0 2px 6px rgba(20,23,28,0.28);
   transition: opacity 260ms ${ease.out}, transform 260ms ${ease.out}, background 260ms ${ease.out}, color 260ms ${ease.out};
 }
+.ofl-tag::after {
+  content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 10px; margin: 2px 0 0 -1px;
+  background: ${color.system}; border-radius: 1px; box-shadow: 0 0 0 1px ${color.card};
+}
+.ofl-tag svg { flex: none; display: block; }
 .ofl-tag[data-show='0'] { opacity: 0; transform: translateY(4px) scale(0.9); }
 .ofl-tag[data-tone='asked'] { color: ${color.system}; background: ${color.card}; border-color: ${color.system}; }
 
 .ofl-measure {
-  flex: none; margin: 0 9px; padding: 3px 8px; border-radius: 999px;
+  flex: none; display: flex; align-items: center; gap: 4px; margin: 0 9px; padding: 3px 8px 3px 6px; border-radius: 999px;
   background: ${color.card}; border: 1px solid ${color.line}; box-shadow: 0 1px 3px rgba(20,23,28,0.16);
   font-family: ${font.family}; font-variant-numeric: tabular-nums; font-size: 13px; line-height: 1; font-weight: 700;
   letter-spacing: -0.01em; white-space: nowrap;
   transition: opacity 280ms ${ease.out}, color 280ms ${ease.out};
 }
-.ofl-measure i { font-style: normal; font-weight: 600; margin-left: 2px; opacity: 0.78; }
+.ofl-measure i { font-style: normal; font-weight: 600; margin-left: -2px; opacity: 0.78; }
+.ofl-measure svg { flex: none; display: block; }
 .ofl-measure[data-show='0'] { opacity: 0; }
 
 .ofl-rate {
@@ -109,26 +131,6 @@ const css = `
 .ofl-rate svg { flex: none; color: ${color.inkSoft}; }
 .ofl-rate i { font-style: normal; font-size: 12px; font-weight: 600; color: ${color.inkSoft}; }
 .ofl-rate[data-show='0'] { opacity: 0; transform: translateY(5px); }
-
-.ofl-pin {
-  position: relative; flex: none; display: flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px; margin-bottom: 26px; padding: 0; border-radius: 50%;
-  border: 2px solid ${color.card}; color: ${color.card}; cursor: pointer; pointer-events: auto;
-  box-shadow: 0 2px 6px rgba(20,23,28,0.28);
-  transition: opacity 320ms ${ease.out}, transform 420ms ${ease.out}, background 300ms ${ease.out};
-}
-.ofl-pin::after {
-  content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 24px; margin: 1px 0 0 -1px;
-  background: inherit; border-radius: 1px; box-shadow: 0 0 0 1px ${color.card};
-}
-.ofl-pin::before {
-  content: ''; position: absolute; left: 50%; top: 100%; width: 6px; height: 6px; margin: 22px 0 0 -3px;
-  background: inherit; border-radius: 50%; box-shadow: 0 0 0 1.5px ${color.card};
-}
-.ofl-pin svg { position: relative; display: block; }
-.ofl-pin[data-show='0'] { opacity: 0; transform: translateY(-10px); pointer-events: none; }
-.ofl-pin:hover { transform: translateY(-2px); }
-.ofl-pin:focus-visible { outline: 2px solid ${color.system}; outline-offset: 2px; }
 `
 
 /** Adds the live-layer stylesheet to the page once. */

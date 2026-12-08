@@ -92,3 +92,25 @@ export function headingLambda(rate: number): number {
 export function gaitStrength(rate: number): number {
   return rate <= 10 ? 1 : Math.max(0.35, 1 - (rate - 10) / 40)
 }
+
+/**
+ * Clock for what standing figures do (weight shifts, looking round, reaching
+ * for a garment). It runs in real seconds while the simulation is playing and
+ * stands still while it is paused: a paused store is a frozen moment. After a
+ * jump in time it restarts from the simulated time, so a still captured at a
+ * given moment of the scenario shows the same poses every run. It advances
+ * once per rendered frame even when two store models are mounted.
+ */
+const standing = { t: 0, frame: -1, fromS: Number.NaN }
+export function tickStandingClock(frame: number, dtS: number, playing: boolean, timeS: number): void {
+  if (frame === standing.frame) return
+  standing.frame = frame
+  // A seek or a reset: more simulated time passed than a frame at the fastest playback can cover.
+  if (!(Math.abs(timeS - standing.fromS) < SEEK_S)) standing.t = timeS
+  standing.fromS = timeS
+  if (playing) standing.t += dtS
+}
+export function standingTime(): number {
+  return standing.t
+}
+

@@ -3,7 +3,7 @@
  * changes is handed to a sink object so the frame loop can write to it
  * directly instead of going through React state.
  */
-import { DoorOpen, Hourglass, TrendingUp } from 'lucide-react'
+import { Hourglass, TrendingUp } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { color } from '../../theme/tokens'
 import { STATE_ICON, STATE_ORDER } from './icons'
@@ -12,11 +12,12 @@ import { STATE_ICON, STATE_ORDER } from './icons'
 export const RING = { box: 52, c: 26, r: 17.5, width: 5, overR: 23.75, overWidth: 2.5 } as const
 export const RING_LEN = 2 * Math.PI * RING.r
 export const OVER_LEN = 2 * Math.PI * RING.overR
-export const ROOM_SEGMENTS = 8
-const SEGMENT_GAP = 2.4
 
 export interface GaugeSink {
   root: HTMLDivElement | null
+  /** The line from the pill to the edge of the zone it describes. */
+  lead: HTMLDivElement | null
+  ring: SVGSVGElement | null
   track: SVGCircleElement | null
   arc: SVGCircleElement | null
   over: SVGCircleElement | null
@@ -27,12 +28,9 @@ export interface GaugeSink {
   tickOut: SVGGElement | null
   icons: (SVGGElement | null)[]
   blind: SVGTextElement | null
-  segs: (SVGCircleElement | null)[]
   num: HTMLSpanElement | null
   cap: HTMLSpanElement | null
-  sub: HTMLSpanElement | null
   word: HTMLSpanElement | null
-  age: HTMLSpanElement | null
   forecast: HTMLSpanElement | null
   forecastChip: HTMLSpanElement | null
   hatch: string
@@ -40,8 +38,8 @@ export interface GaugeSink {
 
 export function createSink(): GaugeSink {
   return {
-    root: null, track: null, arc: null, over: null, aheadIn: null, aheadOut: null, tickIn: null, tickOut: null, icons: [], blind: null, segs: [],
-    num: null, cap: null, sub: null, word: null, age: null, forecast: null, forecastChip: null, hatch: '',
+    root: null, lead: null, ring: null, track: null, arc: null, over: null, aheadIn: null, aheadOut: null, tickIn: null, tickOut: null,
+    icons: [], blind: null, num: null, cap: null, word: null, forecast: null, forecastChip: null, hatch: '',
   }
 }
 
@@ -60,13 +58,13 @@ function ForecastTick({ from, to, assign }: TickProps): ReactNode {
   )
 }
 
-interface RingProps { sink: GaugeSink; segments?: boolean }
+interface RingProps { sink: GaugeSink }
 
-function Ring({ sink, segments = false }: RingProps): ReactNode {
+function Ring({ sink }: RingProps): ReactNode {
   const hatch = `ofl-hatch-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   sink.hatch = hatch
   return (
-    <svg className="ofl-ring" viewBox={`0 0 ${RING.box} ${RING.box}`} aria-hidden="true">
+    <svg className="ofl-ring" viewBox={`0 0 ${RING.box} ${RING.box}`} aria-hidden="true" ref={(el) => { sink.ring = el }}>
       <defs>
         <pattern id={hatch} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="4" height="4" fill={color.line} />
@@ -74,38 +72,22 @@ function Ring({ sink, segments = false }: RingProps): ReactNode {
         </pattern>
       </defs>
       <circle ref={(el) => { sink.track = el }} cx={RING.c} cy={RING.c} r={RING.r} fill="none" stroke={color.line} strokeWidth={RING.width} />
-      {segments ? (
-        Array.from({ length: ROOM_SEGMENTS }, (_, i) => (
-          <circle
-            key={i}
-            ref={(el) => { sink.segs[i] = el }}
-            className="ofl-arc"
-            cx={RING.c} cy={RING.c} r={RING.r} fill="none" strokeWidth={RING.width} stroke={color.line}
-            strokeDasharray={`${RING_LEN / ROOM_SEGMENTS - SEGMENT_GAP} ${RING_LEN}`}
-            strokeDashoffset={-(i * (RING_LEN / ROOM_SEGMENTS) + SEGMENT_GAP / 2)}
-            transform={spin}
-          />
-        ))
-      ) : (
-        <>
-          <circle
-            ref={(el) => { sink.arc = el }}
-            className="ofl-arc"
-            cx={RING.c} cy={RING.c} r={RING.r} fill="none" strokeWidth={RING.width} strokeLinecap="round"
-            strokeDasharray={`0 ${RING_LEN}`} transform={spin}
-          />
-          <circle
-            ref={(el) => { sink.over = el }}
-            className="ofl-arc"
-            cx={RING.c} cy={RING.c} r={RING.overR} fill="none" strokeWidth={RING.overWidth} strokeLinecap="round"
-            strokeDasharray={`0 ${OVER_LEN}`} transform={spin}
-          />
-          <path ref={(el) => { sink.aheadIn = el }} className="ofl-fade" fill="none" stroke={color.system} strokeWidth={2.4} strokeDasharray="2.6 2.4" />
-          <path ref={(el) => { sink.aheadOut = el }} className="ofl-fade" fill="none" stroke={color.system} strokeWidth={RING.overWidth} strokeDasharray="2.6 2.4" />
-          <ForecastTick from={RING.r - 4.2} to={RING.r + 4.2} assign={(el) => { sink.tickIn = el }} />
-          <ForecastTick from={RING.overR - 3} to={RING.overR + 3} assign={(el) => { sink.tickOut = el }} />
-        </>
-      )}
+      <circle
+        ref={(el) => { sink.arc = el }}
+        className="ofl-arc"
+        cx={RING.c} cy={RING.c} r={RING.r} fill="none" strokeWidth={RING.width} strokeLinecap="round"
+        strokeDasharray={`0 ${RING_LEN}`} transform={spin}
+      />
+      <circle
+        ref={(el) => { sink.over = el }}
+        className="ofl-arc"
+        cx={RING.c} cy={RING.c} r={RING.overR} fill="none" strokeWidth={RING.overWidth} strokeLinecap="round"
+        strokeDasharray={`0 ${OVER_LEN}`} transform={spin}
+      />
+      <path ref={(el) => { sink.aheadIn = el }} className="ofl-fade" fill="none" stroke={color.system} strokeWidth={2.4} strokeDasharray="2.6 2.4" />
+      <path ref={(el) => { sink.aheadOut = el }} className="ofl-fade" fill="none" stroke={color.system} strokeWidth={RING.overWidth} strokeDasharray="2.6 2.4" />
+      <ForecastTick from={RING.r - 4.2} to={RING.r + 4.2} assign={(el) => { sink.tickIn = el }} />
+      <ForecastTick from={RING.overR - 3} to={RING.overR + 3} assign={(el) => { sink.tickOut = el }} />
       <g className="ofl-icons">
         {STATE_ORDER.map((state, i) => {
           const Icon = STATE_ICON[state]
@@ -129,76 +111,67 @@ function Ring({ sink, segments = false }: RingProps): ReactNode {
 
 export interface GaugeCardProps { sink: GaugeSink; compact: boolean }
 
-/** Zone gauge: ring, count over capacity, state word. */
-export function ZoneCard({ sink, compact }: GaugeCardProps): ReactNode {
+interface ShellProps extends GaugeCardProps { shown: boolean; children: ReactNode }
+
+/** The pill, its ring and the line that ties it to its zone. */
+function Shell({ sink, compact, shown, children }: ShellProps): ReactNode {
   return (
-    <div className="ofl-anchor">
-      <div className="ofl-gauge" data-compact={compact ? '1' : '0'} data-blind="0" data-show="1" ref={(el) => { sink.root = el }}>
+    <div className="ofl-seat">
+      <div className="ofl-gauge" data-compact={compact ? '1' : '0'} data-blind="0" data-show={shown ? '1' : '0'} ref={(el) => { sink.root = el }}>
+        <div className="ofl-lead" ref={(el) => { sink.lead = el }} />
         <Ring sink={sink} />
-        <div className="ofl-body">
-          <div className="ofl-row">
-            <span className="ofl-num" ref={(el) => { sink.num = el }} />
-            <span className="ofl-cap" ref={(el) => { sink.cap = el }} />
-          </div>
-          <div className="ofl-word">
-            <span ref={(el) => { sink.word = el }} />
-            <span className="ofl-age" ref={(el) => { sink.age = el }} />
-          </div>
-        </div>
+        <div className="ofl-body">{children}</div>
       </div>
     </div>
   )
 }
 
-/** Fitting gauge: one ring segment per room, free rooms and people waiting as icon plus number. */
+/** Zone gauge: ring, count over capacity, state word. */
+export function ZoneCard({ sink, compact }: GaugeCardProps): ReactNode {
+  return (
+    <Shell sink={sink} compact={compact} shown>
+      <div className="ofl-row">
+        <span className="ofl-num" ref={(el) => { sink.num = el }} />
+        <span className="ofl-cap" ref={(el) => { sink.cap = el }} />
+      </div>
+      <div className="ofl-word">
+        <span ref={(el) => { sink.word = el }} />
+      </div>
+    </Shell>
+  )
+}
+
+/** Fitting gauge: the ring fills as rooms fill, the number is the people waiting for one. */
 export function FittingCard({ sink, compact }: GaugeCardProps): ReactNode {
   return (
-    <div className="ofl-anchor">
-      <div className="ofl-gauge" data-compact={compact ? '1' : '0'} data-blind="0" data-show="1" ref={(el) => { sink.root = el }}>
-        <Ring sink={sink} segments />
-        <div className="ofl-body">
-          <div className="ofl-row" style={{ alignItems: 'center' }}>
-            <span className="ofl-pair">
-              <DoorOpen size={compact ? 13 : 17} strokeWidth={2} />
-              <span className="ofl-num" ref={(el) => { sink.num = el }} />
-            </span>
-            <span className="ofl-pair">
-              <Hourglass size={compact ? 11 : 14} strokeWidth={2.1} />
-              <span className="ofl-sub" ref={(el) => { sink.sub = el }} />
-            </span>
-          </div>
-          <div className="ofl-word">
-            <span ref={(el) => { sink.word = el }} />
-            <span className="ofl-age" ref={(el) => { sink.age = el }} />
-          </div>
-        </div>
+    <Shell sink={sink} compact={compact} shown>
+      <div className="ofl-row ofl-pair">
+        <Hourglass size={compact ? 12 : 17} strokeWidth={2.1} />
+        <span className="ofl-num" ref={(el) => { sink.num = el }} />
       </div>
-    </div>
+      <div className="ofl-word">
+        <span ref={(el) => { sink.word = el }} />
+      </div>
+    </Shell>
   )
 }
 
 /** Store gauge at the entrance: people inside over capacity, with the 5 minute forecast as a dashed chip. */
 export function StoreCard({ sink, compact }: GaugeCardProps): ReactNode {
   return (
-    <div className="ofl-anchor">
-      <div className="ofl-gauge" data-compact={compact ? '1' : '0'} data-blind="0" data-show="0" ref={(el) => { sink.root = el }}>
-        <Ring sink={sink} />
-        <div className="ofl-body">
-          <div className="ofl-row">
-            <span className="ofl-num" ref={(el) => { sink.num = el }} />
-            <span className="ofl-cap" ref={(el) => { sink.cap = el }} />
-          </div>
-          <div className="ofl-word">
-            <span ref={(el) => { sink.word = el }} />
-            <span className="ofl-age" ref={(el) => { sink.age = el }} />
-            <span className="ofl-forecast" ref={(el) => { sink.forecastChip = el }}>
-              <TrendingUp size={12} strokeWidth={2.4} />
-              <span ref={(el) => { sink.forecast = el }} />
-              <i>5 min</i>
-            </span>
-          </div>
-        </div>
+    <Shell sink={sink} compact={compact} shown={false}>
+      <div className="ofl-row">
+        <span className="ofl-num" ref={(el) => { sink.num = el }} />
+        <span className="ofl-cap" ref={(el) => { sink.cap = el }} />
       </div>
-    </div>
+      <div className="ofl-word">
+        <span ref={(el) => { sink.word = el }} />
+        <span className="ofl-forecast" ref={(el) => { sink.forecastChip = el }}>
+          <TrendingUp size={12} strokeWidth={2.4} />
+          <span ref={(el) => { sink.forecast = el }} />
+          <i>5 min</i>
+        </span>
+      </div>
+    </Shell>
   )
 }

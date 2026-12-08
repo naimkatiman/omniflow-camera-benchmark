@@ -1,8 +1,8 @@
 /**
  * Everything that moves or reports state inside one store model: the crowd,
- * the staff pool, zone state on the floor, heat, gauges, the walkway
- * obstruction, checkout and fitting room state, the customer sign, the
- * entrance counter, link state and incident pins.
+ * the staff pool and its dispatch routes, zone state on the floor, heat,
+ * gauges, the walkway obstruction, checkout and fitting room state, the
+ * customer sign and the entrance counter.
  *
  * Drawn in the model's own coordinates (layout.ts), once for the main store
  * and once more for the same-seed baseline in comparison mode. Each layer
@@ -13,13 +13,12 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useApp, type Arm } from '../../state/store'
-import { Beacons } from './Beacons'
 import { Checkout } from './Checkout'
+import { Dispatch } from './Dispatch'
 import { ensureLiveStyles } from './dom'
 import { Entrance } from './Entrance'
 import { Fitting } from './Fitting'
 import { HeatLayer } from './HeatLayer'
-import { LinkMarks } from './LinkMarks'
 import { SaleSign } from './SaleSign'
 import { Shoppers } from './Shoppers'
 import { Staff } from './Staff'
@@ -70,9 +69,8 @@ export function LiveLayers({ arm }: LiveLayersProps): ReactNode {
       {!isOff('entrance') && <Entrance arm={arm} />}
       {!isOff('shoppers') && <Shoppers arm={arm} />}
       {!isOff('staff') && <Staff arm={arm} />}
-      {!isOff('linkmarks') && <LinkMarks arm={arm} />}
+      {!isOff('dispatch') && <Dispatch arm={arm} />}
       {!isOff('zonegauges') && <ZoneGauges arm={arm} />}
-      {arm === 'main' && !isOff('beacons') && <Beacons />}
       {arm === 'main' && ownsReadyFlag && <PreviewReadyFlag />}
     </group>
   )

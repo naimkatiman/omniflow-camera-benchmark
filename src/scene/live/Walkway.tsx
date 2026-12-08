@@ -3,8 +3,13 @@
  * line stands in the through-route the intruded stretch is drawn as a red
  * hatched footprint, and the clear width that is left for people to pass is
  * drawn as a dimension line with its measurement, like on a floor plan. When
- * the walkway is clear nothing is drawn.
+ * the walkway is clear nothing is drawn, and when no width is left there is
+ * nothing to measure: the footprint reaching right across says so.
+ *
+ * The measured width is held steady against flicker (held.ts): a queue member
+ * stepping in and out of the route twice a second does not redraw it.
  */
+import { MoveHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
@@ -14,6 +19,7 @@ import { MOTION_BLOCKING, type WalkwayLight } from '../../sim/types'
 import { liveSnapshot, type Arm } from '../../state/store'
 import { color } from '../../theme/tokens'
 import { crispPosition, inkedText } from './dom'
+import { CUT_STORE_S, createHeld, hold } from './held'
 import { C, GLSL_OUTPUT, LAYER, LIGHT_COLOR, damp } from './shared'
 
 export interface WalkwayProps { arm: Arm }
@@ -24,6 +30,10 @@ const BODY_PAD_M = 0.62
 const DIM_OFFSET_M = 0.55
 const DIM_QUAD_W = 1.5
 const DIM_MARGIN_M = 0.3
+/** The width is drawn in tenths of a metre; a change of up to this many tenths has to last before it is shown. */
+const WIDTH_BAND_DM = 2
+/** Below this many tenths there is no gap worth a dimension line. */
+const MEASURABLE_DM = 2
 const LABEL_COLOR: Record<WalkwayLight, string> = {
   green: inkedText(color.clear, 82),
   amber: inkedText(color.building, 62),
@@ -139,6 +149,7 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
   const rig = useMemo(createRig, [])
   const anim = useMemo(() => ({
     primed: false, alpha: 0, x0: 0, x1: 0, depth: 0, north: true, side: 1, sideFade: 1, shownDm: -1, shownLight: '', show: '', shownSide: 0,
+    width: createHeld(), measure: 0, timeS: 0,
   }), [])
   const labelAnchor = useRef<Group>(null)
   const labelSide = useRef<HTMLDivElement>(null)
@@ -163,9 +174,14 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
       if (sh.x[i] > maxX) maxX = sh.x[i]
       if (sh.z[i] < minZ) minZ = sh.z[i]
     }
-    const intrusion = Math.min(Math.max(walkway.fullWidthM - walkway.clearWidthM, 0), walkway.fullWidthM)
     // The whole walkway is one sensed area: when it cannot be seen, no obstruction is claimed.
-    const active = n > 0 && intrusion > 0.05 && snap.store.quality === 'good'
+    const seen = snap.store.quality === 'good'
+    const cut = Math.abs(snap.timeS - anim.timeS) > CUT_STORE_S
+    anim.timeS = snap.timeS
+    if (!seen || cut || anim.alpha < 0.02) anim.width.primed = false
+    const dm = hold(anim.width, Math.round(walkway.clearWidthM * 10), performance.now() / 1000, WIDTH_BAND_DM)
+    const intrusion = Math.min(Math.max(walkway.fullWidthM - dm / 10, 0), walkway.fullWidthM)
+    const active = n > 0 && intrusion > 0.05 && seen
 
     const first = !anim.primed
     const snapNow = first || anim.alpha < 0.02
@@ -200,7 +216,9 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
       anim.sideFade = damp(anim.sideFade, 1, 9, dt)
     }
 
-    const show = visible && active && anim.sideFade > 0.5 ? '1' : '0'
+    const measurable = dm >= MEASURABLE_DM
+    anim.measure = first ? (measurable ? 1 : 0) : damp(anim.measure, measurable ? 1 : 0, 8, dt)
+    const show = visible && active && measurable && anim.sideFade > 0.5 ? '1' : '0'
     if (label.current && anim.show !== show) { anim.show = show; label.current.dataset.show = show }
     if (!visible) return
 
@@ -223,7 +241,7 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
     rig.dimension.scale.set(DIM_QUAD_W * anim.side, 1, quadDepth)
     ;(du.uSize.value as Vector2).set(DIM_QUAD_W, quadDepth)
     du.uGap.value = gap
-    du.uAlpha.value = anim.alpha * anim.sideFade
+    du.uAlpha.value = anim.alpha * anim.sideFade * anim.measure
     ;(du.uColor.value as Color).lerp(LIGHT_COLOR[walkway.light], 1 - Math.exp(-8 * dt))
 
     if (labelAnchor.current) labelAnchor.current.position.set(cx + anim.side * (width / 2 + DIM_OFFSET_M + 0.1), 0.06, gapMidZ)
@@ -231,7 +249,6 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
       anim.shownSide = anim.side
       labelSide.current.dataset.side = anim.side > 0 ? 'right' : 'left'
     }
-    const dm = Math.round(walkway.clearWidthM * 10)
     if (value.current && dm !== anim.shownDm) {
       anim.shownDm = dm
       value.current.textContent = (dm / 10).toFixed(1)
@@ -250,6 +267,7 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
         <Html zIndexRange={[0, 0]} calculatePosition={crispPosition} style={{ pointerEvents: 'none' }}>
           <div className="ofl-anchor" data-side="right" ref={labelSide}>
             <div className="ofl-measure" data-show="0" ref={label}>
+              <MoveHorizontal size={13} strokeWidth={2.4} />
               <span ref={value} />
               <i>m</i>
             </div>

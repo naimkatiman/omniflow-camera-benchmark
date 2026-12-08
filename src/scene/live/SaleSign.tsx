@@ -10,14 +10,17 @@ import { SALE_SIGN, type Pt } from '../../sim/layout'
 import { liveSnapshot, useApp, type Arm } from '../../state/store'
 import { createRibbonGeometry, roundCorners, writeRibbon } from './ribbon'
 import { createScreen, drawSaleActive, drawSaleQuiet, whenTypeReady, type Screen } from './screens'
-import { C, GLSL_OUTPUT, LAYER, LIT, PROP, ambientTime, damp } from './shared'
+import { C, GLSL_OUTPUT, LAYER, LIT, ambientTime, damp } from './shared'
 
 export interface SaleSignProps { arm: Arm }
 
-const PANEL = { w: 0.92, h: 1.22, depth: 0.05 }
-/** Turned a little toward the walkway side, where both shoppers and the usual camera are. */
-const SIGN_TURN = 0.3
-const PATH_HALF_WIDTH_M = 0.24
+/** Same proportion as the 512 by 680 screens drawn on it. */
+const PANEL = { w: 1.16, h: 1.54, depth: 0.05 }
+/** The panel hangs in front of its post from this height, so the larger card does not stand taller than the old one. */
+const PANEL_BOTTOM_Y = 1.06
+/** Faces the walkway and a little west, toward the crowd in zone A and the browse camera. */
+const SIGN_TURN = -0.2
+const PATH_HALF_WIDTH_M = 0.46
 /** Along the cross aisle of zone A, up the centre aisle, and into zone B beside its first rail. */
 const GUIDE_PATH: Pt[] = [[-4.8, 2.05], [-0.6, 2.05], [-0.6, -2.7], [1.7, -4.7]]
 
@@ -35,20 +38,23 @@ const chevronFragment = /* glsl */ `
   uniform float uAlpha;
   uniform float uLength;
   uniform vec3 uColor;
+  uniform vec3 uCasing;
   varying vec2 vLine;
-  const float PERIOD_M = 0.78;
+  const float PERIOD_M = 1.2;
   const float HALF_WIDTH_M = ${PATH_HALF_WIDTH_M.toFixed(3)};
-  const float STROKE_M = 0.05;
+  const float ARM_M = 0.36;
+  const float STROKE_M = 0.085;
+  const float CASING_M = 0.035;
   void main() {
     float cell = (fract((vLine.x - uTime * 0.42) / PERIOD_M) - 0.5) * PERIOD_M;
     float across = abs(vLine.y) * HALF_WIDTH_M;
-    // Two arms meeting at a point that leads the way.
-    float d = abs(cell + across - 0.12) * 0.7071;
+    // Two bold arms meeting at a point that leads the way, with a white edge so they hold on any floor colour.
+    float d = max(abs(cell + across - 0.18) * 0.7071, across - ARM_M + STROKE_M);
     float aa = max(fwidth(vLine.x), fwidth(vLine.y) * HALF_WIDTH_M);
     float chevron = 1.0 - smoothstep(STROKE_M - aa, STROKE_M + aa, d);
-    chevron *= 1.0 - smoothstep(HALF_WIDTH_M - 0.02 - aa, HALF_WIDTH_M - 0.02, across);
+    float casing = 1.0 - smoothstep(STROKE_M + CASING_M - aa, STROKE_M + CASING_M + aa, d);
     float ends = smoothstep(0.0, 0.7, vLine.x) * (1.0 - smoothstep(uLength - 0.7, uLength, vLine.x));
-    gl_FragColor = vec4(uColor, chevron * ends * uAlpha * 0.9);
+    gl_FragColor = vec4(mix(uCasing, uColor, chevron), max(chevron, casing * 0.9) * ends * uAlpha);
     if (gl_FragColor.a < 0.004) discard;
     ${GLSL_OUTPUT}
   }
@@ -69,7 +75,7 @@ function createRig(): Rig {
   const bodyGeometry = new BoxGeometry(PANEL.w + 0.05, PANEL.h + 0.05, PANEL.depth)
   const bodyMaterial = new MeshStandardMaterial({ color: LIT.ink, roughness: 0.38, metalness: 0 })
   const body = new Mesh(bodyGeometry, bodyMaterial)
-  body.position.set(SALE_SIGN[0], PROP.standTopY + PANEL.h / 2 + 0.03, SALE_SIGN[1])
+  body.position.set(SALE_SIGN[0], PANEL_BOTTOM_Y + PANEL.h / 2, SALE_SIGN[1])
   body.rotation.y = SIGN_TURN
   body.castShadow = true
 
@@ -94,7 +100,7 @@ function createRig(): Rig {
   const guideMaterial = new ShaderMaterial({
     vertexShader: chevronVertex,
     fragmentShader: chevronFragment,
-    uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uLength: { value: length }, uColor: { value: C.system } },
+    uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uLength: { value: length }, uColor: { value: C.system }, uCasing: { value: C.card } },
     transparent: true,
     depthWrite: false,
   })

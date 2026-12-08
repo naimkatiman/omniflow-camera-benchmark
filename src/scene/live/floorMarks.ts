@@ -15,8 +15,8 @@ export const MARK_STANDING = 0
 export const MARK_PREDICTED = 1
 /** Ring with a centre dot: where a dispatched staff member is heading. */
 export const MARK_TARGET = 2
-/** Thin ring with four ticks: a post that is staffed. */
-export const MARK_POST = 3
+/** Still dashed ring: where someone was last seen before the store lost sight of them. */
+export const MARK_LAST_SEEN = 3
 
 const vertexShader = /* glsl */ `
   attribute vec4 aTint;
@@ -62,11 +62,12 @@ const fragmentShader = /* glsl */ `
       float centre = 1.0 - smoothstep(0.3 - aa, 0.3, r);
       alpha = max(band(r, 0.74, 0.98, aa), centre);
     } else {
+      // Fewer, longer dashes than the predicted mark, and they do not travel: nothing here is moving.
       float turn = atan(vUv.y, vUv.x) / TAU;
-      float cell = abs(fract(turn * 4.0 + 0.5) - 0.5);
-      float cellAa = fwidth(turn * 4.0);
-      float tick = (1.0 - smoothstep(0.045, 0.045 + cellAa, cell)) * band(r, 0.56, 0.98, aa);
-      alpha = max(band(r, 0.88, 0.98, aa), tick) + disc * vStyle.y;
+      float cell = abs(fract(turn * 6.0) - 0.5);
+      float cellAa = fwidth(turn * 6.0);
+      float dash = 1.0 - smoothstep(0.3 - cellAa, 0.3, cell);
+      alpha = band(r, 0.76, 0.98, aa) * dash + disc * vStyle.y;
     }
     gl_FragColor = vec4(vTint.rgb, vTint.a * alpha);
     if (gl_FragColor.a < 0.004) discard;
@@ -148,6 +149,8 @@ export class FloorMarks {
 
   end(): void {
     this.mesh.count = this.n
+    // An empty batch draws nothing, so there is nothing to send to the GPU.
+    if (this.n === 0) return
     this.mesh.instanceMatrix.needsUpdate = true
     this.tint.needsUpdate = true
     this.style.needsUpdate = true

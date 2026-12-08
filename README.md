@@ -6,6 +6,10 @@ The queue starts with three people waiting. Six people join in the ordinary minu
 
 The Malaysian camera feed and 5G link are simulated. Interrupting the final ten seconds of updates hides the current queue estimate and prompts a floor check. A proposed pilot would compare edge-model counts with staff observations and measure time from obstruction to a confirmed decision over a real connection. The [AI NXT Visitor Flow brief](https://krackeddevs.com/ainxt/challenges/visitor-flow) and [U Mobile Enterprise Innovation Platform](https://www.u.com.my/en/enterprise-innovation-platform) informed this design. See also the organiser's 7 December briefing, pp. 4–6, 12 and 14–15.
 
+## Live mobile uplink
+
+For a two-device test, open the [live uplink](https://omniflow-live-uplink.m-naim.workers.dev/). A camera computer can publish observations over a 5G hotspot, or a phone can replay measured zone counts over mobile data. The supervisor receives current readings and can confirm or dismiss a sustained spill candidate. [Field trial and detector setup](live/README.md)
+
 ## Lisbon camera-count benchmark
 
 The [camera evidence](https://omniflow-camera-benchmark.pages.dev/benchmark.html) uses a recorded corridor in Lisbon.

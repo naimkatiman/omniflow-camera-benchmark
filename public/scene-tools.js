@@ -48,3 +48,32 @@ drawing.addEventListener("click", () => {
 });
 new MutationObserver(updateDrawing).observe(page, { attributes: true, attributeFilter: ["data-render"] });
 updateDrawing();
+const footprint = document.getElementById("footprint");
+const waitingValue = document.getElementById("waiting");
+const zoneCounts = [
+  {element:footprint.querySelector('[data-zone="queue"]'), first:0, size:5},
+  {element:footprint.querySelector('[data-zone="passage"]'), first:5, size:3},
+  {element:footprint.querySelector('[data-zone="entry"]'), first:8, size:3}
+];
+function updateFootprint() {
+  const count = Number(waitingValue.textContent);
+  const stale = page.dataset.stale === "true" || !Number.isFinite(count);
+  footprint.hidden = false;
+  for (const zone of zoneCounts) {
+    const occupied = stale ? 0 : Math.max(0, count - zone.first);
+    const dots = Array.from({length:zone.size}, (_, index) => {
+      const dot = document.createElement("i");
+      dot.className = occupied > index ? "filled" : "";
+      return dot;
+    });
+    zone.element.parentElement.setAttribute("aria-label", zone.element.previousElementSibling.textContent + (stale ? ", unknown" : ", " + Math.min(occupied, zone.first < 8 ? zone.size : Infinity) + " people"));
+    if (occupied > zone.size && zone.first === 8) {
+      const extra = document.createElement("small");
+      extra.textContent = "+" + (occupied - zone.size);
+      dots.push(extra);
+    }
+    zone.element.replaceChildren(...dots);
+  }
+}
+new MutationObserver(updateFootprint).observe(waitingValue,{subtree:true,childList:true,characterData:true});
+updateFootprint();

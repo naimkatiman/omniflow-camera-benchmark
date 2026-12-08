@@ -1,0 +1,128 @@
+{
+  "capturedAt": "2026-12-08T22:36:02.705Z",
+  "base": "http://localhost:5273",
+  "round": "r05",
+  "fixture": false,
+  "shots": [
+    {
+      "id": "S01",
+      "file": "cook/stills/r05/S01.png",
+      "width": 1920,
+      "height": 1080,
+      "visibleWords": 27,
+      "wordBudget": 30,
+      "luminanceStdDev": 47.68,
+      "pageErrors": [],
+      "timeS": 1005,
+      "reached": true,
+      "capturedAt": "2026-12-08T22:36:02.705Z",
+      "fixture": false
+    },
+    {
+      "id": "S02",
+      "file": "cook/stills/r05/S02.png",
+      "width": 1920,
+      "height": 1080,
+      "visibleWords": 47,
+      "wordBudget": 60,
+      "luminanceStdDev": 44.47,
+      "pageErrors": [],
+      "timeS": 1035,
+      "reached": true,
+      "capturedAt": "2026-12-08T22:36:14.253Z",
+      "fixture": false
+    },
+    {
+      "id": "S03",
+      "file": "cook/stills/r05/S03.png",
+      "width": 1920,
+      "height": 1080,
+      "visibleWords": 38,
+      "wordBudget": 40,
+      "luminanceStdDev": 39.95,
+      "pageErrors": [],
+      "timeS": 676,
+      "reached": true,
+      "capturedAt": "2026-12-08T22:36:20.419Z",
+      "fixture": false
+    },
+    {
+      "id": "S04",
+      "file": "cook/stills/r05/S04.png",
+      "width": 1920,
+      "height": 1080,
+      "visibleWords": 27,
+      "wordBudget": 40,
+      "luminanceStdDev": 46.2,
+      "pageErrors": [],
+      "timeS": 901,
+      "reached": true,
+      "capturedAt": "2026-12-08T22:36:27.513Z",
+      "fixture": false
+    },
+    {
+      "id": "S05",
+      "file": "cook/stills/r05/S05.png",
+      "width": 1920,
+      "height": 1080,
+      "visibleWords": 50,
+      "wordBudget": 50,
+      "luminanceStdDev": 43.01,
+      "pageErrors": [
+        "app: overlay: marker route length on sign in S05"
+      ],
+      "timeS": 1038,
+      "reached": true,
+      "capturedAt": "2026-12-08T22:36:39.021Z",
+      "fixture": false
+    },
+    {
+      "id": "S06",
+      "file": "cook/stills/r05/S06.png",
+      "width": 1920,
+      "height": 1080,
+      "visibleWords": 36,
+      "wordBudget": 50,
+      "luminanceStdDev": 40.99,
+      "pageErrors": [],
+      "timeS": 1500,
+      "reached": true,
+      "capturedAt": "2026-12-08T22:37:08.351Z",
+      "fixture": false
+    },
+    {
+      "id": "S07",
+      "file": "cook/stills/r05/S07.png",
+      "width": 1920,
+      "height": 1080,
+      "visibleWords": 39,
+      "wordBudget": 45,
+      "luminanceStdDev": 38.46,
+      "pageErrors": [],
+      "timeS": 753,
+      "reached": true,
+      "capturedAt": "2026-12-08T22:37:15.311Z",
+      "fixture": false
+    },
+    {
+      "id": "S08",
+      "file": "cook/stills/r05/S08.png",
+      "width": 1920,
+      "height": 1080,
+      "visibleWords": 39,
+      "wordBudget": 40,
+      "luminanceStdDev": 45.77,
+      "pageErrors": [],
+      "timeS": 865,
+      "reached": true,
+      "capturedAt": "2026-12-08T22:37:23.518Z",
+      "fixture": false
+    }
+  ],
+  "perf": {
+    "frames": 361,
+    "meanFrameMs": 16.666204986149584,
+    "p95FrameMs": 17.100000000000364,
+    "gpu": "ANGLE (Intel, Intel(R) Arc(TM) 140T GPU (32GB) (0x00007D51) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  }
+}

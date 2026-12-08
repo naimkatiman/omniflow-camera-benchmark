@@ -1,13 +1,19 @@
 /**
- * Queue geometry and the shuffle forward. A queue is an ordered list of
- * shopper ids; member k stands on slot k of the current polyline, one slot
- * every QUEUE_SPACING_M. Used by both the fitting queue and the checkout
- * queue.
+ * Queue geometry, where people join, and the shuffle forward. A queue is an
+ * ordered list of shopper ids; member k stands on slot k of the current
+ * polyline, one slot every QUEUE_SPACING_M. Used by both the fitting queue
+ * and the checkout queue.
+ *
+ * The checkout queue is roped. People join the straight line from behind its
+ * tail, along the line, and the roped serpentine at the open end of its last
+ * lane, from where they walk the lanes to their place. When the queue is
+ * re-laid, whoever is left outside the new ropes walks round and joins again
+ * the same way (setQueueLayout in checkout.ts).
  */
 import {
   FITTING_QUEUE_PATH, NAV_NODES, QUEUE_PATH_LINE, QUEUE_PATH_SERPENTINE, QUEUE_SPACING_M, WALKWAY, type Pt,
 } from './layout'
-import { dist, headingOf, queueSlots } from './geometry'
+import { dist, headingOf, pointAlong, polylineLength, queueSlots } from './geometry'
 import { turnToward } from './movement'
 import { DT_S, QUEUE } from './params'
 import type { QueueLayout } from './types'
@@ -29,8 +35,33 @@ export const LINE_PATH_WITH_OVERFLOW: Pt[] = [
 export const LINE_SLOTS: Pt[] = queueSlots(LINE_PATH_WITH_OVERFLOW, QUEUE_SPACING_M)
 export const SERPENTINE_SLOTS: Pt[] = queueSlots(QUEUE_PATH_SERPENTINE, QUEUE_SPACING_M)
 
+const LINE_LENGTH_M = polylineLength(LINE_PATH_WITH_OVERFLOW)
+const SERPENTINE_END = QUEUE_PATH_SERPENTINE[QUEUE_PATH_SERPENTINE.length - 1]
+const SERPENTINE_BEFORE_END = QUEUE_PATH_SERPENTINE[QUEUE_PATH_SERPENTINE.length - 2]
+/** How far outside the open end of the last lane a newcomer steps into the serpentine, metres. */
+const MOUTH_OUTSIDE_M = 0.55
+/**
+ * Where people enter the roped serpentine: just outside the open end of its
+ * last lane, on the lane's own line, clear of the posts either side.
+ */
+export const SERPENTINE_MOUTH: Pt = ((): Pt => {
+  const dx = SERPENTINE_END[0] - SERPENTINE_BEFORE_END[0]
+  const dz = SERPENTINE_END[1] - SERPENTINE_BEFORE_END[1]
+  const len = Math.hypot(dx, dz) || 1
+  return [SERPENTINE_END[0] + (dx / len) * MOUTH_OUTSIDE_M, SERPENTINE_END[1] + (dz / len) * MOUTH_OUTSIDE_M]
+})()
+/** A newcomer has entered the serpentine once this close to its mouth, metres. */
+const MOUTH_REACH_M = 0.35
+/** A member this close to a polyline is walking on it, metres. */
+const ON_PATH_M = 0.08
+
 export function paySlots(layout: QueueLayout): Pt[] {
   return layout === 'line' ? LINE_SLOTS : SERPENTINE_SLOTS
+}
+
+/** The polyline the checkout queue stands on in a layout. */
+export function payPath(layout: QueueLayout): Pt[] {
+  return layout === 'line' ? LINE_PATH_WITH_OVERFLOW : QUEUE_PATH_SERPENTINE
 }
 
 /** Slot k, or the last slot when the queue is longer than its polyline. */
@@ -51,9 +82,9 @@ export function slotsInThroughRoute(slots: readonly Pt[], count: number): number
 }
 
 /**
- * Where a newcomer should walk to in order to join: a step to the side of
- * the next free slot, on the side people arrive from, so they walk up
- * beside the line and not down it. Writes into `out`.
+ * Where a newcomer should walk to in order to join an open queue: a step to
+ * the side of the next free slot, on the side people arrive from, so they
+ * walk up beside the line and not down it. Writes into `out`.
  */
 function approachPoint(slots: readonly Pt[], length: number, from: Pt, out: Pt): void {
   const k = Math.min(length, slots.length - 1)
@@ -73,24 +104,94 @@ function approachPoint(slots: readonly Pt[], length: number, from: Pt, out: Pt):
 
 /** Fitting shoppers arrive along the lane south of the queue. */
 const FIT_ARRIVAL_SIDE: Pt = [(NAV_NODES.cLaneE[0] + NAV_NODES.cLaneW[0]) / 2, NAV_NODES.cLaneE[1] + 1.5]
-/** Checkout shoppers arrive from the centre of the store. */
-const PAY_ARRIVAL_SIDE: Pt = NAV_NODES.dWest
 
 export function fitJoinPoint(w: World, out: Pt): void {
   approachPoint(FIT_SLOTS, w.fitting.queue.length, FIT_ARRIVAL_SIDE, out)
 }
 
+/**
+ * Where a newcomer walks to in order to join the checkout queue. Straight
+ * line: a step behind the next free place, on the line itself, so nobody
+ * comes at it through the rope. Serpentine: its mouth.
+ */
 export function payJoinPoint(w: World, out: Pt): void {
-  approachPoint(paySlots(w.checkout.layout), w.checkout.queue.length, PAY_ARRIVAL_SIDE, out)
+  if (w.checkout.layout === 'serpentine') {
+    out[0] = SERPENTINE_MOUTH[0]
+    out[1] = SERPENTINE_MOUTH[1]
+    return
+  }
+  const k = Math.min(w.checkout.queue.length, LINE_SLOTS.length - 1)
+  const behind = pointAlong(LINE_PATH_WITH_OVERFLOW, Math.min(LINE_LENGTH_M, k * QUEUE_SPACING_M + QUEUE.approachOffsetM))
+  out[0] = behind[0]
+  out[1] = behind[1]
 }
+
+/** True once a walker heading for the checkout queue is where they become part of it. */
+export function payJoinReached(w: World, x: number, z: number): boolean {
+  if (w.checkout.layout === 'serpentine') return dist(x, z, SERPENTINE_MOUTH[0], SERPENTINE_MOUTH[1]) <= MOUTH_REACH_M
+  const slot = slotAt(LINE_SLOTS, w.checkout.queue.length)
+  return dist(x, z, slot[0], slot[1]) <= QUEUE.joinRadiusM
+}
+
+// Result of the last nearestOnPath call.
+let nearS = 0
+let nearX = 0
+let nearZ = 0
+let nearD = 0
+
+/** The point of a polyline nearest to (x, z): its arc length from the head, the point, and the distance to it. */
+function nearestOnPath(path: readonly Pt[], x: number, z: number): void {
+  nearD = Infinity
+  let walked = 0
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i]
+    const b = path[i + 1]
+    const dx = b[0] - a[0]
+    const dz = b[1] - a[1]
+    const len2 = dx * dx + dz * dz
+    const len = Math.sqrt(len2)
+    const t = len2 > 0 ? Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / len2)) : 0
+    const px = a[0] + dx * t
+    const pz = a[1] + dz * t
+    const d = Math.hypot(x - px, z - pz)
+    if (d < nearD - 1e-9) {
+      nearD = d
+      nearS = walked + len * t
+      nearX = px
+      nearZ = pz
+    }
+    walked += len
+  }
+}
+
+/**
+ * Where a member far from their place steps next. They keep to the roped
+ * lanes: along the queue's polyline toward their place. Someone not on it
+ * yet (a newcomer at the mouth) first steps straight onto it. Writes into `out`.
+ */
+function laneStep(path: readonly Pt[], x: number, z: number, slotS: number, step: number, out: Pt): void {
+  nearestOnPath(path, x, z)
+  if (nearD <= ON_PATH_M) {
+    const next = pointAlong(path, nearS + Math.min(step, Math.max(-step, slotS - nearS)))
+    out[0] = next[0]
+    out[1] = next[1]
+    return
+  }
+  const move = Math.min(step, nearD)
+  out[0] = x + ((nearX - x) / nearD) * move
+  out[1] = z + ((nearZ - z) / nearD) * move
+}
+
+const next: Pt = [0, 0]
 
 /**
  * Moves every member one step toward its slot. Members go head first and
  * never close in on the person ahead, which gives the accordion wave of a
- * real line. A member far from its slot (the layout just changed) walks
- * there at a brisker pace.
+ * real line. A member far from its slot (they have just entered the
+ * serpentine) walks there at a brisker pace, along the lanes when the
+ * queue's polyline is given.
  */
-export function stepQueue(w: World, ids: readonly number[], slots: readonly Pt[]): void {
+export function stepQueue(w: World, ids: readonly number[], slots: readonly Pt[], path: readonly Pt[] | null = null): void {
   let aheadX = 0
   let aheadZ = 0
   for (let k = 0; k < ids.length; k++) {
@@ -102,17 +203,21 @@ export function stepQueue(w: World, ids: readonly number[], slots: readonly Pt[]
     const d = Math.hypot(dx, dz)
     let moved = false
     if (d > 0.01) {
-      const speed = d > QUEUE_SPACING_M * 1.6 ? QUEUE.reformSpeed : QUEUE.shuffleSpeed
-      const step = Math.min(d, speed * DT_S)
-      const nx = s.x + (dx / d) * step
-      const nz = s.z + (dz / d) * step
+      const far = d > QUEUE_SPACING_M * 1.6
+      const step = Math.min(d, (far ? QUEUE.reformSpeed : QUEUE.shuffleSpeed) * DT_S)
+      if (far && path !== null) {
+        laneStep(path, s.x, s.z, Math.min(k, slots.length - 1) * QUEUE_SPACING_M, step, next)
+      } else {
+        next[0] = s.x + (dx / d) * step
+        next[1] = s.z + (dz / d) * step
+      }
       const gapNow = k > 0 ? dist(s.x, s.z, aheadX, aheadZ) : Infinity
-      const gapNext = k > 0 ? dist(nx, nz, aheadX, aheadZ) : Infinity
+      const gapNext = k > 0 ? dist(next[0], next[1], aheadX, aheadZ) : Infinity
       if (gapNext >= QUEUE.minGapM || gapNext >= gapNow) {
-        s.vx = (nx - s.x) / DT_S
-        s.vz = (nz - s.z) / DT_S
-        s.x = nx
-        s.z = nz
+        s.vx = (next[0] - s.x) / DT_S
+        s.vz = (next[1] - s.z) / DT_S
+        s.x = next[0]
+        s.z = next[1]
         moved = true
       }
     }
@@ -125,7 +230,7 @@ export function stepQueue(w: World, ids: readonly number[], slots: readonly Pt[]
     const fromPt = k > 0 ? slot : slots[1]
     const fx = to[0] - fromPt[0]
     const fz = to[1] - fromPt[1]
-    if (moved && d > 0.3) s.heading = headingOf(dx, dz)
+    if (moved && d > 0.3) s.heading = headingOf(s.vx, s.vz)
     else if (fx !== 0 || fz !== 0) turnToward(s, headingOf(fx, fz))
     aheadX = s.x
     aheadZ = s.z

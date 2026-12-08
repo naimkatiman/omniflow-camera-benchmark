@@ -3,12 +3,13 @@
  * buffers. All state that matters is in the World, so clone() is a
  * structured clone of that one object.
  *
- * decide, staffReply, setLink, dropLink, setSpillThreshold and setPolicy
- * record what was asked in world.control. Under the 'baseline' policy that
- * is all that should ever happen: fixed staffing, no interventions. The
- * policy layer reads world.control and acts on it for the other policies.
+ * decide and staffReply act at once, between steps, so the caller sees the
+ * result in the very next snapshot. Under the 'baseline' policy there are
+ * no incidents, so there is nothing for them to act on.
  */
-import { stepWorld } from './engine'
+import { stepWorld } from './control'
+import { decideIncident, replyFromStaff, switchPolicy } from './incidents'
+import { dropLinkFor, setLinkProfile } from './link'
 import { DT_S } from './params'
 import { createWorld } from './setup'
 import { buildSnapshot, createBuffers, type SnapshotBuffers } from './snapshot'
@@ -21,7 +22,7 @@ import type { World } from './world'
 const MAX_STEP_CALL_S = 3600
 
 export class StoreSim implements Sim {
-  /** The full state. Exposed for the policy layer and for tests; views read snapshot(). */
+  /** The full state. Exposed for tests; views read snapshot(). */
   readonly world: World
   private readonly buffers: SnapshotBuffers
 
@@ -61,27 +62,24 @@ export class StoreSim implements Sim {
   }
 
   setPolicy(policy: Policy): void {
-    this.world.control.policy = policy
+    switchPolicy(this.world, policy)
   }
 
   decide(incidentId: string, decision: Decision, action?: ActionId): void {
-    const w = this.world
-    w.control.requests.push({ kind: 'decide', atS: w.timeS, incidentId, decision, action: action ?? null })
+    decideIncident(this.world, incidentId, decision, action ?? null, 'console')
   }
 
   staffReply(incidentId: string, reply: StaffReply): void {
-    const w = this.world
-    w.control.requests.push({ kind: 'staffReply', atS: w.timeS, incidentId, reply })
+    replyFromStaff(this.world, incidentId, reply)
   }
 
   setLink(profile: LinkProfileId): void {
-    this.world.control.link = profile
+    setLinkProfile(this.world, profile)
   }
 
   dropLink(durationS: number): void {
     if (!(durationS > 0)) return
-    const w = this.world
-    w.control.linkDownUntilS = Math.max(w.control.linkDownUntilS, w.timeS + durationS)
+    dropLinkFor(this.world, durationS)
   }
 
   setSpillThreshold(people: number): void {

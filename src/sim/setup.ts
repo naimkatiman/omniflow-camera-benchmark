@@ -5,8 +5,10 @@
  */
 import { drawNextArrival } from './arrivals'
 import { createCheckout } from './checkout'
+import { primeControl } from './control'
+import { createControl } from './controlState'
 import { createFitting } from './fitting'
-import { createSeries, sampleSeries } from './history'
+import { createSeries } from './history'
 import { beginDwell, createShopper } from './journey'
 import { COUNTERS, SCENARIO_DURATION_S, fittingRoomCentre, type Pt } from './layout'
 import { ARRIVALS, SHOPPER } from './params'
@@ -114,14 +116,12 @@ export function createWorld(config: SimConfig): World {
     fitting: createFitting(),
     checkout,
     walkway: createWalkway(),
-    sign: { active: false, stockB: SHOPPER.stockB, divertedSoFar: 0 },
+    sign: { armed: false, active: false, stockB: SHOPPER.stockB, divertedSoFar: 0 },
     zones: createZones(),
-    tally: { entered: 0, left: 0, served: 0, staffMoves: 0, entryTimes: [], exitTimes: [] },
+    tally: { entered: 0, left: 0, served: 0, staffMoves: 0 },
     heat: createHeat(),
     series: createSeries(),
-    control: {
-      policy: full.policy, link: full.link, linkDownUntilS: -1, spillThreshold: full.spillThreshold, requests: [],
-    },
+    control: createControl(full.policy, full.link, full.spillThreshold),
   }
   seedOpeningCrowd(w)
   drawNextArrival(w)
@@ -130,6 +130,6 @@ export function createWorld(config: SimConfig): World {
   // The first call counts a step's worth of time over capacity that has not happened yet.
   w.zones.overCapS.fill(0)
   w.walkway.blockedS = 0
-  sampleSeries(w)
+  primeControl(w)
   return w
 }

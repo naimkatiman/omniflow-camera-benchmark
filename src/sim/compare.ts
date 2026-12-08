@@ -43,13 +43,27 @@ function summarise(runs: readonly Metrics[]): ArmSpread {
   return out
 }
 
+/** Both arms of one seed, metrics only: small enough to post between threads. */
+export interface SeedMetrics { seed: number; baseline: Metrics; omniflow: Metrics }
+
+export function metricsForSeed(seed: number): SeedMetrics {
+  return { seed, baseline: runArm(seed, 'baseline').metrics, omniflow: runArm(seed, 'omniflow').metrics }
+}
+
+/** Medians and quartiles do not depend on the order of the runs, so the seeds may finish in any order. */
+export function summariseSeeds(runs: readonly SeedMetrics[]): MonteCarloResult {
+  return {
+    seeds: runs.map((r) => r.seed).sort((a, b) => a - b),
+    baseline: summarise(runs.map((r) => r.baseline)),
+    omniflow: summarise(runs.map((r) => r.omniflow)),
+  }
+}
+
 export function compareSeeds(seeds: readonly number[], onProgress?: (done: number, total: number) => void): MonteCarloResult {
-  const baseline: Metrics[] = []
-  const omniflow: Metrics[] = []
+  const runs: SeedMetrics[] = []
   seeds.forEach((seed, i) => {
-    baseline.push(runArm(seed, 'baseline').metrics)
-    omniflow.push(runArm(seed, 'omniflow').metrics)
+    runs.push(metricsForSeed(seed))
     onProgress?.(i + 1, seeds.length)
   })
-  return { seeds: [...seeds], baseline: summarise(baseline), omniflow: summarise(omniflow) }
+  return { ...summariseSeeds(runs), seeds: [...seeds] }
 }

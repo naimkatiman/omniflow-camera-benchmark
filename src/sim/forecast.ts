@@ -64,28 +64,37 @@ export function lanesNeeded(arrivalPerMin: number, servicePerMinPerLane: number,
 
 export interface SpillForecast { pSpill: number; q5: number; lo: number; hi: number }
 
-// The paths reuse one fixed set of random numbers on every call (common random
-// numbers), so the probability moves only when its inputs move and never flickers.
-const CRN_SEED = 0x2f6e2b1
-let crn = CRN_SEED
-function uniform(): number {
-  crn ^= crn << 13
-  crn ^= crn >>> 17
-  crn ^= crn << 5
-  return (crn >>> 0) / 4294967296
+// The paths reuse one fixed table of random numbers on every call (common
+// random numbers), so the probability moves only when its inputs move and
+// never flickers. The table is drawn once: this runs every simulated second.
+const SPILL_STEPS = Math.round(FORECAST.spillHorizonS / FORECAST.spillStepS)
+const SPILL_STEP_MIN = FORECAST.spillStepS / 60
+const pathNormals = new Float64Array(FORECAST.spillPaths * 2)
+const stepUniforms = new Float64Array(FORECAST.spillPaths * SPILL_STEPS * 2)
+{
+  let x = 0x2f6e2b1
+  const uniform = (): number => {
+    x ^= x << 13
+    x ^= x >>> 17
+    x ^= x << 5
+    return (x >>> 0) / 4294967296
+  }
+  for (let i = 0; i < pathNormals.length; i++) {
+    pathNormals[i] = Math.sqrt(-2 * Math.log(Math.max(uniform(), 1e-12))) * Math.cos(2 * Math.PI * uniform())
+  }
+  for (let i = 0; i < stepUniforms.length; i++) stepUniforms[i] = uniform()
 }
-function normal(): number {
-  return Math.sqrt(-2 * Math.log(Math.max(uniform(), 1e-12))) * Math.cos(2 * Math.PI * uniform())
-}
-function poisson(mean: number): number {
-  if (mean <= 0) return 0
-  // Knuth's product method: means here are a few events per step.
-  const limit = Math.exp(-mean)
+
+/** Poisson count by inversion of one uniform number. `none` is exp(-mean), worked out once per path. */
+function poissonFrom(u: number, mean: number, none: number): number {
   let k = 0
-  let p = uniform()
-  while (p > limit) {
+  let term = none
+  let cdf = none
+  // The cap only guards against a uniform so close to 1 that rounding never reaches it.
+  while (u > cdf && k < 60) {
     k++
-    p *= uniform()
+    term *= mean / k
+    cdf += term
   }
   return k
 }
@@ -101,21 +110,22 @@ const ends = new Float64Array(FORECAST.spillPaths)
 export function spillForecast(
   queue: number, arrivalPerMin: number, capacityPerMin: number, sdArrival: number, sdCapacity: number, spillAt: number,
 ): SpillForecast {
-  const horizonMin = FORECAST.spillHorizonS / 60
-  const q5 = fluid(queue, arrivalPerMin, capacityPerMin, horizonMin)
-  const steps = Math.round(FORECAST.spillHorizonS / FORECAST.spillStepS)
-  const stepMin = FORECAST.spillStepS / 60
+  const q5 = fluid(queue, arrivalPerMin, capacityPerMin, FORECAST.spillHorizonS / 60)
   const paths = FORECAST.spillPaths
-  crn = CRN_SEED
   let spilled = 0
+  let at = 0
   for (let k = 0; k < paths; k++) {
-    const lambda = Math.max(0, arrivalPerMin + sdArrival * normal())
-    const cap = Math.max(0, capacityPerMin + sdCapacity * normal())
+    const joins = Math.max(0, arrivalPerMin + sdArrival * pathNormals[k * 2]) * SPILL_STEP_MIN
+    const served = Math.max(0, capacityPerMin + sdCapacity * pathNormals[k * 2 + 1]) * SPILL_STEP_MIN
+    const noJoin = Math.exp(-joins)
+    const noneServed = Math.exp(-served)
     let q = queue
     let hit = q >= spillAt
-    for (let s = 0; s < steps; s++) {
-      q = Math.max(0, q + poisson(lambda * stepMin) - poisson(cap * stepMin))
-      if (q >= spillAt) hit = true
+    for (let s = 0; s < SPILL_STEPS; s++) {
+      q += poissonFrom(stepUniforms[at], joins, noJoin) - poissonFrom(stepUniforms[at + 1], served, noneServed)
+      at += 2
+      if (q < 0) q = 0
+      else if (q >= spillAt) hit = true
     }
     if (hit) spilled++
     ends[k] = q

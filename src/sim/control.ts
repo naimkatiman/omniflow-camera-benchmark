@@ -10,7 +10,7 @@ import { stepStore } from './engine'
 import { appendEvent } from './events'
 import { updateForecasts } from './forecast'
 import { isSampleTick } from './history'
-import { stepIncidents, tickIncidents } from './incidents'
+import { tickIncidents } from './incidents'
 import { deliverReadings, sendReadings, stepLinkState } from './link'
 import { applyReading, sampleObserved } from './observe'
 import { DT_S, HEAT, SENSE } from './params'
@@ -22,7 +22,7 @@ import { updateHeat } from './zones'
 const SENSE_EVERY_STEPS = Math.round(SENSE.everyS / DT_S)
 
 /** Sensing, uplink and the observed picture. Returns true on a sensor tick. */
-function stepSensing(w: World): boolean {
+export function stepSensing(w: World): boolean {
   stepLinkState(w)
   const tick = w.tick % SENSE_EVERY_STEPS === 0
   if (tick) sendReadings(w, senseTick(w))
@@ -40,12 +40,10 @@ export function stepWorld(w: World): void {
   if (w.tick % HEAT.everySteps === 0) updateHeat(w)
   const tick = stepSensing(w)
   if (isSampleTick(w.tick, DT_S)) sampleObserved(w)
-  // The baseline store has sensors but no OmniFlow: nothing is raised and nothing is scored.
-  if (w.control.policy !== 'baseline') {
-    if (tick) tickIncidents(w)
-    stepIncidents(w)
-    stepJobs(w)
-  }
+  // The baseline arm has sensors and forecasts but nobody acting on them.
+  if (w.control.policy === 'baseline') return
+  if (tick) tickIncidents(w)
+  stepJobs(w)
 }
 
 /**

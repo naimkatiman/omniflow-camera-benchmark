@@ -7,35 +7,58 @@ import { drawNextArrival } from './arrivals'
 import { arriveAtCheckout, beginService, finishPaying, stepCheckout } from './checkout'
 import { arriveAtFitting, leaveRoom, onFittingArrive, stepFitting } from './fitting'
 import { aimAtExit, aimAtJoinPoint, beginDwell, beginStop, createShopper, endDwell } from './journey'
-import { ZONES, type Pt } from './layout'
-import { rebuildCrowd, turnToward, walk } from './movement'
+import { ENTRANCE, type Pt } from './layout'
+import { rebuildCrowd } from './crowd'
+import { turnToward, walk } from './movement'
 import { DT_S, MOVE, QUEUE, SIGN } from './params'
-import { FIT_SLOTS, fitJoinPoint, payJoinPoint, paySlots, slotAt, stepQueue } from './queues'
+import { FIT_SLOTS, fitJoinPoint, payJoinPoint, payJoinReached, payPath, paySlots, slotAt, stepQueue } from './queues'
 import { stepStaff } from './staff'
 import { measureWalkway, notePass } from './walkway'
 import {
   FIT_IN_ROOM, PAY_SERVE, PH, SUB_DWELL, ZONE_B, indexShoppers, type Shopper, type World,
 } from './world'
-import { measureZones } from './zones'
+import { SIGN_OFF_AT_B, SIGN_ON_AGAIN_AT_B, measureZones } from './zones'
 
 const join: Pt = [0, 0]
 const SPEED_AVG_GAIN = DT_S / MOVE.stationaryTauS
+
+/** Sideways steps tried when the place a newcomer would appear in is taken, metres. */
+const DOOR_SHIFT_M = 0.12
+const DOOR_SHIFTS = 48
+
+function standsClear(w: World, self: Shopper, x: number, z: number): boolean {
+  for (const o of w.shoppers) {
+    if (o !== self && Math.hypot(o.x - x, o.z - z) < MOVE.keepApartM + 0.02) return false
+  }
+  for (const o of w.staff) if (Math.hypot(o.x - x, o.z - z) < MOVE.keepApartM + 0.02) return false
+  return true
+}
+
+/**
+ * Two people cannot come through the door in the same place at the same
+ * moment: a newcomer whose place is taken steps in beside it, at the
+ * nearest free place along the opening.
+ */
+function placeInDoorway(w: World, s: Shopper): void {
+  if (standsClear(w, s, s.x, s.z)) return
+  for (let n = 1; n <= DOOR_SHIFTS; n++) {
+    const x = s.x + Math.ceil(n / 2) * DOOR_SHIFT_M * (n % 2 === 1 ? 1 : -1)
+    if (x < ENTRANCE.x0 + MOVE.bodyRadiusM || x > ENTRANCE.x1 - MOVE.bodyRadiusM || !standsClear(w, s, x, s.z)) continue
+    s.x = x
+    s.prevX = x
+    return
+  }
+}
 
 function admitArrivals(w: World): void {
   while (w.nextArrivalS <= w.timeS) {
     const s = createShopper(w)
     w.shoppers.push(s)
+    placeInDoorway(w, s)
     w.tally.entered++
     beginStop(w, s)
     drawNextArrival(w)
   }
-}
-
-/** Walks a shopper toward the place to join a queue. Returns true once they are close enough to join. */
-function approachQueue(s: Shopper, self: number, slot: Pt): boolean {
-  aimAtJoinPoint(s, join)
-  const arrived = walk(s, self)
-  return arrived || Math.hypot(s.x - slot[0], s.z - slot[1]) <= QUEUE.joinRadiusM
 }
 
 function stepShopper(w: World, s: Shopper, self: number): void {
@@ -50,10 +73,13 @@ function stepShopper(w: World, s: Shopper, self: number): void {
         if (s.timerS <= 0) endDwell(w, s)
       } else if (walk(s, self)) beginDwell(s)
       break
-    case PH.toFitting:
+    case PH.toFitting: {
       fitJoinPoint(w, join)
-      if (approachQueue(s, self, slotAt(FIT_SLOTS, w.fitting.queue.length))) arriveAtFitting(w, s)
+      aimAtJoinPoint(w, s, join)
+      const slot = slotAt(FIT_SLOTS, w.fitting.queue.length)
+      if (walk(s, self) || Math.hypot(s.x - slot[0], s.z - slot[1]) <= QUEUE.joinRadiusM) arriveAtFitting(w, s)
       break
+    }
     case PH.fitting:
       if (s.sub === FIT_IN_ROOM) {
         turnToward(s, s.face)
@@ -63,7 +89,10 @@ function stepShopper(w: World, s: Shopper, self: number): void {
       break
     case PH.toCheckout:
       payJoinPoint(w, join)
-      if (approachQueue(s, self, slotAt(paySlots(w.checkout.layout), w.checkout.queue.length))) arriveAtCheckout(w, s)
+      aimAtJoinPoint(w, s, join)
+      // Walking there is not joining: only the place itself counts, so nobody joins through the rope.
+      walk(s, self)
+      if (payJoinReached(w, s.x, s.z)) arriveAtCheckout(w, s)
       break
     case PH.paying:
       if (s.sub === PAY_SERVE) {
@@ -82,18 +111,22 @@ function stepShopper(w: World, s: Shopper, self: number): void {
   }
 }
 
-/** Zone B head count at which the sign stops sending people there. */
-export const SIGN_OFF_AT_B = Math.floor(ZONES.B.capacity * SIGN.offAtShareB)
-
 /**
- * The customer sign switches itself off once zone B is nearly full or the
- * promotion stock there is nearly gone. It reads the zone B count on the
- * store's own network, so this works with the uplink away.
+ * The customer sign looks after itself once a member of staff has switched
+ * it on: it stops pointing people to zone B when B is nearly full, starts
+ * again when B has room, and goes off for good when the promotion stock
+ * there is nearly gone. It reads the zone B count on the store's own
+ * network, so this works with the uplink away.
  */
 function stepSign(w: World): void {
   const sign = w.sign
-  if (!sign.active) return
-  if (w.zones.counts[ZONE_B] >= SIGN_OFF_AT_B || sign.stockB <= SIGN.minStock) sign.active = false
+  if (!sign.armed) return
+  if (sign.stockB <= SIGN.minStock) {
+    sign.armed = false
+    sign.active = false
+  } else if (sign.active) {
+    if (w.zones.counts[ZONE_B] >= SIGN_OFF_AT_B) sign.active = false
+  } else if (w.zones.counts[ZONE_B] <= SIGN_ON_AGAIN_AT_B) sign.active = true
 }
 
 function removeGone(w: World): void {
@@ -125,9 +158,13 @@ export function stepStore(w: World): void {
   stepStaff(w, n)
   stepFitting(w)
   stepCheckout(w)
-  for (let i = 0; i < n; i++) stepShopper(w, w.shoppers[i], i)
+  // The queues shuffle before anyone walks, so someone who joins on this step is not moved twice in it.
   stepQueue(w, w.fitting.queue, FIT_SLOTS)
-  stepQueue(w, w.checkout.queue, paySlots(w.checkout.layout))
+  const layout = w.checkout.layout
+  stepQueue(w, w.checkout.queue, paySlots(layout), payPath(layout))
+  // Again, for the shoppers: staff have moved, people have been called out of the queues, the ropes may have changed.
+  rebuildCrowd(w)
+  for (let i = 0; i < n; i++) stepShopper(w, w.shoppers[i], i)
 
   w.tick++
   w.timeS = w.tick * DT_S

@@ -1,21 +1,22 @@
 /**
  * Public entry of the engine.
  *
- * Built so far: the simulated world (arrivals, shoppers, zones, fitting,
- * checkout, walkway, staff pool, metrics), the complete 'baseline' policy,
- * and the same-seed runners.
+ * Two layers behind one Sim object. The store itself (engine.ts and what
+ * it calls): arrivals, shoppers, zones, fitting, checkout, walkway, the
+ * staff pool. On top of it the console (control.ts and what it calls):
+ * edge sensors, the simulated uplink, the observed picture, forecasts,
+ * alert rules, incidents, the roll-outs that score their options, and the
+ * three policies. The console only ever reads what came over the uplink.
  *
- * Not built yet: sensing, the simulated uplink, forecasts, incidents and
- * the 'omniflow' and 'manual' policies. Until they land, a sim created with
- * those policies records requests and behaves like the baseline, so a
- * comparison shows two identical arms. That is the honest result of a
- * policy that does nothing, not an estimate of OmniFlow.
+ * Everything is synthetic and seeded: the same seed and the same calls give
+ * the same run. No real network, camera or person is involved anywhere.
  */
 import { compareSeed, compareSeeds } from './compare'
 import { createStoreSim } from './sim'
 import type { ComparisonResult, MonteCarloResult, Sim, SimConfig } from './types'
 
 export * from './types'
+export { metricsForSeed, summariseSeeds, type SeedMetrics } from './compare'
 
 export function createSim(config: SimConfig): Sim {
   return createStoreSim(config)

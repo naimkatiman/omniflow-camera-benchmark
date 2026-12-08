@@ -54,6 +54,8 @@ export interface Mover {
   /** Seconds spent nearly still while trying to walk, and seconds of slipping through left. */
   stuckS: number
   slipS: number
+  /** Seconds without getting anywhere, through sidesteps and shouldering both. Long enough, and people standing in the way make room. */
+  jamS: number
   /** True on the scripted hop through a fitting room door, where fixtures do not apply. */
   noclip: boolean
 }
@@ -90,6 +92,8 @@ export interface Shopper extends Mover {
   counter: number
   /** Simulated time the current queue wait began. */
   waitFromS: number
+  /** Sent round by a re-laid queue to join it again: keeps the wait already served and does not think twice about joining. */
+  rejoining: boolean
   tried: boolean
   /** Where the current trip was planned to end. Used to re-plan when a queue tail moves away. */
   goalX: number
@@ -192,6 +196,12 @@ export interface WalkwaySim {
 }
 
 export interface SignSim {
+  /**
+   * Switched on by a member of staff. An armed sign shows the redirect
+   * (`active`) while zone B has room and pauses itself while B is nearly
+   * full; it stays armed until the console stands it down or stock runs low.
+   */
+  armed: boolean
   active: boolean
   stockB: number
   divertedSoFar: number

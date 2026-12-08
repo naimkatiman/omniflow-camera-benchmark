@@ -6,7 +6,7 @@
 import {
   HEAT_CELL_M, HEAT_COLS, HEAT_ROWS, STORE, STORE_CAPACITY, ZONES, ZONE_ORDER, type Rect,
 } from './layout'
-import { DT_S, HEAT, SHOPPER, STATES } from './params'
+import { DT_S, HEAT, SHOPPER, SIGN, STATES } from './params'
 import { inThroughRoute } from './queues'
 import type { ZoneId, ZoneState } from './types'
 import {
@@ -17,6 +17,10 @@ export const ZONE_NUMBER: Record<ZoneId, number> = { A: ZONE_A, B: ZONE_B, C: ZO
 const RECTS: Rect[] = ZONE_ORDER.map((id) => ZONES[id].rect)
 const NUMBERS: number[] = ZONE_ORDER.map((id) => ZONE_NUMBER[id])
 const CAPACITY: number[] = [0, ZONES.A.capacity, ZONES.B.capacity, ZONES.C.capacity, ZONES.D.capacity, 0]
+/** Zone B head count at which the customer sign stops sending people there. */
+export const SIGN_OFF_AT_B = Math.floor(ZONES.B.capacity * SIGN.offAtShareB)
+/** A paused sign starts again once zone B is back down to this head count. */
+export const SIGN_ON_AGAIN_AT_B = Math.floor(ZONES.B.capacity * SIGN.onAgainAtShareB)
 
 export function createZones(): ZoneSim {
   return {

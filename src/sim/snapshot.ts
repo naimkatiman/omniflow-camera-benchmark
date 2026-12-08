@@ -1,38 +1,46 @@
 /**
  * Builds the Snapshot the scene and interface read. Every call returns
  * fresh plain objects, except the typed arrays (shoppers, heat), which
- * belong to the sim and are refilled in place.
+ * belong to the sim and are refilled in place, and the event and incident
+ * records, which are shared with earlier snapshots while unchanged and
+ * must be treated as read-only.
  *
- * The fields owned by the sensing, uplink, forecasting and incident layers
- * are filled with honest neutral values here: the observed count is the
- * true count, data is fresh, a forecast is the present value with no band,
- * there are no incidents and no bytes sent. They are gathered at the
- * bottom of this file so those layers can replace them in one place.
+ * Two kinds of numbers leave here. Counts, queues, widths, forecasts and
+ * crowd states are what the console observed over the simulated uplink:
+ * they lag, and they freeze during an outage. Figures, staff, counters,
+ * the sign and the metrics are the simulated store itself.
  */
 import { arrivalProfile } from './arrivals'
-import { averagePayWait, openCounterCount, p90PayWait } from './checkout'
-import { attendantOnDuty, averageFitWait, freeRoomCount } from './fitting'
-import { copySeries, perMinute } from './history'
+import { averagePayWait, p90PayWait } from './checkout'
+import { CAMERA_NODE_COUNT, NODE, type IncidentSim, type ObsSim } from './controlState'
+import { recentEvents } from './events'
+import { attendantOnDuty, averageFitWait } from './fitting'
+import { STATE_LADDER } from './forecast'
+import { copySeries } from './history'
 import {
   HEAT_COLS, HEAT_ROWS, LINK_PROFILES, QUEUE_PATH_LINE, QUEUE_PATH_SERPENTINE, STORE_CAPACITY, WALKWAY_WIDTH_M,
   ZONES, ZONE_ORDER,
 } from './layout'
+import { linkIsDown } from './link'
 import { angleDelta, rectArea } from './geometry'
-import { CHECKOUT, MOVE, SERIES } from './params'
+import { ageOfNode, observedFittingCount, oldestAgeS, qualityOfAge } from './observe'
+import { MOVE, SENSE, WALK } from './params'
 import { inThroughRoute } from './queues'
 import { dispatchRoute } from './staff'
 import {
   MOTION_BLOCKING, MOTION_WAIT, MOTION_WALK,
-  type CheckoutView, type FittingView, type LinkView, type Metrics, type ShopperView, type Snapshot,
-  type StaffView, type StoreView, type WalkwayView, type ZoneForecast, type ZoneId, type ZoneView,
+  type CheckoutView, type FittingView, type Incident, type LinkView, type Metrics, type RoomState,
+  type ShopperView, type Snapshot, type StaffView, type StoreView, type WalkwayView, type ZoneId, type ZoneView,
 } from './types'
-import { flowPerMinPerM, lightName } from './walkway'
-import { PH, type World } from './world'
-import { ZONE_NUMBER, checkoutState, fillState, fittingState, storeState, totalOverCapS, zoneAt } from './zones'
+import { lightIndex, lightName } from './walkway'
+import { PH, ZONE_C, type World } from './world'
+import { ZONE_NUMBER, totalOverCapS } from './zones'
 
 export interface SnapshotBuffers {
   shoppers: ShopperView
   heat: Float32Array
+  /** Last copy handed out per incident, reused until the incident changes. */
+  incidents: Map<string, { rev: number; copy: Incident }>
 }
 
 function allocShoppers(capacity: number): ShopperView {
@@ -45,14 +53,19 @@ function allocShoppers(capacity: number): ShopperView {
 }
 
 export function createBuffers(): SnapshotBuffers {
-  return { shoppers: allocShoppers(256), heat: new Float32Array(HEAT_COLS * HEAT_ROWS) }
+  return { shoppers: allocShoppers(256), heat: new Float32Array(HEAT_COLS * HEAT_ROWS), incidents: new Map() }
 }
 
-function mean(values: readonly number[]): number {
+const CAM_OF_ZONE: Record<ZoneId, number> = { A: NODE.camA, B: NODE.camB, C: NODE.camC, D: NODE.camD }
+const ROOM_STATE: Record<string, RoomState> = { f: 'free', o: 'occupied', r: 'reset' }
+/** Bytes per second the camera nodes would send as continuous video. An assumption, shown as an estimate. */
+const VIDEO_BYTES_PER_S = (CAMERA_NODE_COUNT * SENSE.videoMbpsPerCamera * 1e6) / 8
+
+function median(values: readonly number[]): number {
   if (values.length === 0) return 0
-  let sum = 0
-  for (const v of values) sum += v
-  return sum / values.length
+  const sorted = [...values].sort((a, b) => a - b)
+  const mid = sorted.length >> 1
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
 
 function fillShoppers(w: World, buf: SnapshotBuffers): ShopperView {
@@ -68,7 +81,7 @@ function fillShoppers(w: World, buf: SnapshotBuffers): ShopperView {
     v.heading[i] = angleDelta(0, s.heading)
     v.speed[i] = Math.hypot(s.vx, s.vz)
     v.phase[i] = s.phase
-    v.zone[i] = zoneAt(s.x, s.z)
+    v.zone[i] = s.zn < 0 ? 0 : s.zn
     v.variant[i] = s.variant
     // Waiting means queueing and, by the research rule, nearly still for about 5 s.
     const still = s.speedAvg < MOVE.stationarySpeed
@@ -88,72 +101,68 @@ function fillHeat(w: World, buf: SnapshotBuffers): Float32Array {
 
 function zoneView(w: World, id: ZoneId): ZoneView {
   const def = ZONES[id]
-  const trueCount = w.zones.counts[ZONE_NUMBER[id]]
-  const count = observedCount(trueCount)
+  const zn = ZONE_NUMBER[id]
+  const obs = w.control.obs
+  const count = zn === ZONE_C ? observedFittingCount(obs) : obs.count[zn]
   const area = rectArea(def.rect)
-  const state = id === 'C'
-    ? fittingState(w.fitting.queue.length)
-    : id === 'D'
-      ? checkoutState(w.checkout.queue.length, w.walkway.spill, w.walkway.light === 2, w.control.spillThreshold)
-      : fillState(count, def.capacity)
+  const ageS = ageOfNode(w, CAM_OF_ZONE[id])
+  const f = w.control.fc.zone[zn]
   return {
-    id, count, trueCount, capacity: def.capacity, state, quality: 'good', ageS: 0, areaM2: area,
-    m2PerPerson: area / Math.max(1, count), forecast: flatForecast(count), overCapS: w.zones.overCapS[ZONE_NUMBER[id]],
+    id, count, trueCount: w.zones.counts[zn], capacity: def.capacity, state: STATE_LADDER[w.control.fc.state[zn]],
+    quality: qualityOfAge(ageS), ageS, areaM2: area, m2PerPerson: area / Math.max(1, count),
+    forecast: { h2: f.h2, h5: f.h5, h10: f.h10, lo5: f.lo5, hi5: f.hi5 }, overCapS: w.zones.overCapS[zn],
   }
 }
 
 function storeView(w: World): StoreView {
-  const inside = w.shoppers.length
+  const { obs, fc } = w.control
+  const ageS = ageOfNode(w, NODE.door)
   return {
-    inside, capacity: STORE_CAPACITY,
-    inPerMin: perMinute(w.tally.entryTimes, w.timeS, SERIES.rateWindowS),
-    outPerMin: perMinute(w.tally.exitTimes, w.timeS, SERIES.rateWindowS),
-    forecast5: inside, forecastLo: inside, forecastHi: inside,
-    state: storeState(inside), quality: 'good', ageS: 0,
+    inside: obs.inside, capacity: STORE_CAPACITY, inPerMin: fc.storeIn, outPerMin: fc.storeOut,
+    forecast5: fc.store5, forecastLo: fc.storeLo, forecastHi: fc.storeHi,
+    state: STATE_LADDER[fc.state[0]], quality: qualityOfAge(ageS), ageS,
   }
 }
 
-function fittingView(w: World): FittingView {
-  const f = w.fitting
-  return {
-    rooms: f.rooms.map((r, id) => ({ id, state: r.state, sinceS: w.timeS - r.sinceS })),
-    free: freeRoomCount(w),
-    queue: f.queue.length,
-    waitAvgS: f.recentWaits.length > 0 ? mean(f.recentWaits) : averageFitWait(f),
-    attendant: attendantOnDuty(w),
+function fittingView(w: World, obs: ObsSim): FittingView {
+  let free = 0
+  const rooms: FittingView['rooms'] = []
+  for (let id = 0; id < obs.rooms.length; id++) {
+    const state = ROOM_STATE[obs.rooms[id]] ?? 'free'
+    if (state === 'free') free++
+    rooms.push({ id, state, sinceS: Math.max(0, w.timeS - obs.roomSinceS[id]) })
   }
+  // Whether an attendant is on post comes from the staff app, not from a sensor.
+  return { rooms, free, queue: obs.fitQueue, waitAvgS: obs.fitWaitS, attendant: attendantOnDuty(w) }
 }
 
 function checkoutView(w: World): CheckoutView {
   const c = w.checkout
-  const queue = c.queue.length
-  const lanesOpen = openCounterCount(w)
-  const arrivalPerMin = perMinute(c.joinTimes, w.timeS, CHECKOUT.rateWindowS)
-  const servicePerMinPerLane = 60 / CHECKOUT.serviceMeanS
+  const { obs, fc } = w.control
   const layoutPath = c.layout === 'line' ? QUEUE_PATH_LINE : QUEUE_PATH_SERPENTINE
   return {
     counters: c.counters.map((k, i) => ({
       id: i + 1, state: k.state, staffId: k.state === 'closed' ? null : k.staffId, busy: k.shopperId !== 0,
     })),
-    queue,
+    queue: obs.payQueue,
     layout: c.layout,
     path: layoutPath.map((p) => [p[0], p[1]] as [number, number]),
-    spill: w.walkway.spill,
-    waitAvgS: mean(c.recentWaits),
-    q5: queue, q5Lo: queue, q5Hi: queue,
-    pSpill5: w.walkway.spill >= w.control.spillThreshold ? 1 : 0,
-    lanesOpen,
-    lanesNeeded: Math.min(c.counters.length, Math.max(1, Math.ceil(arrivalPerMin / servicePerMinPerLane - 1e-9))),
-    arrivalPerMin,
-    servicePerMinPerLane,
+    spill: obs.spill,
+    waitAvgS: obs.payWaitS,
+    q5: fc.q5, q5Lo: fc.q5Lo, q5Hi: fc.q5Hi,
+    pSpill5: fc.pSpill5,
+    lanesOpen: obs.lanesOpen,
+    lanesNeeded: fc.lanesNeeded,
+    arrivalPerMin: fc.payArrivalPerMin,
+    servicePerMinPerLane: fc.servicePerMinPerLane,
   }
 }
 
-function walkwayView(w: World): WalkwayView {
-  const wk = w.walkway
+function walkwayView(w: World, obs: ObsSim): WalkwayView {
   return {
-    clearWidthM: wk.clearWidthM, fullWidthM: WALKWAY_WIDTH_M, blockedPct: wk.blockedPct, light: lightName(wk.light),
-    flowPerMinPerM: flowPerMinPerM(wk), blockedS: wk.blockedS,
+    clearWidthM: obs.clearWidthM, fullWidthM: WALKWAY_WIDTH_M, blockedPct: obs.overlapPct,
+    light: lightName(lightIndex(obs.clearWidthM)),
+    flowPerMinPerM: obs.passPerMin / Math.max(obs.clearWidthM, WALK.minGapM), blockedS: w.walkway.blockedS,
   }
 }
 
@@ -164,16 +173,51 @@ function staffViews(w: World): StaffView[] {
   }))
 }
 
+function linkView(w: World): LinkView {
+  const ctl = w.control
+  return {
+    profile: ctl.link, down: linkIsDown(w), ageS: oldestAgeS(w), rttMs: LINK_PROFILES[ctl.link].rttMs,
+    bytesSent: ctl.net.bytesSent, bytesVideoEquivalent: VIDEO_BYTES_PER_S * w.timeS,
+    messagesSent: ctl.net.messagesSent, messagesLost: ctl.net.messagesLost, backfilling: ctl.net.backfilling,
+  }
+}
+
 function metricsOf(w: World): Metrics {
+  const ctl = w.control
   return {
     served: w.tally.served, entered: w.tally.entered, left: w.tally.left,
     avgPayWaitS: averagePayWait(w.checkout), p90PayWaitS: p90PayWait(w.checkout), maxPayQueue: w.checkout.maxQueue,
     walkwayBlockedS: w.walkway.blockedS, avgFitWaitS: averageFitWait(w.fitting), overCapS: totalOverCapS(w.zones),
-    staffMoves: w.tally.staffMoves, alertsRaised: 0, decisionMedianS: 0, obstructionToAlertS: 0,
+    staffMoves: w.tally.staffMoves, alertsRaised: ctl.alertsRaised, decisionMedianS: median(ctl.decisionS),
+    obstructionToAlertS: median(ctl.onsetToAlertS),
   }
 }
 
+function copyIncident(i: Incident): Incident {
+  return {
+    ...i,
+    evidence: { ...i.evidence },
+    options: i.options.map((o) => ({ ...o, predicted: { ...o.predicted } })),
+    receipt: i.receipt === null
+      ? null
+      : { predicted: i.receipt.predicted.slice(), noAction: i.receipt.noAction.slice(), actual: i.receipt.actual.slice() },
+    outcome: i.outcome === null ? null : { ...i.outcome },
+  }
+}
+
+function incidentViews(list: readonly IncidentSim[], buf: SnapshotBuffers): Incident[] {
+  if (list.length === 0 && buf.incidents.size > 0) buf.incidents.clear()
+  return list.map((inc) => {
+    const held = buf.incidents.get(inc.pub.id)
+    if (held !== undefined && held.rev === inc.rev) return held.copy
+    const copy = copyIncident(inc.pub)
+    buf.incidents.set(inc.pub.id, { rev: inc.rev, copy })
+    return copy
+  })
+}
+
 export function buildSnapshot(w: World, buf: SnapshotBuffers): Snapshot {
+  const obs = w.control.obs
   const zones = {} as Record<ZoneId, ZoneView>
   for (const id of ZONE_ORDER) zones[id] = zoneView(w, id)
   return {
@@ -184,38 +228,17 @@ export function buildSnapshot(w: World, buf: SnapshotBuffers): Snapshot {
     shoppers: fillShoppers(w, buf),
     store: storeView(w),
     zones,
-    fitting: fittingView(w),
+    fitting: fittingView(w, obs),
     checkout: checkoutView(w),
-    walkway: walkwayView(w),
+    walkway: walkwayView(w, obs),
     staff: staffViews(w),
     sign: { active: w.sign.active, stockB: w.sign.stockB, divertedSoFar: w.sign.divertedSoFar },
-    incidents: [],
+    incidents: incidentViews(w.control.incidents, buf),
     link: linkView(w),
     metrics: metricsOf(w),
     series: copySeries(w.series),
     heat: fillHeat(w, buf),
-    events: [],
+    events: recentEvents(w),
     arrivalProfile: arrivalProfile(w.config.durationS, w.config.demandScale),
-  }
-}
-
-// ---- neutral values for the layers that are not built yet ----
-
-/** What the manager is shown for a zone. Until the sensing layer lands this is the truth, with no delay. */
-function observedCount(trueCount: number): number {
-  return trueCount
-}
-
-/** A forecast that claims nothing: the present value at every horizon, with a band of zero width. */
-function flatForecast(count: number): ZoneForecast {
-  return { h2: count, h5: count, h10: count, lo5: count, hi5: count }
-}
-
-/** The chosen profile with nothing sent yet. `down` follows a recorded dropLink request. */
-function linkView(w: World): LinkView {
-  return {
-    profile: w.control.link, down: w.timeS < w.control.linkDownUntilS, ageS: 0,
-    rttMs: LINK_PROFILES[w.control.link].rttMs, bytesSent: 0, bytesVideoEquivalent: 0, messagesSent: 0,
-    messagesLost: 0, backfilling: false,
   }
 }

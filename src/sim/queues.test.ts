@@ -3,11 +3,18 @@ import { dist, pointAlong, polylineLength, queueSlots } from './geometry'
 import {
   FITTING_QUEUE_PATH, QUEUE_PATH_LINE, QUEUE_PATH_SERPENTINE, QUEUE_SPACING_M, STORE, WALKWAY, ZONES, type Pt,
 } from './layout'
-import { insideFixtureBody } from './nav'
+import { arriveAtCheckout, setQueueLayout } from './checkout'
+import { createShopper } from './journey'
+import { insideFixtureBody, navFor } from './nav'
+import { DT_S, MOVE, QUEUE } from './params'
 import {
-  FIT_SLOTS, LINE_PATH_WITH_OVERFLOW, LINE_SLOTS, SERPENTINE_SLOTS, inThroughRoute, paySlots, slotAt,
-  slotsInThroughRoute,
+  FIT_SLOTS, LINE_PATH_WITH_OVERFLOW, LINE_SLOTS, SERPENTINE_MOUTH, SERPENTINE_SLOTS, inThroughRoute, payJoinPoint,
+  payJoinReached, payPath, paySlots, slotAt, slotsInThroughRoute, stepQueue,
 } from './queues'
+import { RAIL_HALF_M, RAIL_OFFSET_M, nearestPostM } from './rails'
+import { quietWorld } from './testKit'
+import type { QueueLayout } from './types'
+import { PH, indexShoppers, shopperById, type Shopper, type World } from './world'
 
 const L_SHAPE: Pt[] = [[0, 0], [3, 0], [3, 4]]
 
@@ -115,6 +122,175 @@ describe('checkout queue places', () => {
   it('selects the places by layout name', () => {
     expect(paySlots('line')).toBe(LINE_SLOTS)
     expect(paySlots('serpentine')).toBe(SERPENTINE_SLOTS)
+  })
+})
+
+/** A quiet store whose checkout queue is the given places, one person standing on each. */
+function storeWithQueue(layout: QueueLayout, places: readonly Pt[]): World {
+  const w = quietWorld()
+  w.checkout.layout = layout
+  for (const [x, z] of places) {
+    const s = createShopper(w)
+    s.x = x
+    s.z = z
+    s.phase = PH.payQueue
+    w.shoppers.push(s)
+    w.checkout.queue.push(s.id)
+  }
+  indexShoppers(w)
+  return w
+}
+
+describe('joining the checkout queue', () => {
+  const join: Pt = [0, 0]
+
+  it('sends a newcomer to the straight line from behind its tail, on the line itself', () => {
+    for (let n = 0; n < LINE_SLOTS.length - 1; n++) {
+      const w = storeWithQueue('line', LINE_SLOTS.slice(0, n))
+      payJoinPoint(w, join)
+      const tail = LINE_SLOTS[n]
+      // On the polyline the line stands on, at or beyond the next free place, never a step to the side of it.
+      const along = Array.from({ length: 400 }, (_, i) => pointAlong(LINE_PATH_WITH_OVERFLOW, (i / 399) * polylineLength(LINE_PATH_WITH_OVERFLOW)))
+      expect(Math.min(...along.map((p) => dist(p[0], p[1], join[0], join[1])))).toBeLessThan(0.03)
+      expect(dist(join[0], join[1], tail[0], tail[1])).toBeLessThanOrEqual(QUEUE.approachOffsetM + 1e-9)
+      if (n < 12) {
+        expect(join[0]).toBeCloseTo(QUEUE_PATH_LINE[0][0], 9)
+        expect(join[1]).toBeCloseTo(tail[1] + QUEUE.approachOffsetM, 9)
+      }
+    }
+  })
+
+  it('takes a newcomer into the straight line only from close to the next free place', () => {
+    const w = storeWithQueue('line', LINE_SLOTS.slice(0, 4))
+    const tail = LINE_SLOTS[4]
+    expect(payJoinReached(w, tail[0], tail[1] + QUEUE.joinRadiusM - 0.01)).toBe(true)
+    expect(payJoinReached(w, tail[0], tail[1] + QUEUE.joinRadiusM + 0.01)).toBe(false)
+    // Behind the rail, level with the place: the nearest a walker's centre can get is too far to join.
+    expect(payJoinReached(w, tail[0] - RAIL_OFFSET_M - RAIL_HALF_M - MOVE.bodyRadiusM, tail[1])).toBe(false)
+  })
+
+  it('sends a newcomer to the serpentine through the open end of its last lane, however long the queue is', () => {
+    const end = QUEUE_PATH_SERPENTINE[QUEUE_PATH_SERPENTINE.length - 1]
+    for (const n of [0, 5, 20]) {
+      const w = storeWithQueue('serpentine', SERPENTINE_SLOTS.slice(0, n))
+      payJoinPoint(w, join)
+      expect(join).toEqual(SERPENTINE_MOUTH)
+    }
+    // Straight out of the last lane, outside the roped area.
+    expect(SERPENTINE_MOUTH[0]).toBeCloseTo(end[0], 9)
+    expect(SERPENTINE_MOUTH[1]).toBeLessThan(end[1] - 0.4)
+    const w = storeWithQueue('serpentine', [])
+    expect(payJoinReached(w, SERPENTINE_MOUTH[0], SERPENTINE_MOUTH[1])).toBe(true)
+    expect(payJoinReached(w, SERPENTINE_MOUTH[0] - 1, SERPENTINE_MOUTH[1])).toBe(false)
+    // Standing at the head of the queue is not having joined it: the way in is the mouth.
+    expect(payJoinReached(w, SERPENTINE_SLOTS[0][0], SERPENTINE_SLOTS[0][1])).toBe(false)
+  })
+})
+
+describe('re-laying the queue', () => {
+  function members(w: World): Shopper[] {
+    return w.checkout.queue.map((id) => shopperById(w, id)).filter((s): s is Shopper => s !== null)
+  }
+
+  it('keeps the front of the line where it stands and sends everyone outside the new ropes round to the way in', () => {
+    const w = storeWithQueue('line', LINE_SLOTS.slice(0, 16))
+    const all = members(w)
+    all.forEach((s, k) => { s.waitFromS = -100 - k })
+    setQueueLayout(w, 'serpentine')
+    // The two layouts share their first seven places; the eighth stands in the walkway, beyond the south rope.
+    expect(w.checkout.queue).toEqual(all.slice(0, 7).map((s) => s.id))
+    all.slice(0, 7).forEach((s, k) => {
+      expect(s.phase).toBe(PH.payQueue)
+      expect(dist(s.x, s.z, SERPENTINE_SLOTS[k][0], SERPENTINE_SLOTS[k][1])).toBeLessThan(1e-9)
+    })
+    for (const s of all.slice(7)) {
+      expect(s.phase).toBe(PH.toCheckout)
+      expect(s.rejoining).toBe(true)
+    }
+    // Nobody who stays has anywhere to go, so nobody walks through a belt.
+    for (let step = 0; step < 40; step++) stepQueue(w, w.checkout.queue, SERPENTINE_SLOTS, payPath('serpentine'))
+    all.slice(0, 7).forEach((s, k) => expect(dist(s.x, s.z, SERPENTINE_SLOTS[k][0], SERPENTINE_SLOTS[k][1])).toBeLessThan(1e-9))
+  })
+
+  it('takes someone sent round back in without a second thought, with the wait they have already served', () => {
+    const w = storeWithQueue('line', LINE_SLOTS.slice(0, 16))
+    const last = members(w)[15]
+    last.waitFromS = -240
+    // No patience at all: as a newcomer they would turn away from a queue this long.
+    last.patienceU = 0
+    setQueueLayout(w, 'serpentine')
+    const joinsBefore = w.checkout.joins
+    const balkedBefore = w.checkout.balked
+    arriveAtCheckout(w, last)
+    expect(w.checkout.queue[w.checkout.queue.length - 1]).toBe(last.id)
+    expect(last.phase).toBe(PH.payQueue)
+    expect(last.rejoining).toBe(false)
+    expect(last.waitFromS).toBe(-240)
+    expect(w.checkout.joins).toBe(joinsBefore)
+    expect(w.checkout.balked).toBe(balkedBefore)
+  })
+
+  it('does the same when the serpentine is taken down, and nothing when the layout does not change', () => {
+    const w = storeWithQueue('serpentine', SERPENTINE_SLOTS.slice(0, 12))
+    const all = members(w)
+    setQueueLayout(w, 'serpentine')
+    expect(w.checkout.queue.length).toBe(12)
+    setQueueLayout(w, 'line')
+    expect(w.checkout.queue).toEqual(all.slice(0, 7).map((s) => s.id))
+    for (const s of all.slice(7)) expect(s.rejoining).toBe(true)
+  })
+
+  it('leaves a short queue alone', () => {
+    const w = storeWithQueue('line', LINE_SLOTS.slice(0, 5))
+    setQueueLayout(w, 'serpentine')
+    expect(w.checkout.queue.length).toBe(5)
+    expect(w.shoppers.some((s) => s.rejoining)).toBe(false)
+  })
+})
+
+describe('walking the lanes', () => {
+  it('walks someone who has just stepped in at the mouth down the lanes to the end of the queue', () => {
+    const w = storeWithQueue('serpentine', [...SERPENTINE_SLOTS.slice(0, 6), SERPENTINE_MOUTH])
+    const newcomer = w.shoppers[w.shoppers.length - 1]
+    const lanes = QUEUE_PATH_SERPENTINE
+    let offLaneM = 0
+    const slots = SERPENTINE_SLOTS
+    for (let step = 0; step < 400 && dist(newcomer.x, newcomer.z, slots[6][0], slots[6][1]) > 0.02; step++) {
+      const fromX = newcomer.x
+      const fromZ = newcomer.z
+      stepQueue(w, w.checkout.queue, slots, payPath('serpentine'))
+      // A brisk step, plus at most the few centimetres it takes to get exactly onto the lane.
+      expect(Math.hypot(newcomer.x - fromX, newcomer.z - fromZ)).toBeLessThanOrEqual(QUEUE.reformSpeed * DT_S + 0.08 + 1e-9)
+      expect(navFor('serpentine').crossesRope(fromX, fromZ, newcomer.x, newcomer.z)).toBe(false)
+      // Once inside (past the open end), how far from the middle of a lane they are.
+      if (newcomer.z > lanes[lanes.length - 1][1]) {
+        let nearest = Infinity
+        for (let i = 1; i < lanes.length; i++) {
+          const [ax, az] = lanes[i - 1]
+          const [bx, bz] = lanes[i]
+          const t = Math.min(1, Math.max(0, ((newcomer.x - ax) * (bx - ax) + (newcomer.z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)))
+          nearest = Math.min(nearest, Math.hypot(newcomer.x - ax - (bx - ax) * t, newcomer.z - az - (bz - az) * t))
+        }
+        offLaneM = Math.max(offLaneM, nearest)
+      }
+      expect(nearestPostM('serpentine', newcomer.x, newcomer.z)).toBeGreaterThanOrEqual(0.25)
+    }
+    expect(dist(newcomer.x, newcomer.z, slots[6][0], slots[6][1])).toBeLessThanOrEqual(0.02)
+    // Lanes are 1.4 m apart with a belt half way: staying within 0.45 m of a lane's middle is staying in the lane.
+    expect(offLaneM).toBeLessThan(0.45)
+  })
+
+  it('moves the whole queue up one place when the head is called, each no closer than the gap to the one ahead', () => {
+    const w = storeWithQueue('serpentine', SERPENTINE_SLOTS.slice(1, 21))
+    const slots = SERPENTINE_SLOTS
+    const queue = w.checkout.queue.map((id) => shopperById(w, id)).filter((s): s is Shopper => s !== null)
+    for (let step = 0; step < 80; step++) {
+      stepQueue(w, w.checkout.queue, slots, payPath('serpentine'))
+      for (let k = 1; k < queue.length; k++) {
+        expect(dist(queue[k].x, queue[k].z, queue[k - 1].x, queue[k - 1].z)).toBeGreaterThanOrEqual(QUEUE.minGapM - 1e-9)
+      }
+    }
+    queue.forEach((s, k) => expect(dist(s.x, s.z, slots[k][0], slots[k][1])).toBeLessThan(0.02))
   })
 })
 

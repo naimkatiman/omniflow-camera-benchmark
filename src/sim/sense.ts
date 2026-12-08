@@ -124,7 +124,8 @@ export function senseTick(w: World): SimEvent[] {
   }))
 
   let busy = 0
-  for (const k of c.counters) if (k.shopperId !== 0 && k.state !== 'closed') busy++
+  // A counter that is closing still finishes its last customer, so it still counts as a busy lane.
+  for (const k of c.counters) if (k.shopperId !== 0) busy++
   out.push(reading(w, NODE.pos, 'sales', 'D', {
     completions: since(w.tally.served, sense.served),
     lanesOpen: openCounterCount(w),

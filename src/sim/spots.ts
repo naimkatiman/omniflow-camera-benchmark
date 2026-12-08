@@ -5,7 +5,7 @@
  */
 import { NAV_NODES, RACKS, ZONES, type Pt, type Rect } from './layout'
 import { dist, grow, headingOf, inRect } from './geometry'
-import { insideFixtureBody, insideFixtureClearance } from './nav'
+import { FIXTURES, insideFixtureBody, insideFixtureClearance } from './nav'
 import { BROWSE } from './params'
 import { STREAM, rand, randRange, type RngState } from './rng'
 import { ZONE_A, ZONE_B } from './world'
@@ -25,6 +25,12 @@ export interface Spot {
 /** Spots closer than this to each other, or to an aisle node, are dropped so aisles stay passable. */
 const MIN_SPOT_GAP_M = 0.58
 const NODE_KEEP_CLEAR_M = 0.55
+/** No spot with another fixture this close behind it: the gap left would be too narrow for anyone to pass (design). */
+const PASS_BEHIND_M = 0.8
+
+function distToRect(x: number, z: number, r: Rect): number {
+  return Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1))
+}
 /** Tables draw more lookers than rails: that is where the sale bins are (synthetic). */
 const TABLE_WEIGHT = 1.5
 /** Chance weight of staying at the rack one is already at. */
@@ -38,6 +44,8 @@ function buildSpots(): Spot[] {
     if (!inRect(x, z, rect) || insideFixtureBody(x, z)) return
     if (nodes.some((n) => dist(x, z, n[0], n[1]) < NODE_KEEP_CLEAR_M)) return
     if (spots.some((s) => dist(x, z, s.x, s.z) < MIN_SPOT_GAP_M)) return
+    // Someone standing here must leave room to walk past behind them, between their back and the next fixture.
+    if (FIXTURES.some((f, i) => i !== rack && distToRect(x, z, f) < PASS_BEHIND_M)) return
     spots.push({ x, z, zone, rack, face: headingOf(fx - x, fz - z), table })
   }
   RACKS.forEach((r, rack) => {

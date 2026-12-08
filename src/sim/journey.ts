@@ -5,7 +5,7 @@
  * shopper reaches their queue.
  */
 import { ENTRANCE, EXIT, QUEUE_PATH_LINE, type Pt } from './layout'
-import { route } from './nav'
+import { navFor } from './nav'
 import { BROWSE, CHECKOUT, FITTING, MOVE, SHOPPER, WALK } from './params'
 import { fitJoinPoint, payJoinPoint } from './queues'
 import { STREAM, rand, randGamma, randLogNormal } from './rng'
@@ -28,6 +28,11 @@ function setPath(s: Shopper, pts: Pt[]): void {
   const end = pts[pts.length - 1]
   s.goalX = end[0]
   s.goalZ = end[1]
+}
+
+/** Plans the walk to a point through the store as it stands now, stanchions included. */
+function walkTo(w: World, s: Shopper, x: number, z: number): void {
+  setPath(s, navFor(w.checkout.layout).route([s.x, s.z], [x, z]))
 }
 
 /**
@@ -65,12 +70,12 @@ export function createShopper(w: World): Shopper {
     id: w.nextShopperId++,
     x, z: ENTRANCE.z - DOOR_INSET_M, vx: 0, vz: 0, heading: Math.PI, path: [],
     freeSpeed: SHOPPER.freeSpeedMin + (SHOPPER.freeSpeedMax - SHOPPER.freeSpeedMin) * speedU,
-    stuckS: 0, slipS: 0, noclip: false,
+    stuckS: 0, slipS: 0, jamS: 0, noclip: false,
     phase: PH.entering, sub: SUB_WALK, timerS: 0, speedAvg: 1, face: Math.PI,
     variant: Math.min(7, Math.floor(variantU * 8)),
     home, diverted, wantsFit: fitU < SHOPPER.wantsFitShare, buyU, patienceU,
     stopS: browseS / stops, stopsLeft: stops, fitS, payS, doorOff,
-    spot: -1, room: -1, counter: -1, waitFromS: 0, tried: false,
+    spot: -1, room: -1, counter: -1, waitFromS: 0, rejoining: false, tried: false,
     goalX: x, goalZ: ENTRANCE.z, prevX: x, zn: -1, gone: false,
   }
 }
@@ -88,7 +93,7 @@ export function beginStop(w: World, s: Shopper): void {
   s.spot = spot
   if (spot >= 0) w.spotUser[spot] = s.id
   s.sub = SUB_WALK
-  setPath(s, route([s.x, s.z], [tmp[0], tmp[1]]))
+  walkTo(w, s, tmp[0], tmp[1])
 }
 
 /** Arrived at a rack: stand and look for one stop's worth of time. */
@@ -112,7 +117,7 @@ export function endDwell(w: World, s: Shopper): void {
     s.phase = PH.toFitting
     s.sub = SUB_WALK
     fitJoinPoint(w, tmp)
-    setPath(s, route([s.x, s.z], [tmp[0], tmp[1]]))
+    walkTo(w, s, tmp[0], tmp[1])
   } else decideToBuy(w, s)
 }
 
@@ -130,7 +135,7 @@ export function decideToBuy(w: World, s: Shopper): void {
     s.phase = PH.toCheckout
     s.sub = SUB_WALK
     payJoinPoint(w, tmp)
-    setPath(s, route([s.x, s.z], [tmp[0], tmp[1]]))
+    walkTo(w, s, tmp[0], tmp[1])
   } else beginExit(w, s)
 }
 
@@ -155,13 +160,13 @@ export function beginExit(w: World, s: Shopper): void {
   s.phase = PH.exiting
   s.sub = SUB_WALK
   exitPoint(w, s, tmp)
-  setPath(s, route([s.x, s.z], [tmp[0], tmp[1]]))
+  walkTo(w, s, tmp[0], tmp[1])
 }
 
 /** Re-plans the way out when the usable part of the door has changed since the trip was planned. */
 export function aimAtExit(w: World, s: Shopper): void {
   exitPoint(w, s, tmp)
-  if (Math.abs(tmp[0] - s.goalX) > 0.25) setPath(s, route([s.x, s.z], [tmp[0], tmp[1]]))
+  if (Math.abs(tmp[0] - s.goalX) > 0.25) walkTo(w, s, tmp[0], tmp[1])
 }
 
 /**
@@ -170,13 +175,9 @@ export function aimAtExit(w: World, s: Shopper): void {
  * tail has moved a long way (a layout change), otherwise just nudges the
  * final waypoint.
  */
-export function aimAtJoinPoint(s: Shopper, join: Pt): void {
-  if (s.path.length === 0) {
-    setPath(s, [[join[0], join[1]]])
-    return
-  }
-  if (Math.hypot(join[0] - s.goalX, join[1] - s.goalZ) > 2.5) {
-    setPath(s, route([s.x, s.z], [join[0], join[1]]))
+export function aimAtJoinPoint(w: World, s: Shopper, join: Pt): void {
+  if (s.path.length === 0 || Math.hypot(join[0] - s.goalX, join[1] - s.goalZ) > 2.5) {
+    walkTo(w, s, join[0], join[1])
     return
   }
   const end = s.path[s.path.length - 1]

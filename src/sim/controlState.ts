@@ -10,7 +10,7 @@
  */
 import { FITTING_ROOM_COUNT } from './layout'
 import type {
-  ActionId, AreaId, Incident, LinkProfileId, Policy, SimEvent, StageId, ZoneForecast,
+  ActionId, Incident, LinkProfileId, Policy, SimEvent, ZoneForecast,
 } from './types'
 import type { World } from './world'
 
@@ -29,7 +29,6 @@ export interface SenseSim {
   left: number
   payJoins: number
   served: number
-  passes: number
 }
 
 export interface LinkSim {
@@ -109,8 +108,14 @@ export interface ForecastSim {
   calmerSinceS: number[]
 }
 
-export type RuleKey = 'pay' | 'browse' | 'fit' | 'enter'
-export const RULE_KEYS: readonly RuleKey[] = ['pay', 'browse', 'fit', 'enter']
+/**
+ * The alert rules. 'pay' is the queue standing in the walkway; 'lane' is
+ * the same trouble seen earlier, as a forecast: the queue expected to reach
+ * the walkway while there is still time to prevent it. 'enter' is the store
+ * as a whole forecast to fill.
+ */
+export type RuleKey = 'pay' | 'lane' | 'browse' | 'fit' | 'enter'
+export const RULE_KEYS: readonly RuleKey[] = ['pay', 'lane', 'browse', 'fit', 'enter']
 
 export interface RuleSim {
   key: RuleKey
@@ -143,17 +148,22 @@ export interface ScoreSet {
   recommended: ActionId
 }
 
-/** What a roll-out world reports while it runs. */
+/** What is read off a roll-out world while it runs, for one rule. */
 export interface Probe {
-  startBlockedS: number
+  /** The rule's running symptom counter in the world when the probe started. */
+  baseS: number
+  /** Symptom seconds the probe counts itself (the fitting rule has no counter in the world). */
   symptomS: number
   peak: number
-  waitStart: number
-  waitSumStart: number
+  /** Completed waits before the probe started: checkout wait count, fitting wait sum and count. */
+  paidFrom: number
+  fitSumFrom: number
+  fitCountFrom: number
   curve: number[]
   nextSampleS: number
 }
 
+/** One candidate action inside a scoring: its own copy of the store from the moment it is taken. */
 export interface Fork {
   action: ActionId
   feasible: boolean
@@ -164,17 +174,37 @@ export interface Fork {
   done: boolean
 }
 
-/** One scoring of a rule's candidates, advanced a few steps at a time. */
-export interface Job {
+export interface JobRule {
   rule: RuleKey
-  startedS: number
   /** When, inside the roll-out, the action is taken to be decided and accepted. */
   forkAtS: number
-  endS: number
-  trunk: World | null
-  trunkProbe: Probe | null
-  forked: boolean
+  /** This rule's reading of the shared no-action world. */
+  probe: Probe
   forks: Fork[]
+  forked: boolean
+  published: boolean
+}
+
+/**
+ * One scoring run, advanced a few steps at a time. The no-action world
+ * (the trunk) is shared by every rule scored in the run; each candidate
+ * action branches off it at the moment it would take effect.
+ */
+export interface Job {
+  startedS: number
+  endS: number
+  /** Holds a first scoring that an alert is waiting for. */
+  urgent: boolean
+  trunk: World
+  trunkDone: boolean
+  rules: JobRule[]
+}
+
+/** A rule asking for its candidates to be scored. */
+export interface WantSim {
+  urgent: boolean
+  /** Seconds from now until the alert is expected to be raised. */
+  raiseInS: number
 }
 
 /** An incident as the engine holds it: the public record plus what drives it. */
@@ -191,6 +221,7 @@ export interface IncidentSim {
   /** Stand-in manager and staff: when they will act under the 'omniflow' policy, or -1. */
   autoDecideAtS: number
   autoAcceptAtS: number
+  autoReadyAtS: number
   dispatchedAtS: number
   watchUntilS: number
   verifyAtS: number
@@ -204,11 +235,16 @@ export interface IncidentSim {
   /** For a staff escalation: the incident whose task was not accepted. */
   parentId: string | null
   escalated: boolean
-  receiptFromS: number
+  /** When the incident last became 'new', for how often it is re-scored. */
+  newSinceS: number
   nextActualS: number
 }
 
-/** One row per second of the recent past, for the before and after of a verified outcome. */
+/**
+ * One row per second of the recent observed past, for the before and after
+ * of a verified outcome. The symptom columns are running totals of seconds,
+ * so a span is the difference of two rows.
+ */
 export interface HistorySim {
   t: number[]
   blockedS: number[]
@@ -218,7 +254,8 @@ export interface HistorySim {
   zoneA: number[]
   zoneC: number[]
   inside: number[]
-  /** Running seconds the fitting queue has been at or above the rule length. */
+  blockedTotalS: number
+  overATotalS: number
   fitLongTotalS: number
 }
 
@@ -245,7 +282,10 @@ export interface ControlSim {
   rules: RuleSim[]
   incidents: IncidentSim[]
   nextIncident: number
-  jobs: Job[]
+  /** The scoring run in progress, or null. One at a time. */
+  job: Job | null
+  /** Rules waiting for a scoring run, by rule index. */
+  want: (WantSim | null)[]
   /** Latest finished scoring per rule, or null. */
   scores: (ScoreSet | null)[]
   hist: HistorySim
@@ -258,8 +298,6 @@ export interface ControlSim {
   decisionS: number[]
   onsetToAlertS: number[]
 }
-
-export interface ScriptedAction { atS: number; action: ActionId; stage: StageId; area: AreaId }
 
 function rate(): RateEst {
   return { events: 0, minutes: 0 }
@@ -276,7 +314,7 @@ export function createControl(policy: Policy, link: LinkProfileId, spillThreshol
     link,
     linkDownUntilS: -1,
     spillThreshold,
-    sense: { zoneIn: [0, 0, 0, 0, 0, 0], zoneOut: [0, 0, 0, 0, 0, 0], entered: 0, left: 0, payJoins: 0, served: 0, passes: 0 },
+    sense: { zoneIn: [0, 0, 0, 0, 0, 0], zoneOut: [0, 0, 0, 0, 0, 0], entered: 0, left: 0, payJoins: 0, served: 0 },
     net: {
       seq: 0, inflight: [], buffer: [], backlog: [], wasDown: false, backfilling: false,
       bytesSent: 0, messagesSent: 0, messagesLost: 0,
@@ -301,9 +339,13 @@ export function createControl(policy: Policy, link: LinkProfileId, spillThreshol
     rules: RULE_KEYS.map((key) => ({ key, onsetS: -1, lastTrueS: -1, clearSinceS: -1, quietUntilS: -1, incidentId: null })),
     incidents: [],
     nextIncident: 1,
-    jobs: [],
+    job: null,
+    want: RULE_KEYS.map(() => null),
     scores: RULE_KEYS.map(() => null),
-    hist: { t: [], blockedS: [], overAS: [], fitLongS: [], payQueue: [], zoneA: [], zoneC: [], inside: [], fitLongTotalS: 0 },
+    hist: {
+      t: [], blockedS: [], overAS: [], fitLongS: [], payQueue: [], zoneA: [], zoneC: [], inside: [],
+      blockedTotalS: 0, overATotalS: 0, fitLongTotalS: 0,
+    },
     release: { counterSinceS: -1, marshalSinceS: -1, attendantSinceS: -1 },
     events: [],
     alertsRaised: 0,

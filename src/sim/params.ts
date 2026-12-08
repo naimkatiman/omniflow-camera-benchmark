@@ -16,8 +16,11 @@ export const DT_S = 0.25
 export const ARRIVALS = {
   /** People per minute before and after the surge (synthetic). */
   basePerMin: 4,
-  /** People per minute on the plateau of the surge (synthetic). */
-  peakPerMin: 14,
+  /**
+   * People per minute on the plateau of the surge (synthetic). With the browse time below it fills the store to
+   * the mid 80s while about 7 more arrive than leave each minute, so the 5 minute projection crosses the limit of 120.
+   */
+  peakPerMin: 15,
   /**
    * Rate of the candidate stream the arrivals are thinned from. Fixed, and
    * above any planned rate, so that changing the plan above keeps the same
@@ -53,14 +56,20 @@ export const SHOPPER = {
 } as const
 
 export const BROWSE = {
-  /** Total time spent browsing, seconds: gamma with this mean and shape (synthetic). */
-  meanS: 115,
+  /**
+   * Total time spent browsing, seconds: gamma with this mean and shape (synthetic). Sale shoppers linger: the
+   * longer stay is what holds enough people on the floor for the store, not just one zone, to near its limit.
+   */
+  meanS: 150,
   shape: 3.2,
   /** A visit is split into stops at different racks of roughly this length (synthetic). */
   stopS: 62,
   maxStops: 4,
-  /** How far from a rack face a browsing shopper stands, and the spacing between spots (design). */
-  standOffM: 0.45,
+  /**
+   * How far from a rack face a browsing shopper stands, and the spacing between spots (design). Close enough to the
+   * rack that someone can still walk down the middle of an aisle with people browsing on both sides of it.
+   */
+  standOffM: 0.35,
   spotSpacingM: 0.72,
 } as const
 
@@ -88,7 +97,7 @@ export const FITTING = {
 
 export const CHECKOUT = {
   /** Time at a counter, seconds: lognormal with this mean and log-sigma (synthetic). */
-  serviceMeanS: 23,
+  serviceMeanS: 21,
   serviceSigma: 0.4,
   /** Cashier log-in once at the counter, seconds (synthetic; research gives 60 to 120 s for the whole staff arrival delay). */
   loginS: 22,
@@ -122,6 +131,19 @@ export const MOVE = {
   /** People closer than this push each other apart, metres (design). */
   separationRadiusM: 0.72,
   separationGain: 1.25,
+  /** Two people on the floor never stand or pass closer than this, centre to centre: two body radii, metres (design). */
+  keepApartM: 0.44,
+  /** Someone held up long enough turns sideways and shoulders past at this distance instead, metres (design). */
+  squeezeApartM: 0.3,
+  /** A walker whose spot is taken by someone standing there stops this close to it and calls the trip done (design). */
+  closeEnoughM: 0.9,
+  /**
+   * Against a knot nobody can leave: for someone who has got nowhere for this long, the people standing in the
+   * way step aside, as people in a real crush make room when asked (design).
+   */
+  giveWayAfterS: 10,
+  /** How far a person standing in the way steps aside in one step, metres (design). */
+  stepAsideM: 0.1,
   /** Radius in which heads are counted for the local density, metres (design). */
   senseRadiusM: 1.2,
   /** Weidmann speed-density curve (research): v = vf * (1 - exp(-gamma * (1/rho - 1/rhoMax))). */
@@ -138,7 +160,7 @@ export const MOVE = {
   arriveM: 0.12,
   /** Shorter trips skip the aisle graph and go straight, around fixtures (design). */
   directMaxM: 6.5,
-  /** Anti-jam: after this long nearly still, a walker slips through the crowd for a moment (design). */
+  /** Anti-jam: after this long nearly still, a walker stops giving way and shoulders through for a moment (design). */
   stuckAfterS: 3,
   slipForS: 2.5,
   slipSpeedShare: 0.65,
@@ -167,6 +189,10 @@ export const STAFF = {
   acceptToMoveS: 2,
   /** Seconds spent looking when sent to check an area in person (synthetic). */
   inspectS: 12,
+  /** On site and set up, a task waits this long for "ready" on the phone before it takes effect by itself (design, tunable). */
+  readyGraceS: 6,
+  /** The same pause where nobody is asked: inside a what-if roll-out (synthetic, matches the stand-in phone). */
+  readyTypicalS: 3,
 } as const
 
 export const HEAT = {
@@ -242,8 +268,8 @@ export const FORECAST = {
   widenPerAgeS: 0.15,
   widenCap: 5,
   /** Spill probability: paths, and the length of one step of a path, seconds (research: Monte Carlo on the fluid model). */
-  spillPaths: 96,
-  spillStepS: 20,
+  spillPaths: 64,
+  spillStepS: 30,
   spillHorizonS: 300,
   /** A crowd state steps down only after the calmer reading has held this long, seconds (design). */
   stateHoldS: 5,
@@ -257,9 +283,15 @@ export const RULES = {
   /** A symptom that drops out for less than this is still the same episode, seconds. */
   graceS: 3,
   pay: { onS: 10, offS: 30 },
+  /**
+   * The checkout seen ahead of time: chance of the queue reaching the walkway within 5 minutes at or above `at`
+   * (clear below `clearAt`), or a queue of `queueAt` while arrivals outrun the open lanes (clear at `queueClearAt`).
+   */
+  lane: { at: 0.5, clearAt: 0.25, queueAt: 8, queueClearAt: 5, onS: 25, offS: 60 },
   browse: { onS: 20, offS: 45, clearBelowCapacityBy: 2, roomInBBelowShare: 0.7 },
-  fit: { queueAt: 4, clearAt: 2, onS: 30, offS: 45 },
-  enter: { onS: 15, offS: 60, clearShare: 0.92 },
+  /** A vacated room "sits in reset" once nobody has checked it for resetSitsS. */
+  fit: { queueAt: 4, clearAt: 2, onS: 30, offS: 45, resetSitsS: 25 },
+  enter: { onS: 15, offS: 60, atShare: 1, clearShare: 0.92 },
   staff: { acceptWithinS: 60 },
   /** "Watch 60 s" returns the incident to the manager after this long. */
   watchS: 60,
@@ -276,10 +308,21 @@ export const RULES = {
 export const OPTIMISER = {
   /** Every candidate is rolled forward this far, seconds (brief: 5 minutes). */
   horizonS: 300,
-  /** Fixed steps of roll-out work done per fixed step of the live store, so a frame never pays for a whole roll-out (design). */
-  stepsPerTick: 60,
+  /**
+   * Fixed steps of roll-out work done per fixed step of the live store, so a frame never pays for a whole roll-out:
+   * more while an alert is waiting for its first scoring, fewer for routine re-scoring (design).
+   */
+  urgentStepsPerTick: 56,
+  stepsPerTick: 24,
   /** Options of an incident still waiting for the manager are scored again this often, seconds. */
   rescoreEveryS: 30,
+  /** An alert nobody has touched for this long is re-scored at the slower pace instead (design: roll-outs are not free). */
+  rescoreSlowAfterS: 120,
+  rescoreSlowEveryS: 120,
+  /** Scoring starts this long before a rule's on-delay ends, so the options are ready when the alert is raised. */
+  leadS: 15,
+  /** A scoring older than this is not shown as the basis of a new alert, seconds. */
+  freshForS: 50,
   /** Assumed seconds from alert to decision and from task to acceptance inside a roll-out (synthetic). */
   decideDelayS: 6,
   acceptDelayS: 8,
@@ -296,6 +339,9 @@ export const POLICY = {
   decideMaxS: 7.5,
   acceptMinS: 6,
   acceptMaxS: 10,
+  /** The stand-in phone marks a task ready this long after it has arrived and finished setting up. */
+  readyMinS: 2.5,
+  readyMaxS: 3.5,
 } as const
 
 /** When demand has fallen, people go back to the floor (deck). Design values. */
@@ -306,11 +352,15 @@ export const RELEASE = {
   marshalForS: 60,
   attendantQueueAtMost: 0,
   attendantForS: 150,
+  /** The customer sign is stood down once zone A has stayed below its clear level this long. */
+  signForS: 120,
 } as const
 
 export const SIGN = {
-  /** The sign switches itself off once zone B is this full, or this little promotion stock is left (design). */
+  /** The sign pauses itself once zone B is this full and starts again once B is back down to the lower share (design). */
   offAtShareB: 0.85,
+  onAgainAtShareB: 0.65,
+  /** With this little promotion stock left in B the sign goes off for good (design). */
   minStock: 6,
   /** Seconds a member of staff needs at the sign to switch it (synthetic). */
   switchS: 4,

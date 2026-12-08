@@ -7,17 +7,18 @@
  * MIN_FLOOR_COVERAGE people always keep the floor task.
  */
 import {
-  COUNTERS, FITTING_ATTENDANT_POST, MIN_FLOOR_COVERAGE, NAV_NODES, STAFF_BREAK_POINT, STAFF_COUNT, STAFF_POSTS,
+  COUNTERS, FITTING_ATTENDANT_POST, MIN_FLOOR_COVERAGE, STAFF_BREAK_POINT, STAFF_COUNT, STAFF_POSTS, WALKWAY,
   fittingRoomDoor, type Pt,
 } from './layout'
 import { setQueueLayout } from './checkout'
 import { attendantOnDuty, markRoomReady, oldestUnclaimedReset } from './fitting'
 import { turnToward, walk } from './movement'
-import { route } from './nav'
-import { CHECKOUT, DT_S, FITTING, STAFF } from './params'
+import { navFor } from './nav'
+import { CHECKOUT, DT_S, FITTING, SIGN, STAFF } from './params'
 import { STREAM, randRange } from './rng'
 import type { StaffTask } from './types'
-import { staffById, type StaffMember, type World } from './world'
+import { ZONE_B, staffById, type StaffMember, type World } from './world'
+import { SIGN_OFF_AT_B } from './zones'
 
 export type AssignResult = { ok: true } | { ok: false; reason: string }
 
@@ -35,8 +36,13 @@ const ROSTER: { cashier: boolean; fitting: boolean; task: StaffTask }[] = [
 const FACE_WEST = -Math.PI / 2
 const FACE_EAST = Math.PI / 2
 const FACE_SOUTH = 0
-/** Where the marshal stands to re-lay the stanchions: the corner of zone D by the queue tail. */
-const MARSHAL_POINT: Pt = [NAV_NODES.dQueueTail[0] - 2, NAV_NODES.dQueueTail[1] + 0.2]
+/**
+ * Where the marshal stands to re-lay the stanchions: on the walkway's inner
+ * edge, a step outside the serpentine's south rope. Not at the zone's west
+ * corner: the strip between that rope and the corner is the way north to
+ * zone B, and one person standing in it stops everyone.
+ */
+const MARSHAL_POINT: Pt = [8.4, WALKWAY.z0 + 0.4]
 /** Two people sharing a floor post stand this far apart. */
 const SHARED_POST_OFFSET: Pt = [0.9, 0.5]
 
@@ -52,7 +58,7 @@ export function createStaff(): StaffMember[] {
     const face = counter >= 0 ? FACE_WEST : FACE_SOUTH
     return {
       id: `S${i + 1}`,
-      x: at[0], z: at[1], vx: 0, vz: 0, heading: face, path: [], freeSpeed: STAFF.speed, stuckS: 0, slipS: 0, noclip: false,
+      x: at[0], z: at[1], vx: 0, vz: 0, heading: face, path: [], freeSpeed: STAFF.speed, stuckS: 0, slipS: 0, jamS: 0, noclip: false,
       cashier: r.cashier, fitting: r.fitting, task: r.task, taskState: 'working', incidentId: null,
       duty: 'post', timerS: 0, post: counter >= 0 ? -1 : i, room: -1, face,
     }
@@ -86,12 +92,13 @@ export function assignBlocker(w: World, s: StaffMember, task: StaffTask): string
  * The floor member best placed to take a task: eligible, and nearest to
  * where the task is done. Null when nobody can take it.
  */
-export function nearestFreeStaff(w: World, task: StaffTask): StaffMember | null {
+export function nearestFreeStaff(w: World, task: StaffTask, exclude: string | null = null): StaffMember | null {
   const at = stationOf(w, null, task)
   let best: StaffMember | null = null
   let bestD = Infinity
   for (const s of w.staff) {
-    if (s.task !== 'floor' || s.taskState !== 'working' || assignBlocker(w, s, task) !== null) continue
+    if (s.task !== 'floor' || s.taskState !== 'working' || s.incidentId !== null || s.id === exclude) continue
+    if (assignBlocker(w, s, task) !== null) continue
     const d = Math.hypot(s.x - at[0], s.z - at[1])
     if (d < bestD) { bestD = d; best = s }
   }
@@ -160,7 +167,8 @@ export function assignStaff(
   s.taskState = 'assigned'
   s.incidentId = incidentId
   s.duty = mustFinish ? 'closing' : 'post'
-  s.path = []
+  // The planned way there, so the task on the phone can show the route before anyone has moved.
+  s.path = navFor(w.checkout.layout).route([s.x, s.z], stationOf(w, s, task))
   s.vx = 0
   s.vz = 0
   const counter = counterIndexOf(task)
@@ -207,43 +215,100 @@ export function returnToFloor(w: World, staffId: string): AssignResult {
   return { ok: true }
 }
 
+/** A short job away from the post: look at a place in person, or switch the customer sign. */
+export type Errand = 'inspect' | 'sign'
+
+/** The floor member nearest a point who is standing at their post and free to run an errand, or null. */
+export function nearestFloorStaff(w: World, at: Pt, exclude: string | null = null): StaffMember | null {
+  let best: StaffMember | null = null
+  let bestD = Infinity
+  for (const s of w.staff) {
+    if (s.task !== 'floor' || s.taskState !== 'working' || s.incidentId !== null || s.id === exclude) continue
+    if (s.duty !== 'post' && s.duty !== 'back') continue
+    const d = Math.hypot(s.x - at[0], s.z - at[1])
+    if (d < bestD) { bestD = d; best = s }
+  }
+  return best
+}
+
 /**
- * Sends a floor member to look at a place in person and come back. They
- * keep the floor task, so coverage is unaffected.
+ * Sends a floor member on an errand and back. They keep the floor task, so
+ * coverage is unaffected, but it is a task sent to a person and counts as
+ * one staff move. Like any task it waits for acceptance unless autoAccept
+ * is set.
  */
-export function sendToInspect(w: World, staffId: string, target: Pt, incidentId: string | null = null): AssignResult {
+export function assignErrand(
+  w: World, staffId: string, errand: Errand, target: Pt, incidentId: string | null = null, autoAccept = false,
+): AssignResult {
   const s = staffById(w, staffId)
   if (s === null) return { ok: false, reason: 'unknown_staff' }
   if (s.task !== 'floor' || s.taskState !== 'working') return { ok: false, reason: 'not_on_floor' }
   leaveCurrentWork(w, s)
   s.incidentId = incidentId
-  s.duty = 'inspect'
-  s.timerS = STAFF.inspectS
-  s.path = route([s.x, s.z], target)
+  s.duty = errand
+  s.taskState = 'assigned'
+  s.path = navFor(w.checkout.layout).route([s.x, s.z], target)
+  s.vx = 0
+  s.vz = 0
+  w.tally.staffMoves++
+  if (autoAccept) acceptTask(w, staffId)
   return { ok: true }
 }
 
+/** Calls an errand off before or while it is walked: the person goes back to their post. */
+export function cancelErrand(w: World, staffId: string): void {
+  const s = staffById(w, staffId)
+  if (s === null || (s.duty !== 'inspect' && s.duty !== 'sign')) return
+  s.incidentId = null
+  s.taskState = 'working'
+  s.duty = 'back'
+  s.path = navFor(w.checkout.layout).route([s.x, s.z], stationOf(w, s, s.task))
+}
+
 function startTravel(w: World, s: StaffMember): void {
-  const at = stationOf(w, s, s.task)
-  s.path = route([s.x, s.z], at)
-  s.duty = 'travel'
   s.taskState = 'moving'
+  // An errand already has its route to the place: only a posting is walked to its station.
+  if (s.duty === 'inspect' || s.duty === 'sign') return
+  const at = stationOf(w, s, s.task)
+  s.path = navFor(w.checkout.layout).route([s.x, s.z], at)
+  s.duty = 'travel'
+}
+
+/** Switches the sign on. From here it looks after itself: it shows the redirect only while zone B has room. */
+function switchSign(w: World): void {
+  if (w.sign.stockB <= SIGN.minStock) return
+  w.sign.armed = true
+  if (w.zones.counts[ZONE_B] < SIGN_OFF_AT_B) w.sign.active = true
 }
 
 function jitter(w: World, base: number): number {
   return base * randRange(w.rng, STREAM.ops, 0.85, 1.15)
 }
 
+/** Seconds the person stays at the task after getting it ready before it counts as in effect without a word from them. */
+function readyWaitS(s: StaffMember): number {
+  // A task carried for an incident waits for "ready" on the phone, up to the grace. Otherwise nobody is asked.
+  return s.incidentId !== null ? STAFF.readyGraceS : STAFF.readyTypicalS
+}
+
+/**
+ * On site. The person gets the task ready (cashier log-in, re-laying the
+ * queue; nothing for the fitting post) and then marks it ready on the
+ * phone (markReady). If they never do, it takes effect by itself when the
+ * timer runs out, so a run cannot stall on an unanswered phone.
+ */
 function arriveAtStation(w: World, s: StaffMember): void {
   s.taskState = 'working'
   s.face = faceAt(s.task)
-  if (counterIndexOf(s.task) >= 0) {
-    s.duty = 'setup'
-    s.timerS = jitter(w, CHECKOUT.loginS)
-  } else if (s.task === 'queue_marshal' && w.checkout.layout !== 'serpentine') {
-    s.duty = 'setup'
-    s.timerS = jitter(w, CHECKOUT.queueSetupS)
-  } else s.duty = 'post'
+  if (s.task === 'floor' || s.task === 'break') {
+    s.duty = 'post'
+    return
+  }
+  let setupS = 0
+  if (counterIndexOf(s.task) >= 0) setupS = jitter(w, CHECKOUT.loginS)
+  else if (s.task === 'queue_marshal' && w.checkout.layout !== 'serpentine') setupS = jitter(w, CHECKOUT.queueSetupS)
+  s.duty = 'setup'
+  s.timerS = setupS + readyWaitS(s)
 }
 
 function finishSetup(w: World, s: StaffMember): void {
@@ -256,11 +321,41 @@ function finishSetup(w: World, s: StaffMember): void {
   } else if (s.task === 'queue_marshal') setQueueLayout(w, 'serpentine')
 }
 
+/** The errand is done: the sign is switched if that was the errand, and the person heads back to their post. */
+function finishErrand(w: World, s: StaffMember): void {
+  if (s.duty === 'sign') switchSign(w)
+  s.incidentId = null
+  s.duty = 'back'
+  s.path = navFor(w.checkout.layout).route([s.x, s.z], stationOf(w, s, s.task))
+}
+
+/** True once a member of staff has reached the place of their task and it is waiting to be marked ready. */
+export function onSite(s: StaffMember): boolean {
+  return s.taskState === 'working' && (s.duty === 'setup' || s.duty === 'sign')
+}
+
+/** Seconds of set-up still to do before the task can honestly be called ready. Zero once it is only waiting for the word. */
+export function setupLeftS(s: StaffMember): number {
+  return onSite(s) ? Math.max(0, s.timerS - readyWaitS(s)) : 0
+}
+
+/**
+ * "Ready" from the phone: the task takes effect at once. Ignored, with
+ * false, before the person has arrived.
+ */
+export function markReady(w: World, staffId: string): boolean {
+  const s = staffById(w, staffId)
+  if (s === null || !onSite(s)) return false
+  if (s.duty === 'sign') finishErrand(w, s)
+  else finishSetup(w, s)
+  return true
+}
+
 function goToRoom(w: World, s: StaffMember, room: number): void {
   w.fitting.rooms[room].claimedBy = s.id
   s.room = room
   s.duty = 'toRoom'
-  s.path = route([s.x, s.z], fittingRoomDoor(room))
+  s.path = navFor(w.checkout.layout).route([s.x, s.z], fittingRoomDoor(room))
 }
 
 /** The fitting-trained floor member nearest the rooms and free to walk a round, or null. One round at a time. */
@@ -346,20 +441,20 @@ function stepOne(w: World, s: StaffMember, self: number): void {
       if (next >= 0) goToRoom(w, s, next)
       else {
         s.duty = 'back'
-        s.path = route([s.x, s.z], stationOf(w, s, s.task))
+        s.path = navFor(w.checkout.layout).route([s.x, s.z], stationOf(w, s, s.task))
       }
       break
     }
     case 'inspect':
-      if (s.path.length > 0) walk(s, self)
-      else {
-        s.timerS -= DT_S
-        if (s.timerS <= 0) {
-          s.incidentId = null
-          s.duty = 'back'
-          s.path = route([s.x, s.z], stationOf(w, s, s.task))
-        }
+    case 'sign':
+      if (s.taskState === 'moving') {
+        if (s.path.length > 0 && !walk(s, self)) break
+        s.taskState = 'working'
+        s.timerS = s.duty === 'sign' ? SIGN.switchS + readyWaitS(s) : STAFF.inspectS
+        break
       }
+      s.timerS -= DT_S
+      if (s.timerS <= 0) finishErrand(w, s)
       break
     case 'back':
     case 'post': {
@@ -384,8 +479,21 @@ export function stepStaff(w: World, firstIndex: number): void {
   for (let i = 0; i < w.staff.length; i++) stepOne(w, w.staff[i], firstIndex + i)
 }
 
-/** Remaining walking route of a dispatched member of staff, for drawing the dispatch path. */
+/**
+ * Walking route of a dispatched member of staff, for drawing the dispatch
+ * path: planned while the task waits on the phone, and what is left of it
+ * once they are walking.
+ */
 export function dispatchRoute(s: StaffMember): [number, number][] {
-  if (s.taskState !== 'moving') return []
+  if (s.taskState === 'working') return []
   return s.path.map((p) => [p[0], p[1]] as [number, number])
+}
+
+/** Whether a posted member of staff has arrived and the task is in effect. */
+export function taskInEffect(w: World, s: StaffMember): boolean {
+  if (s.taskState !== 'working' || s.duty === 'setup') return false
+  const counter = counterIndexOf(s.task)
+  if (counter >= 0) return w.checkout.counters[counter].state === 'open' && w.checkout.counters[counter].staffId === s.id
+  if (s.task === 'queue_marshal') return w.checkout.layout === 'serpentine'
+  return s.duty !== 'travel'
 }

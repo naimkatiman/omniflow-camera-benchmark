@@ -3,128 +3,49 @@
  * waypoints, keep apart from neighbours, slow down with local density
  * (Weidmann), shoulder slowly past people who stand in the way, go round
  * the tail of the checkout line when there is room, and never enter a
- * fixture or a wall.
+ * fixture, a wall, the queue rope or another person.
  *
- * The neighbour grid and the bypass hint are scratch data, rebuilt from the
- * world at the top of every step. Nothing here survives between steps.
+ * Steering only leans a walker away from others. What stops two people
+ * ending up in the same place is the no-overlap rule in crowd.ts, applied
+ * to every step after it: a step that would bring two people on the floor
+ * closer than a body width is bent round the other person, swapped for a
+ * sidestep, or not taken.
  */
-import { QUEUE_PATH_LINE, STORE, type Pt } from './layout'
+import {
+  bypassOpen, bypassZ, heads, keepApart, keptX, keptZ, moved, nav, push, senseCrowd, sepX, sepZ, spotTaken, stepX, stepZ,
+  tryStep,
+} from './crowd'
+import { QUEUE_PATH_LINE } from './layout'
 import { angleDelta, headingOf } from './geometry'
-import { clearBetween, detour, resolveFixtures } from './nav'
 import { DT_S, MOVE } from './params'
-import { FIT_ENTER, PH, type Mover, type World } from './world'
-
-const CELL_M = 1.25
-const COLS = Math.ceil((STORE.x1 - STORE.x0) / CELL_M)
-const ROWS = Math.ceil((STORE.z1 - STORE.z0) / CELL_M)
-const cellHead = new Int16Array(COLS * ROWS)
-let cap = 512
-let posX = new Float32Array(cap)
-let posZ = new Float32Array(cap)
-let standing = new Uint8Array(cap)
-let nextInCell = new Int16Array(cap)
+import type { Mover } from './world'
 
 const SENSE_AREA_M2 = Math.PI * MOVE.senseRadiusM * MOVE.senseRadiusM
-const SENSE_R2 = MOVE.senseRadiusM * MOVE.senseRadiusM
-const SEP_R2 = MOVE.separationRadiusM * MOVE.separationRadiusM
-/** Movers yield less to people who are walking too than to people standing still. */
-const MOVING_NEIGHBOUR_WEIGHT = 0.7
 const KEEP_RIGHT = 0.3
 const LINE_X = QUEUE_PATH_LINE[0][0]
-
-// Results of the last senseCrowd call.
-let sepX = 0
-let sepZ = 0
-let heads = 0
-let push = 0
-
-// Where the checkout line ends inside the walkway, and whether a person can pass beyond it.
-let bypassOpen = false
-let bypassZ = 0
-
-const tmp: Pt = [0, 0]
-
-function cellOf(x: number, z: number): number {
-  const cx = Math.min(COLS - 1, Math.max(0, Math.floor((x - STORE.x0) / CELL_M)))
-  const cz = Math.min(ROWS - 1, Math.max(0, Math.floor((z - STORE.z0) / CELL_M)))
-  return cz * COLS + cx
-}
-
-/**
- * Rebuilds the neighbour grid. Shoppers take indices [0, n), staff follow.
- * People inside a fitting room are left out: the room walls separate them.
- */
-export function rebuildCrowd(w: World): void {
-  const total = w.shoppers.length + w.staff.length
-  if (total > cap) {
-    cap = Math.max(total, cap * 2)
-    posX = new Float32Array(cap)
-    posZ = new Float32Array(cap)
-    standing = new Uint8Array(cap)
-    nextInCell = new Int16Array(cap)
-  }
-  cellHead.fill(-1)
-  const n = w.shoppers.length
-  for (let i = 0; i < total; i++) {
-    const m: Mover = i < n ? w.shoppers[i] : w.staff[i - n]
-    posX[i] = m.x
-    posZ[i] = m.z
-    standing[i] = m.path.length === 0 ? 1 : 0
-    if (i < n) {
-      const s = w.shoppers[i]
-      if (s.phase === PH.fitting && s.sub >= FIT_ENTER) { nextInCell[i] = -1; continue }
-    }
-    const c = cellOf(m.x, m.z)
-    nextInCell[i] = cellHead[c]
-    cellHead[c] = i
-  }
-  bypassOpen = w.checkout.layout === 'line' && w.walkway.lineEndZ > 0 && w.walkway.passable
-  bypassZ = w.walkway.lineEndZ
-}
-
-function senseCrowd(x: number, z: number, self: number): void {
-  sepX = 0
-  sepZ = 0
-  heads = 0
-  push = 0
-  const cx = Math.min(COLS - 1, Math.max(0, Math.floor((x - STORE.x0) / CELL_M)))
-  const cz = Math.min(ROWS - 1, Math.max(0, Math.floor((z - STORE.z0) / CELL_M)))
-  const x0 = cx > 0 ? cx - 1 : 0
-  const x1 = cx < COLS - 1 ? cx + 1 : COLS - 1
-  const z0 = cz > 0 ? cz - 1 : 0
-  const z1 = cz < ROWS - 1 ? cz + 1 : ROWS - 1
-  for (let gz = z0; gz <= z1; gz++) {
-    for (let gx = x0; gx <= x1; gx++) {
-      for (let j = cellHead[gz * COLS + gx]; j >= 0; j = nextInCell[j]) {
-        if (j === self) continue
-        let dx = x - posX[j]
-        let dz = z - posZ[j]
-        const d2 = dx * dx + dz * dz
-        if (d2 >= SENSE_R2) continue
-        heads++
-        if (d2 >= SEP_R2) continue
-        let d = Math.sqrt(d2)
-        if (d < 1e-3) {
-          // Two people on the same point: split them along a direction fixed by their order.
-          dx = self < j ? 0.6 : -0.6
-          dz = self < j ? 0.8 : -0.8
-          d = 1
-        }
-        const wgt = ((MOVE.separationRadiusM - Math.min(d, MOVE.separationRadiusM)) / MOVE.separationRadiusM)
-          * (standing[j] === 1 ? 1 : MOVING_NEIGHBOUR_WEIGHT)
-        sepX += (dx / d) * wgt
-        sepZ += (dz / d) * wgt
-        if (wgt > push) push = wgt
-      }
-    }
-  }
-}
+/** A step that keeps less than this share of its length has been stopped, and a way round is looked for. */
+const PINNED_SHARE = 0.3
+/** Ways round, as turns away from the intended step: a little to either side first, then square, then back and round. */
+const TURN_COS = [Math.SQRT1_2, Math.SQRT1_2, 0, 0, -Math.SQRT1_2, -Math.SQRT1_2]
+const TURN_SIN = [Math.SQRT1_2, -Math.SQRT1_2, 1, -1, Math.SQRT1_2, -Math.SQRT1_2]
+/** A sidestep is shorter than a stride. */
+const SIDESTEP_SHARE = 0.6
+/** Slower than this toward the next waypoint counts as getting nowhere, m/s. */
+const NOWHERE_SPEED = 0.18
 
 /** Share of free speed left at a local density, people per square metre (Weidmann, research). */
 export function densitySpeedShare(rho: number): number {
   if (rho <= 0) return 1
   const share = 1 - Math.exp(-MOVE.weidmannGamma * (1 / rho - 1 / MOVE.weidmannRhoMax))
   return Math.min(1, Math.max(MOVE.minSpeedShare, share))
+}
+
+function arrive(m: Mover): void {
+  m.vx = 0
+  m.vz = 0
+  m.stuckS = 0
+  m.jamS = 0
+  m.path.length = 0
 }
 
 /**
@@ -142,7 +63,7 @@ export function walk(m: Mover, self: number): boolean {
   // Drop intermediate waypoints once reached, or once the next one is in plain view from close by.
   while (path.length > 1) {
     const nxt = path[1]
-    const seen = d < MOVE.waypointReachM || (d < 1.1 && !m.noclip && clearBetween(m.x, m.z, nxt[0], nxt[1]))
+    const seen = d < MOVE.waypointReachM || (d < 1.1 && !m.noclip && nav.clearBetween(m.x, m.z, nxt[0], nxt[1]))
     if (!seen) break
     path.shift()
     tgt = path[0]
@@ -151,15 +72,31 @@ export function walk(m: Mover, self: number): boolean {
     d = Math.hypot(dx, dz)
   }
   const last = path.length === 1
+  // Held up for a long time: the people standing in the way are asked to make room.
+  const asking = m.jamS >= MOVE.giveWayAfterS
+  // How close this walker may come to others: a body width, less while shouldering through.
+  const apart = asking || m.slipS > 0 ? MOVE.squeezeApartM : MOVE.keepApartM
   let vmax = m.freeSpeed
   if (last) vmax = Math.min(vmax, 0.25 + d * 2.2)
   if (last && d <= vmax * DT_S + MOVE.arriveM) {
-    m.x = tgt[0]
-    m.z = tgt[1]
-    m.vx = 0
-    m.vz = 0
-    m.stuckS = 0
-    path.length = 0
+    // The last short step onto the spot, taken only when nobody is standing in it.
+    if (keepApart(self, m.x, m.z, tgt[0], tgt[1], apart) && keptX === tgt[0] && keptZ === tgt[1]) {
+      m.x = tgt[0]
+      m.z = tgt[1]
+      moved(self, m.x, m.z)
+      arrive(m)
+      return true
+    }
+    if (m.noclip) {
+      // In a room doorway with someone standing right outside: wait for them to move on.
+      m.vx = 0
+      m.vz = 0
+      return false
+    }
+  }
+  // Someone is standing on the spot and is not about to leave it: this close to it is where the trip ends.
+  if (last && !m.noclip && d <= MOVE.closeEnoughM && spotTaken(self, tgt[0], tgt[1])) {
+    arrive(m)
     return true
   }
   // Going round the tail of the checkout line instead of through it, while there is room to pass.
@@ -171,11 +108,15 @@ export function walk(m: Mover, self: number): boolean {
       d = Math.max(1e-6, Math.hypot(dx, dz))
     }
   }
-  let ux = dx / d
-  let uz = dz / d
+  // Straight toward the waypoint: what progress is measured along.
+  const goX = dx / d
+  const goZ = dz / d
+  let ux = goX
+  let uz = goZ
   if (m.noclip) {
     // Scripted hop through a room door: straight, nobody to avoid.
   } else if (m.slipS > 0) {
+    // Held up for a while: stop giving way, turn sideways and shoulder through.
     m.slipS -= DT_S
     vmax *= MOVE.slipSpeedShare
   } else {
@@ -207,34 +148,60 @@ export function walk(m: Mover, self: number): boolean {
   m.vz += (uz * vmax - m.vz) * k
   const fromX = m.x
   const fromZ = m.z
-  m.x += m.vx * DT_S
-  m.z += m.vz * DT_S
+  const moveX = m.vx * DT_S
+  const moveZ = m.vz * DT_S
+  let toX = fromX + moveX
+  let toZ = fromZ + moveZ
+  let held = false
   if (!m.noclip) {
-    resolveFixtures(m.x, m.z, tmp)
-    if (tmp[0] !== m.x || tmp[1] !== m.z) {
-      // Shouldered off the planned line and into a fixture. Keep only the
-      // movement that really happened, so the walker slides along the face
-      // and a pinned walker reads as stuck, and plan round the fixture when
-      // it now stands between the walker and the waypoint.
-      m.x = tmp[0]
-      m.z = tmp[1]
-      m.vx = (m.x - fromX) / DT_S
-      m.vz = (m.z - fromZ) / DT_S
-      if (!clearBetween(m.x, m.z, tgt[0], tgt[1])) {
-        const way = detour([m.x, m.z], [tgt[0], tgt[1]])
-        if (way.length > 1) path.splice(0, 1, ...way)
+    const len = Math.hypot(moveX, moveZ)
+    let took = tryStep(self, fromX, fromZ, toX, toZ, apart, false, asking)
+    let endX = took ? stepX : fromX
+    let endZ = took ? stepZ : fromZ
+    if (len > 1e-6 && (endX - fromX) * moveX + (endZ - fromZ) * moveZ < PINNED_SHARE * len * len) {
+      // Stopped by someone or something: try a sidestep, the nearest turn that is free as it stands.
+      for (let t = 0; t < TURN_COS.length; t++) {
+        const sideX = fromX + (moveX * TURN_COS[t] - moveZ * TURN_SIN[t]) * SIDESTEP_SHARE
+        const sideZ = fromZ + (moveX * TURN_SIN[t] + moveZ * TURN_COS[t]) * SIDESTEP_SHARE
+        if (!tryStep(self, fromX, fromZ, sideX, sideZ, apart, true)) continue
+        took = true
+        endX = stepX
+        endZ = stepZ
+        break
       }
     }
+    held = !took || endX !== toX || endZ !== toZ
+    toX = endX
+    toZ = endZ
   }
-  const speed = Math.hypot(m.vx, m.vz)
-  if (speed > 0.05) m.heading += angleDelta(m.heading, headingOf(m.vx, m.vz)) * Math.min(1, DT_S * 9)
-  if (speed < 0.18) {
+  m.x = toX
+  m.z = toZ
+  moved(self, toX, toZ)
+  if (held) {
+    // Shouldered off the planned line, by a person or into a fixture. Keep
+    // only the movement that really happened, so the walker slides along
+    // the obstacle and a pinned walker reads as stuck, and plan round a
+    // fixture when it now stands between the walker and the waypoint.
+    m.vx = (m.x - fromX) / DT_S
+    m.vz = (m.z - fromZ) / DT_S
+    if (!nav.clearBetween(m.x, m.z, tgt[0], tgt[1])) {
+      const way = nav.detour([m.x, m.z], [tgt[0], tgt[1]])
+      if (way.length > 1) path.splice(0, 1, ...way)
+    }
+  }
+  if (Math.hypot(m.vx, m.vz) > 0.05) m.heading += angleDelta(m.heading, headingOf(m.vx, m.vz)) * Math.min(1, DT_S * 9)
+  if (m.noclip) return false
+  if (((m.x - fromX) * goX + (m.z - fromZ) * goZ) / DT_S < NOWHERE_SPEED) {
     m.stuckS += DT_S
+    m.jamS += DT_S
     if (m.stuckS > MOVE.stuckAfterS) {
       m.slipS = MOVE.slipForS
       m.stuckS = 0
     }
-  } else if (m.stuckS > 0) m.stuckS = Math.max(0, m.stuckS - DT_S * 0.5)
+  } else {
+    if (m.stuckS > 0) m.stuckS = Math.max(0, m.stuckS - DT_S * 0.5)
+    if (m.jamS > 0) m.jamS = Math.max(0, m.jamS - DT_S * 0.5)
+  }
   return false
 }
 

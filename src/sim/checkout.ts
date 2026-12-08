@@ -6,14 +6,19 @@
  * be re-laid as a serpentine that stays inside zone D, and a third counter
  * can be opened by a cashier-trained member of staff.
  */
-import { COUNTERS } from './layout'
-import { detour } from './nav'
+import { COUNTERS, type Pt } from './layout'
+import { navFor } from './nav'
 import { beginExit } from './journey'
+import { floorClearAt } from './crowd'
 import { CHECKOUT } from './params'
+import { paySlots, slotAt } from './queues'
 import type { QueueLayout } from './types'
 import {
-  PAY_SERVE, PAY_TO_COUNTER, PH, shopperById, staffById, type CheckoutSim, type Shopper, type World,
+  FIT_ENTER, PAY_SERVE, PAY_TO_COUNTER, PH, SUB_WALK, shopperById, staffById, type CheckoutSim, type Shopper,
+  type World,
 } from './world'
+
+const clear: Pt = [0, 0]
 
 /** Customers face the counter, which is to the east. */
 const FACE_COUNTER = Math.PI / 2
@@ -37,19 +42,28 @@ export function balkChance(queueLength: number): number {
   return Math.min(CHECKOUT.balkCap, (queueLength - CHECKOUT.balkFrom + 1) * CHECKOUT.balkSlope)
 }
 
-/** A shopper has walked up to the end of the line: join it, or leave without buying if it is too long. */
+/**
+ * A shopper has walked up to the end of the line: join it, or leave without
+ * buying if it is too long. Someone sent round by a re-lay was in the queue
+ * already: they take a place again without a second thought, and their wait
+ * goes on counting from when they first joined.
+ */
 export function arriveAtCheckout(w: World, s: Shopper): void {
   const c = w.checkout
-  if (s.patienceU < balkChance(c.queue.length)) {
+  if (!s.rejoining && s.patienceU < balkChance(c.queue.length)) {
     c.balked++
     beginExit(w, s)
     return
   }
   c.queue.push(s.id)
-  c.joins++
   if (c.queue.length > c.maxQueue) c.maxQueue = c.queue.length
   s.phase = PH.payQueue
   s.path = []
+  if (s.rejoining) {
+    s.rejoining = false
+    return
+  }
+  c.joins++
   s.waitFromS = w.timeS
 }
 
@@ -67,6 +81,8 @@ export function stepCheckout(w: World): void {
   for (let i = 0; i < c.counters.length && c.queue.length > 0; i++) {
     if (!counterReady(w, i)) continue
     const head = shopperById(w, c.queue[0])
+    // Someone is squeezing past the front of the line this moment: the call waits until they are by.
+    if (head !== null && !floorClearAt(w, head, head.x, head.z)) break
     c.queue.shift()
     if (head === null) continue
     const waitS = w.timeS - head.waitFromS
@@ -76,7 +92,7 @@ export function stepCheckout(w: World): void {
     head.phase = PH.paying
     head.sub = PAY_TO_COUNTER
     head.counter = i
-    head.path = detour([head.x, head.z], COUNTERS[i].serve)
+    head.path = navFor(c.layout).detour([head.x, head.z], COUNTERS[i].serve)
   }
 }
 
@@ -96,9 +112,52 @@ export function finishPaying(w: World, s: Shopper): void {
   beginExit(w, s)
 }
 
-/** Re-lays the queue. Members keep their order and walk to their new places. */
+/**
+ * Re-lays the queue. The front of it stands where it stood: both layouts
+ * share their first places. From the first person who cannot step to their
+ * new place without crossing a rope, everyone behind is outside the new
+ * ropes. They are sent round to where the new layout is joined and take
+ * places again as they get there, so nobody walks through a belt or through
+ * the people already standing in the lanes.
+ */
 export function setQueueLayout(w: World, layout: QueueLayout): void {
-  w.checkout.layout = layout
+  const c = w.checkout
+  if (c.layout === layout) return
+  c.layout = layout
+  const nav = navFor(layout)
+  const slots = paySlots(layout)
+  let kept = c.queue.length
+  for (let k = 0; k < c.queue.length; k++) {
+    const s = shopperById(w, c.queue[k])
+    if (s === null) continue
+    const slot = slotAt(slots, k)
+    if (nav.crossesRope(s.x, s.z, slot[0], slot[1])) {
+      kept = k
+      break
+    }
+  }
+  for (let k = kept; k < c.queue.length; k++) {
+    const s = shopperById(w, c.queue[k])
+    if (s === null) continue
+    s.phase = PH.toCheckout
+    s.sub = SUB_WALK
+    s.rejoining = true
+    // No route yet: the walk to the join point is planned on their next step.
+    s.path = []
+  }
+  c.queue.length = kept
+  // A belt goes up where somebody is standing or passing: they step clear of it, a body radius at most.
+  for (const s of w.shoppers) {
+    if (s.noclip || (s.phase === PH.fitting && s.sub >= FIT_ENTER)) continue
+    nav.resolveFixtures(s.x, s.z, clear)
+    s.x = clear[0]
+    s.z = clear[1]
+  }
+  for (const s of w.staff) {
+    nav.resolveFixtures(s.x, s.z, clear)
+    s.x = clear[0]
+    s.z = clear[1]
+  }
 }
 
 export function openCounterCount(w: World): number {

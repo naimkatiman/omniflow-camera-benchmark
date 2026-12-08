@@ -10,8 +10,9 @@
  * the engine knows room states because staff set them.
  */
 import { FITTING_ROOM_COUNT, fittingRoomCentre, fittingRoomDoor, type Pt } from './layout'
-import { detour } from './nav'
+import { navFor } from './nav'
 import { decideToBuy } from './journey'
+import { floorClearAt } from './crowd'
 import { DT_S, FITTING } from './params'
 import { FIT_SLOTS, slotAt } from './queues'
 import { STREAM, randRange } from './rng'
@@ -34,7 +35,7 @@ export function createFitting(): FittingSim {
 
 /** True while a fitting-trained member of staff is posted here and has arrived. */
 export function attendantOnDuty(w: World): boolean {
-  for (const s of w.staff) if (s.task === 'fitting' && s.taskState === 'working') return true
+  for (const s of w.staff) if (s.task === 'fitting' && s.taskState === 'working' && s.duty !== 'setup') return true
   return false
 }
 
@@ -104,6 +105,8 @@ export function stepFitting(w: World): void {
   // Only the person actually standing at the front can be called.
   const front = slotAt(FIT_SLOTS, 0)
   if (Math.hypot(head.x - front[0], head.z - front[1]) > 1.6) return
+  // Not while someone is squeezing past the front of the queue: stepping out then would be stepping into them.
+  if (!floorClearAt(w, head, head.x, head.z)) return
   if (f.noticeS < 0) {
     f.noticeS = attendantOnDuty(w)
       ? FITTING.attendantNoticeS
@@ -128,7 +131,7 @@ export function stepFitting(w: World): void {
   head.phase = PH.fitting
   head.sub = FIT_TO_DOOR
   head.room = room
-  head.path = detour([head.x, head.z], fittingRoomDoor(room))
+  head.path = navFor(w.checkout.layout).detour([head.x, head.z], fittingRoomDoor(room))
 }
 
 /** Handles the end of each walking leg of the fitting phase. */

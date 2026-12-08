@@ -5,7 +5,7 @@ Copy this to `cook/ROUNDS.md` at the start of a run. Keep the header current. Ad
 Started: 2026-12-08 12:08 MPST
 Time: floor 8h | cap none
 Bar: layout 9.9 | light 9.9 | colour 9.9 | type, components, surfaces 9.9 | detail 9.9 | motion 9.9 | text economy 9.9 (scale 1 to 10, references 8.5)
-Calibration offset: none yet
+Calibration offset: none (three critics agree within 1.0 on every dimension; no user estimate yet)
 Usage: not readable from this session
 Gate: stills approved no | final deliverable (dist build) not started
 Best so far: none yet
@@ -44,3 +44,7 @@ Resume if the session restarts again: Workflow with scriptPath .../workflows/scr
 Next: integrate wave 2, real-engine capture as r02 with T references beside the stills, second critic round.
 First critic back (critic 3, raw, range across shots): layout 6.4 to 7.8, light 6.7 to 7.0, colour 7.2 to 7.4, surfaces 6.8 to 7.6, detail 6.6 to 7.2, text 7.0 to 8.0. Would ship: no. Weakest: the 3D figures and light; interface is close to the R references.
 Figures wave (launched 14:05, run wf_08ad0168-113, script .../workflows/scripts/omniflow-figures-wf_08ad0168-113.js): Blender-generated scale-model figures (public/models/figures.glb), instanced walk shader and contact shadows in src/scene/figures/, preview at /figures-preview.html, two critic and fix rounds. Not yet wired into src/scene/live: that is wave 3.
+Round 1 critic medians (three fresh-context critics, raw, eyeballed by critics, median across shots): layout 7.0 | light 6.8 | colour 7.3 | type, components, surfaces 7.3 | detail 7.0 | text economy 7.7 | motion not judged. Per shot table and every gap: cook/critics-r01.md. All three: would not ship. Agreed causes: light on the model (smudged, striped, detached shadows, no contact shading, white on white), composition of close shots (S03, S04, S05, S08 crop the subject or waste a third of the frame, pills clipped or ghosted), capsule figures, empty staff phone (S05), comparison showing 0% (S06).
+Second restart at 13:56 stopped wave 2 and the figures wave about four minutes in; only the critics had finished. Ultracode was switched off, so the relaunch at 14:30 uses five plain background builders with briefs in cook/briefs/wave2-*.md and progress files cook/briefs/progress-*.md: engine, blender (also owns light, shadow, floor, shell), perf (frame rate, live layers, pill safe area, adopts figures), ui (interface plus shot cameras), figures.
+Not ours: public/analysis/, scripts/retail_analysis/, docs/plans/ and a link in src/ui/chrome/Landing.tsx appeared between 13:51 and 13:59 from another session. Left untouched and uncommitted.
+Resume after another restart: read cook/briefs/progress-*.md, relaunch any builder whose brief is not finished with its brief file.

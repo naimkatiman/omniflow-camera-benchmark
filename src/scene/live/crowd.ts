@@ -3,8 +3,8 @@
  * engine's interpolation id. The id never leaves this file: it is not drawn,
  * logged or stored anywhere else.
  */
-import { MOTION_BLOCKING, MOTION_WAIT, MOTION_WALK, type ShopperView } from '../../sim/types'
-import { C, damp, dampAngle } from './shared'
+import { MOTION_BLOCKING, MOTION_WALK, SHOPPER_PHASES, type ShopperView } from '../../sim/types'
+import { damp, dampAngle } from './shared'
 
 export const MAX_SHOPPERS = 256
 
@@ -13,6 +13,7 @@ const HEADING_LAMBDA = 7
 /** Further than this in one step is a jump in time (seek or reset), not walking: cut instead of sliding across the store. */
 const TELEPORT_M = 3.5
 const GONE_BELOW = 0.04
+const PHASE_EXITING = SHOPPER_PHASES.indexOf('exiting')
 
 export class Crowd {
   readonly alive = new Uint8Array(MAX_SHOPPERS)
@@ -23,19 +24,13 @@ export class Crowd {
   readonly scale = new Float32Array(MAX_SHOPPERS)
   /** 0 standing to 1 walking, eased, drives the bob and lean. */
   readonly walk = new Float32Array(MAX_SHOPPERS)
-  /** 0 to 1 strength of the disc under the feet, and its eased colour. */
-  readonly mark = new Float32Array(MAX_SHOPPERS)
-  readonly markR = new Float32Array(MAX_SHOPPERS)
-  readonly markG = new Float32Array(MAX_SHOPPERS)
-  readonly markB = new Float32Array(MAX_SHOPPERS)
-  /** 1 when the figure blocks the walkway, eased, so the red disc can be drawn larger. */
+  /** 1 while the figure stands in the walkway through-route, eased: drives its floor ring and its tone. */
   readonly blocking = new Float32Array(MAX_SHOPPERS)
+  /** 0 to 1, eased: a shopping bag in hand once the shopper has paid. */
+  readonly bag = new Float32Array(MAX_SHOPPERS)
   /** 1 while the figure stands where the store cannot see: frozen at its last observed pose. */
   readonly ghost = new Uint8Array(MAX_SHOPPERS)
   readonly variant = new Uint8Array(MAX_SHOPPERS)
-  /** Stable per-figure offset for stride and idle phase. */
-  readonly phase = new Float32Array(MAX_SHOPPERS)
-
   private readonly key = new Uint32Array(MAX_SHOPPERS)
   private readonly seen = new Int32Array(MAX_SHOPPERS)
   private readonly tx = new Float32Array(MAX_SHOPPERS)
@@ -44,6 +39,7 @@ export class Crowd {
   private readonly motion = new Uint8Array(MAX_SHOPPERS)
   private readonly zone = new Uint8Array(MAX_SHOPPERS)
   private readonly moving = new Uint8Array(MAX_SHOPPERS)
+  private readonly paid = new Uint8Array(MAX_SHOPPERS)
   private readonly slotOf = new Map<number, number>()
   private readonly free = new Int16Array(MAX_SHOPPERS)
   private freeTop = MAX_SHOPPERS
@@ -73,12 +69,11 @@ export class Crowd {
         // The crowd that is already there when the page opens does not animate in.
         this.scale[s] = this.primed ? 0 : 1
         this.walk[s] = 0
-        this.mark[s] = 0
         this.blocking[s] = 0
+        // Someone who is already leaving when first seen carries the bag from the start.
+        this.bag[s] = view.phase[i] === PHASE_EXITING ? 1 : 0
         this.ghost[s] = 0
         this.variant[s] = view.variant[i] & 7
-        this.phase[s] = (key * 2.399963) % 6.2831853
-        this.markR[s] = C.building.r; this.markG[s] = C.building.g; this.markB[s] = C.building.b
       }
       this.seen[s] = stamp
       this.tx[s] = view.x[i]
@@ -87,6 +82,7 @@ export class Crowd {
       this.motion[s] = view.motion[i]
       this.zone[s] = view.zone[i] < 6 ? view.zone[i] : 0
       this.moving[s] = view.motion[i] === MOTION_WALK && view.speed[i] > 0.05 ? 1 : 0
+      this.paid[s] = view.phase[i] === PHASE_EXITING ? 1 : 0
     }
 
     const snapNow = !this.primed
@@ -94,7 +90,7 @@ export class Crowd {
       if (!this.alive[s]) continue
       if (this.seen[s] !== stamp) {
         this.scale[s] = damp(this.scale[s], 0, 16, dt)
-        this.mark[s] = damp(this.mark[s], 0, 16, dt)
+        this.blocking[s] = damp(this.blocking[s], 0, 16, dt)
         if (this.scale[s] < GONE_BELOW) {
           this.alive[s] = 0
           this.slotOf.delete(this.key[s])
@@ -106,7 +102,7 @@ export class Crowd {
       if (hidden) {
         this.ghost[s] = 1
         this.walk[s] = damp(this.walk[s], 0, 10, dt)
-        this.mark[s] = damp(this.mark[s], 0, 10, dt)
+        this.blocking[s] = damp(this.blocking[s], 0, 10, dt)
         this.scale[s] = damp(this.scale[s], 1, 12, dt)
         continue
       }
@@ -131,17 +127,9 @@ export class Crowd {
       this.scale[s] = damp(this.scale[s], 1, 12, dt)
       this.walk[s] = damp(this.walk[s], this.moving[s], 8, dt)
 
-      const motion = this.motion[s]
-      const standing = motion === MOTION_WAIT || motion === MOTION_BLOCKING
-      this.mark[s] = snapNow ? (standing ? 1 : 0) : damp(this.mark[s], standing ? 1 : 0, 9, dt)
-      if (standing) {
-        const tint = motion === MOTION_BLOCKING ? C.blocked : C.building
-        const k = snapNow ? 1 : 1 - Math.exp(-9 * dt)
-        this.markR[s] += (tint.r - this.markR[s]) * k
-        this.markG[s] += (tint.g - this.markG[s]) * k
-        this.markB[s] += (tint.b - this.markB[s]) * k
-        this.blocking[s] += ((motion === MOTION_BLOCKING ? 1 : 0) - this.blocking[s]) * k
-      }
+      const blocking = this.motion[s] === MOTION_BLOCKING ? 1 : 0
+      this.blocking[s] = snapNow ? blocking : damp(this.blocking[s], blocking, 9, dt)
+      this.bag[s] = snapNow ? this.paid[s] : damp(this.bag[s], this.paid[s], 6, dt)
     }
     this.primed = true
   }

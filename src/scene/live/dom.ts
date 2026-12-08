@@ -39,11 +39,14 @@ const css = `
   transition: opacity 320ms ${ease.out}, transform 320ms ${ease.out};
 }
 .ofl-gauge::after {
-  content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -5px;
+  content: ''; position: absolute; left: calc(50% + var(--ofl-tip-x, 0px)); bottom: -5px; width: 8px; height: 8px; margin-left: -5px;
   background: ${color.card}; border-right: 1px solid ${color.line}; border-bottom: 1px solid ${color.line};
   border-bottom-right-radius: 2px; transform: rotate(45deg);
 }
+.ofl-gauge[data-tip='top']::after { bottom: auto; top: -5px; transform: rotate(225deg); }
 .ofl-gauge[data-show='0'] { opacity: 0; transform: translateY(6px); }
+.ofl-gauge[data-hide='1'] { display: none; }
+.ofl-gauge[data-away='1'] { visibility: hidden; }
 .ofl-gauge[data-blind='1'] { border-style: dashed; border-color: ${color.inkFaint}; }
 .ofl-gauge[data-blind='1']::after { border-color: ${color.inkFaint}; }
 .ofl-ring { display: block; flex: none; width: 52px; height: 52px; overflow: visible; }

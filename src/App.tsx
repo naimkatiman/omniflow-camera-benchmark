@@ -40,7 +40,7 @@ const only = new URLSearchParams(window.location.search).get('only')
 export function App(): ReactNode {
   return (
     <div style={{ position: 'fixed', inset: 0, background: color.paper }}>
-      <Canvas shadows dpr={[1, 2]} gl={{ antialias: true, powerPreference: 'high-performance' }} camera={{ position: [20, 24, 30], fov: 26, near: 0.5, far: 400 }}>
+      <Canvas shadows dpr={[1, 1.5]} gl={{ antialias: false, powerPreference: 'high-performance' }} camera={{ position: [20, 24, 30], fov: 26, near: 0.5, far: 400 }}>
         <SimDriver />
         {only === 'live' && (
           <Boundary name="live">

@@ -1,23 +1,20 @@
 /**
- * The shared staff pool: the same pawn in system blue with a white collar
- * band. A person on a dispatched task carries a small role tag, and while
+ * The shared staff pool: staff figures from scene/figures in system blue. A
+ * person on a dispatched task carries a small role tag, and while
  * they have somewhere to walk the route is drawn on the floor as moving
  * system-blue dashes that end in a target mark. Roles only, never names.
  */
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
-import {
-  DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion,
-  ShaderMaterial, Vector3, type BufferGeometry,
-} from 'three'
+import { Group, Mesh, ShaderMaterial, type BufferGeometry } from 'three'
 import type { StaffView } from '../../sim/types'
 import { liveSnapshot, type Arm } from '../../state/store'
+import { createFigureCrowd, type FigureCrowd, type FigureInstance } from '../figures'
 import { crispPosition } from './dom'
 import { FloorMarks, MARK_TARGET } from './floorMarks'
-import { PAWN_HEIGHT, createCollarGeometry, createPawnGeometry } from './pawn'
 import { createRibbonGeometry, writeRibbon } from './ribbon'
-import { C, GLSL_OUTPUT, LAYER, LIT, ambientTime, damp, dampAngle } from './shared'
+import { C, GLSL_OUTPUT, LAYER, ambientTime, damp, dampAngle } from './shared'
 
 export interface StaffProps { arm: Arm }
 
@@ -26,6 +23,8 @@ const MAX_ROUTE_POINTS = 24
 const ROUTE_HALF_WIDTH_M = 0.065
 const TARGET_RADIUS_M = 0.36
 const TELEPORT_M = 3.5
+/** Where the role tag floats: clear of the tallest staff figure's head. */
+const TAG_Y = 2.02
 const SLOTS = Array.from({ length: MAX_STAFF }, (_, i) => i)
 
 const routeVertex = /* glsl */ `
@@ -69,8 +68,7 @@ interface Route {
 }
 
 interface Rig {
-  body: InstancedMesh<BufferGeometry, MeshStandardMaterial>
-  collar: InstancedMesh<BufferGeometry, MeshStandardMaterial>
+  figures: FigureCrowd
   routes: Route[]
   targets: FloorMarks
   x: Float32Array
@@ -82,18 +80,7 @@ interface Rig {
 }
 
 function createRig(): Rig {
-  const pawn = createPawnGeometry()
-  const band = createCollarGeometry()
-  const bodyMaterial = new MeshStandardMaterial({ color: LIT.system, roughness: 0.5, metalness: 0 })
-  const collarMaterial = new MeshStandardMaterial({ color: LIT.white, roughness: 0.6, metalness: 0, side: DoubleSide })
-  const body = new InstancedMesh(pawn, bodyMaterial, MAX_STAFF)
-  const collar = new InstancedMesh(band, collarMaterial, MAX_STAFF)
-  for (const mesh of [body, collar]) {
-    mesh.instanceMatrix.setUsage(DynamicDrawUsage)
-    mesh.count = 0
-    mesh.frustumCulled = false
-  }
-  body.castShadow = true
+  const figures = createFigureCrowd(MAX_STAFF)
   const routes: Route[] = SLOTS.map(() => {
     const material = new ShaderMaterial({
       vertexShader: routeVertex,
@@ -110,8 +97,7 @@ function createRig(): Rig {
   })
   const targets = new FloorMarks(MAX_STAFF, 5)
   return {
-    body,
-    collar,
+    figures,
     routes,
     targets,
     x: new Float32Array(MAX_STAFF),
@@ -120,10 +106,7 @@ function createRig(): Rig {
     walk: new Float32Array(MAX_STAFF),
     known: new Uint8Array(MAX_STAFF),
     dispose: () => {
-      pawn.dispose()
-      band.dispose()
-      bodyMaterial.dispose()
-      collarMaterial.dispose()
+      figures.dispose()
       targets.dispose()
       for (const r of routes) {
         r.mesh.geometry.dispose()
@@ -141,11 +124,8 @@ function onDispatchedTask(s: StaffView): boolean {
   return s.taskState !== 'working' || s.incidentId !== null
 }
 
-const position = new Vector3()
-const rotation = new Quaternion()
-const unit = new Vector3(1, 1, 1)
-const euler = new Euler(0, 0, 0, 'YXZ')
-const matrix = new Matrix4()
+// One reused object: the frame loop allocates nothing.
+const figure: FigureInstance = { x: 0, z: 0, heading: 0, variant: 0, walk: 0, staff: true }
 const routePts = new Float32Array(MAX_ROUTE_POINTS * 2)
 
 /** Copies the walker's position and the remaining route into routePts, dropping points that coincide. Returns the point count. */
@@ -178,6 +158,7 @@ export function Staff({ arm }: StaffProps): ReactNode {
     const t = ambientTime()
     const n = Math.min(staff.length, MAX_STAFF)
     rig.targets.begin(t)
+    rig.figures.begin()
     for (let i = 0; i < n; i++) {
       const s = staff[i]
       const dx = s.x - rig.x[i]
@@ -193,16 +174,16 @@ export function Staff({ arm }: StaffProps): ReactNode {
         rig.heading[i] = dampAngle(rig.heading[i], s.heading, 7, dt)
       }
       rig.walk[i] = damp(rig.walk[i], moving ? 1 : 0, 8, dt)
-      const walk = rig.walk[i]
-      position.set(rig.x[i], walk * 0.028 * Math.abs(Math.sin(t * 6.6 + i * 1.7)), rig.z[i])
-      euler.set(walk * 0.07, rig.heading[i], 0)
-      rotation.setFromEuler(euler)
-      matrix.compose(position, rotation, unit)
-      matrix.toArray(rig.body.instanceMatrix.array, i * 16)
-      matrix.toArray(rig.collar.instanceMatrix.array, i * 16)
+      figure.x = rig.x[i]
+      figure.z = rig.z[i]
+      figure.heading = rig.heading[i]
+      figure.walk = rig.walk[i]
+      // Alternates the two staff bodies (apron, vest).
+      figure.variant = i
+      rig.figures.write(i, figure)
 
       const anchor = tagAnchors.current[i]
-      if (anchor) anchor.position.set(rig.x[i], PAWN_HEIGHT + 0.16, rig.z[i])
+      if (anchor) anchor.position.set(rig.x[i], TAG_Y, rig.z[i])
       const tag = tags.current[i]
       if (tag) {
         const st = tagState[i]
@@ -235,16 +216,12 @@ export function Staff({ arm }: StaffProps): ReactNode {
       if (tag && tagState[i].show !== '0') { tagState[i].show = '0'; tag.dataset.show = '0' }
     }
     rig.targets.end()
-    rig.body.count = n
-    rig.collar.count = n
-    rig.body.instanceMatrix.needsUpdate = true
-    rig.collar.instanceMatrix.needsUpdate = true
+    rig.figures.commit(t)
   })
 
   return (
     <>
-      <primitive object={rig.body} />
-      <primitive object={rig.collar} />
+      <primitive object={rig.figures.object} />
       {showRoutes && rig.routes.map((r, i) => <primitive key={i} object={r.mesh} />)}
       {showRoutes && <primitive object={rig.targets.mesh} />}
       {showRoutes && SLOTS.map((i) => (

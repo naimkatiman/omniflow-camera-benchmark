@@ -1,5 +1,5 @@
 /**
- * Switches for frame-time attribution. `?off=ao,shadow,shoppers` removes the
+ * Switches for frame-time attribution. `?off=tilt,shadow,shoppers` removes the
  * named parts so their cost can be measured one at a time, and `?diag=1`
  * publishes the renderer to the measuring script. Neither is linked from the
  * interface; without them nothing here does anything.

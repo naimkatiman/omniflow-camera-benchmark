@@ -38,13 +38,14 @@ export interface GaugeMemo {
   age: number
   forecast: number
   show: number
+  hide: number
   rooms: number
 }
 
 export function createMemo(): GaugeMemo {
   return {
     primed: false, look: '', shown: 0, shownSub: 0, num: NaN, sub: NaN, cap: NaN, arc: NaN, tick: NaN, age: NaN,
-    forecast: NaN, show: -1, rooms: NaN,
+    forecast: NaN, show: -1, hide: -1, rooms: NaN,
   }
 }
 
@@ -184,6 +185,14 @@ export function writeShow(sink: GaugeSink, memo: GaugeMemo, show: boolean): void
   if (n === memo.show || !sink.root) return
   memo.show = n
   sink.root.dataset.show = show ? '1' : '0'
+}
+
+/** Takes the gauge off the screen at once, with no fade: its detail card is open and shows the same numbers. */
+export function writeHide(sink: GaugeSink, memo: GaugeMemo, hide: boolean): void {
+  const n = hide ? 1 : 0
+  if (n === memo.hide || !sink.root) return
+  memo.hide = n
+  sink.root.dataset.hide = hide ? '1' : '0'
 }
 
 /** One ring segment per fitting room: green free, ink occupied, amber waiting for a reset. */

@@ -30,7 +30,21 @@ panel.insertAdjacentHTML('beforeend', `<figure class="flow-compare"><figcaption>
 panel.insertAdjacentHTML('beforeend', `<div class="flow-link"><span>Simulated uplink</span><button type="button" data-link>Cut signal</button></div>`);
 const linkButton = extras.querySelector('[data-link]');
 linkButton.addEventListener('click', () => { interrupted = !interrupted; render(); });
+panel.insertAdjacentHTML('beforeend', `<fieldset><legend>Inspect floor</legend><div class="flow-chips"><button type="button" data-view="overview">Overview</button><button type="button" data-view="checkout">Tills</button><button type="button" data-view="passage">Walkway</button><button type="button" data-view="entrance">Entrance</button></div><output class="flow-zone" data-zone></output></fieldset>`);
+let view = 'overview';
+function inspect(zone) {
+  if (!['overview', 'checkout', 'passage', 'entrance'].includes(zone)) return;
+  view = zone;
+  scene?.setView?.(zone);
+  render();
+}
+extras.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => inspect(button.dataset.view)));
 function updateTools() {
+  extras.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+  const queue = current().waiting;
+  const counts = { checkout: Math.min(5, queue), passage: Math.max(0, Math.min(3, queue - 5)), entrance: Math.max(0, queue - 8) };
+  const names = {checkout:'Tills', passage:'Walkway', entrance:'Entrance'};
+  extras.querySelector('[data-zone]').textContent = view === 'overview' ? '' : interrupted ? `${names[view]} · reading unknown` : `${names[view]} · ${counts[view]} waiting`;
   linkButton.textContent = interrupted ? 'Restore signal' : 'Cut signal';
   linkButton.setAttribute('aria-pressed', String(interrupted));
   extras.querySelectorAll('[data-arm]').forEach(row => {
@@ -57,7 +71,8 @@ function floorPlan({waiting, interrupted, lanes}) {
     const fill = ['#f0b66a','#83c6b6','#d4886f','#a2adce'][i%4];
     return `<g transform="translate(${x} ${y})"><ellipse cy="2" rx="8" ry="3.5" fill="#30473c" opacity=".36"/><path d="M-4-6v7m8-7v7" stroke="#374246" stroke-width="3"/><path d="M0-18v13" stroke="${fill}" stroke-width="9" stroke-linecap="round"/><circle cy="-23" r="4.8" fill="${['#c68e62','#a66e4f','#d7a478'][i%3]}"/></g>`;
   }).join('');
-  fallback.innerHTML = `<svg viewBox="0 0 600 390" width="100%" height="100%" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><defs><pattern id="tiles" width="36" height="23" patternUnits="userSpaceOnUse"><path d="m0 0 36 23m0-23L0 23" stroke="#ddd4b5" stroke-width=".9" opacity=".5"/></pattern><linearGradient id="slab" x2="0" y2="1"><stop stop-color="#8f957f"/><stop offset="1" stop-color="#556a60"/></linearGradient></defs><path d="M36 226 274 72 561 202 326 359z" fill="#10231e" opacity=".3" transform="translate(0 14)"/><path d="M36 216 326 349 561 192v12L326 364 36 229z" fill="#59655b"/><path d="M36 216 274 62 561 192 326 349z" fill="url(#slab)"/><path d="M36 216 274 62 561 192 326 349z" fill="url(#tiles)"/><path d="M105 218 353 70m-216 164L385 85" stroke="#fdf0b6" stroke-width="2" opacity=".6"/><path d="m130 267 223-155" stroke="${interrupted?'#a9aaa0':waiting>5?'#f4ae60':'#90dbb9'}" stroke-width="25" opacity=".34"/><path d="m130 267 223-155" stroke="#fff0bf" stroke-dasharray="6 7" opacity=".75"/>${counter(302,150,true)}${counter(372,182,lanes===2)}${people}</svg>`;
+  const crop = { overview:'0 0 600 390', checkout:'238 70 280 182', passage:'112 134 306 199', entrance:'18 203 287 186' }[view];
+  fallback.innerHTML = `<svg viewBox="${crop}" width="100%" height="100%" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><defs><pattern id="tiles" width="36" height="23" patternUnits="userSpaceOnUse"><path d="m0 0 36 23m0-23L0 23" stroke="#ddd4b5" stroke-width=".9" opacity=".5"/></pattern><linearGradient id="slab" x2="0" y2="1"><stop stop-color="#8f957f"/><stop offset="1" stop-color="#556a60"/></linearGradient></defs><path d="M36 226 274 72 561 202 326 359z" fill="#10231e" opacity=".3" transform="translate(0 14)"/><path d="M36 216 326 349 561 192v12L326 364 36 229z" fill="#59655b"/><path d="M36 216 274 62 561 192 326 349z" fill="url(#slab)"/><path d="M36 216 274 62 561 192 326 349z" fill="url(#tiles)"/><path d="M105 218 353 70m-216 164L385 85" stroke="#fdf0b6" stroke-width="2" opacity=".6"/><path d="m130 267 223-155" stroke="${interrupted?'#a9aaa0':waiting>5?'#f4ae60':'#90dbb9'}" stroke-width="25" opacity=".34"/><path d="m130 267 223-155" stroke="#fff0bf" stroke-dasharray="6 7" opacity=".75"/>${counter(302,150,true)}${counter(372,182,lanes===2)}${people}</svg>`;
 }
 
 function current() {
@@ -82,6 +97,8 @@ function render() {
 }
 
 function replay() {
+  view = 'overview';
+  scene?.setView?.(view);
   stage = 1;
   lanes = 1;
   interrupted = false;
@@ -108,7 +125,7 @@ render();
 async function loadWorld() {
   try {
     const { mountWorld } = await import('./world.js');
-    scene = await mountWorld(world, {onSelect: () => {}});
+    scene = await mountWorld(world, {onSelect: inspect});
     if (!scene || typeof scene.update !== 'function') throw new Error('Scene unavailable');
     render();
     document.body.dataset.render = 'ready';

@@ -21,3 +21,6 @@
 
 .flow-link { display:flex; align-items:center; justify-content:space-between; gap:.7rem; font-size:.78rem; }
 body[data-stale="true"] #action { opacity:.56; }
+
+.flow-zone { display:block; font-size:.76rem; margin-top:.25rem; }
+.flow-zone:empty { display:none; }

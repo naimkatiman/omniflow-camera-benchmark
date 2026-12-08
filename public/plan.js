@@ -1,71 +1,91 @@
+// The drawn floor plan: the whole page when WebGL is missing, the plan view when it is not,
+// and the picture on the shift card. Scenery keeps the arcade's colours; anything that reports
+// crowd state uses the store twin's tokens and shapes.
 const views = {
   overview: '0 0 440 252',
   checkout: '122 16 305 176',
   passage: '46 80 319 183',
   entrance: '-20 88 275 158'
 };
+const token = {ink: '#14171C', soft: '#5B6472', faint: '#9AA2AE', line: '#DDE1E6', paper: '#F4F5F7', model: '#FBFBFC', floor: '#E9EBEE',
+  system: '#2F5BEA', clear: '#1E9E6A', building: '#F2A900', spilling: '#F26A1B', blocked: '#E5352B', uncertain: '#8A93A0'};
+
+// The five state shapes, as in the shell: state is never colour alone.
+const shapes = {
+  clear: '<circle cx="8" cy="8" r="7" fill="#1E9E6A"/><path d="M4.7 8.2l2.3 2.2 4.3-4.7" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  building: '<path d="M8 2.2l6.2 10.9H1.8z" fill="#F2A900" stroke="#F2A900" stroke-width="2" stroke-linejoin="round"/><path d="M8 6v3.4" stroke="#14171C" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="11.6" r="0.95" fill="#14171C"/>',
+  spilling: '<path d="M8 1.6L14.4 8 8 14.4 1.6 8z" fill="#F26A1B" stroke="#F26A1B" stroke-width="1.6" stroke-linejoin="round"/><path d="M5.4 8h5.2M8.4 5.8L10.6 8l-2.2 2.2" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  blocked: '<path d="M5.1 1h5.8L15 5.1v5.8L10.9 15H5.1L1 10.9V5.1z" fill="#E5352B"/><rect x="4.2" y="6.7" width="7.6" height="2.6" rx="1" fill="#FFFFFF"/>',
+  uncertain: '<circle cx="8" cy="8" r="7" fill="#FFFFFF"/><circle cx="8" cy="8" r="6.4" fill="url(#of-hatch)" stroke="#8A93A0" stroke-width="1.2"/><path d="M6.1 6.3a2 2 0 113.1 1.6c-.7.5-1.2.9-1.2 1.7" fill="none" stroke="#14171C" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.9" r="0.95" fill="#14171C"/>'
+};
+export function glyph(kind) {
+  return `<svg class="of-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false">${shapes[kind] || shapes.uncertain}</svg>`;
+}
 
 const queue = [[265,105],[237,105],[208,105],[179,105],[153,115],
   [145,144],[119,153],[92,153],[60,153],[39,154],[26,170],
   [32,190],[53,198],[75,198],[97,199],[119,200]];
+const tones = ['#14171C','#3a4250','#5B6472','#262b34'];
 
+// An anonymous pawn, as on the store twin: a head and shoulders in an ink tone.
+function pawn(colour) {
+  return `<circle cy="-4.6" r="3.3" fill="${colour}"/><path d="M-6 6a6 6.3 0 0 1 12 0z" fill="${colour}"/>`;
+}
+
+// A person and the disc they stand on. Amber is waiting, red is standing in a public route.
 function person([x,y], index) {
-  const jackets = ['#eac457','#36857c','#cd7653','#8c87a1','#527b62'];
-  const skin = ['#d89c72','#9e694a','#c5875d','#98664b'];
-  const flip = index < 5 ? -18 : 18;
-  return `<g transform="translate(${x} ${y}) rotate(${flip})">
-    <ellipse cy="4" rx="9.3" ry="4.3" fill="#4c5144" opacity=".23"/>
-    <path d="M-5-1.5q5-6 10 0l2.5 7.5q-7.5 5.9-15 0z" fill="${jackets[index%jackets.length]}" stroke="#3e5147" stroke-width="1.4"/>
-    <circle cy="-3.8" r="4.6" fill="${skin[index%skin.length]}" stroke="#51473a" stroke-width="1.3"/>
-    <path d="M-3.8-5.1q1.6-6.5 7.3-1.6l.5 2.1q-3.9-2.2-7.8 0z" fill="#453d34"/>
+  const disc = index < 5 ? token.building : token.blocked;
+  return `<g transform="translate(${x} ${y})">
+    <circle r="10.4" fill="${disc}" opacity=".2"/><circle r="10.4" fill="none" stroke="${disc}" stroke-width="1.6"/>
+    ${pawn(tones[index%tones.length])}
   </g>`;
 }
 
-function till(x,n,open) {
-  const ink = open ? '#204c41' : '#67695e';
+// A till: a white counter with an ink top, its number, the light bar and whoever staffs it.
+function till(x, n, open, opened, unknown) {
+  const lamp = unknown ? token.uncertain : !open ? '#4d5a5a' : opened ? token.system : '#FFFFFF';
   return `<g transform="translate(${x} 35)">
-    <rect x="3" y="5" width="61" height="44" rx="4" fill="#5c6657" opacity=".25"/>
-    <rect width="61" height="44" rx="4" fill="${ink}" stroke="#33483f" stroke-width="1.6"/>
-    <rect x="3" y="3" width="55" height="25" rx="2" fill="${open ? '#b3c6a2' : '#c4c4ad'}"/>
-    <path d="M10 9h18v11H10z" fill="#3d4c44"/><path d="M12 11h13v6H12z" fill="${open ? '#e3edb0' : '#8b9383'}"/>
-    <circle cx="46" cy="16" r="4.3" fill="${open ? '#2a664c' : '#787967'}"/>
-    <text x="30" y="39" text-anchor="middle" fill="#fcf5dd" font-size="12.5" font-weight="700" letter-spacing=".7">TILL ${n}</text>
+    <rect x="2" y="4" width="61" height="44" rx="6" fill="${token.ink}" opacity=".10"/>
+    <rect width="61" height="44" rx="6" fill="${token.model}" stroke="${token.ink}" stroke-width="1.4"/>
+    <rect x="5" y="5" width="51" height="20" rx="3" fill="${open ? token.ink : token.faint}"/>
+    <rect x="9" y="9" width="17" height="12" rx="2" fill="${open ? '#f1f3f6' : '#d5d9df'}"/>
+    <rect x="31" y="12.5" width="21" height="5" rx="2.5" fill="${lamp}" stroke="${token.model}" stroke-opacity=".5" stroke-width=".6"/>
+    <text x="30.5" y="39.5" text-anchor="middle" fill="${open ? token.ink : token.faint}" font-size="13" font-weight="700">${n}</text>
+    ${open ? `<g transform="translate(30.5 -10)">${pawn(unknown ? token.uncertain : token.system)}<path d="M-3.4 1.7h6.8" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/></g>` : ''}
   </g>`;
 }
 
 function palm(x,y,scale) {
-  return `<g transform="translate(${x} ${y}) scale(${scale})"><rect x="-13" y="-10" width="26" height="23" rx="3" fill="#8c745b" stroke="#5f634e" stroke-width="1.4"/>
-    <g fill="#477157" stroke="#324e3e" stroke-width="1.1"><path d="M0 3Q-23 3-24-9Q-11-14 0 3Z"/><path d="M0 3Q-16-18-8-23Q2-21 0 3Z"/><path d="M0 3Q5-22 17-20Q16-8 0 3Z"/><path d="M0 3Q17-11 25-2Q17 8 0 3Z"/><path d="M0 3Q18 8 17 16Q4 18 0 3Z"/><path d="M0 3Q-2 21-11 18Q-12 8 0 3Z"/></g><circle r="3.5" cy="2" fill="#91a06a"/></g>`;
+  return `<g transform="translate(${x} ${y}) scale(${scale})"><rect x="-13" y="-10" width="26" height="23" rx="4" fill="#986749" stroke="${token.ink}" stroke-opacity=".3" stroke-width="1.2"/>
+    <g fill="#3f8a6a" stroke="#1f5c47" stroke-width="1"><path d="M0 3Q-23 3-24-9Q-11-14 0 3Z"/><path d="M0 3Q-16-18-8-23Q2-21 0 3Z"/><path d="M0 3Q5-22 17-20Q16-8 0 3Z"/><path d="M0 3Q17-11 25-2Q17 8 0 3Z"/><path d="M0 3Q18 8 17 16Q4 18 0 3Z"/><path d="M0 3Q-2 21-11 18Q-12 8 0 3Z"/></g><circle r="3.5" cy="2" fill="#7ca36b"/></g>`;
 }
 
-function shade(x,width) {
+// A shop bay seen from above: its striped awning over the counter.
+function shade(x,width,colour) {
   let stripes = '';
-  for(let col=0;col<width;col+=10) {
-    stripes+=`<path d="M${col} 0h7l-3 14h-7z" fill="#bf7755"/>`;
-  }
-  return `<g transform="translate(${x} 35)"><rect x="-2" y="4" width="${width+3}" height="42" rx="2" fill="#a99773" opacity=".5"/><rect width="${width}" height="39" rx="1" fill="#506454" stroke="#3c5647" stroke-width="1.5"/><path d="M0 0h${width}l-3 14H-3z" fill="#eedab4"/>${stripes}<path d="M2 17h${width-4}" stroke="#b2b193"/><rect x="4" y="22" width="${width-8}" height="9" fill="#849379"/></g>`;
+  for(let col=0;col<width;col+=10) stripes+=`<rect x="${col}" y="0" width="5" height="17" fill="${colour}"/>`;
+  return `<g transform="translate(${x} 35)"><rect x="1.5" y="3" width="${width}" height="40" rx="4" fill="${token.ink}" opacity=".10"/><rect width="${width}" height="39" rx="4" fill="${token.model}" stroke="${token.ink}" stroke-width="1.2"/><clipPath id="awning-${x}"><rect x="1" y="1" width="${width-2}" height="17" rx="3"/></clipPath><g clip-path="url(#awning-${x})"><rect width="${width}" height="18" fill="#fbf3e4"/>${stripes}</g><path d="M1 18h${width-2}" stroke="${token.ink}" stroke-opacity=".35"/><rect x="5" y="23" width="${width-10}" height="10" rx="2" fill="${token.floor}"/></g>`;
 }
 
 const architecture = `
   <defs>
-    <pattern id="floor-finish" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#e9dfc8"/><path d="M0 0h24M0 0v24" fill="none" stroke="#ccbea0" stroke-width="1.2"/><circle cx="12" cy="12" r="1.2" fill="#d9caae"/></pattern>
-    <pattern id="paver" width="18" height="14" patternUnits="userSpaceOnUse"><rect width="18" height="14" fill="#d3cfad"/><path d="M0 1h18M9 1v7M0 8h18M0 8v6" fill="none" stroke="#b5b298"/></pattern>
-    <pattern id="risk" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#f5c58f"/><path d="m-2 2 4-4m-4 12L10-2m-4 12 4-4" fill="none" stroke="#ae5438" stroke-width="1.45"/></pattern>
+    <pattern id="floor-finish" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="${token.model}"/><path d="M0 0h24M0 0v24" fill="none" stroke="${token.floor}" stroke-width="1.4"/></pattern>
+    <pattern id="risk" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fde9e6"/><rect width="3.6" height="8" fill="${token.blocked}"/></pattern>
+    <pattern id="unknown" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eef0f3"/><rect width="1.6" height="6" fill="${token.uncertain}"/></pattern>
   </defs>
-  <path d="M12 129h32V21h377v199H45v-38H12z" fill="#183e32" opacity=".3" transform="translate(1 6)"/>
-  <path d="M12 124h32V17h377v199H44v-37H12z" fill="url(#floor-finish)" stroke="#53614d" stroke-width="2"/>
-  <path d="M15 129h122v48H15z" fill="url(#paver)"/>
-  <path d="M54 126h354v52H54z" fill="#d9d7b9"/>
-  <path d="M60 128h345M60 176h345" stroke="#a6a789" stroke-width="2" stroke-dasharray="5 4"/>
-  <path d="M45 123V18h376v198H45v-36" fill="none" stroke="#3e5645" stroke-width="7"/>
-  <path d="M45 123V18h376v198H45v-36" fill="none" stroke="#b0b89a" stroke-width="3.4"/>
-  <path d="M45 126h12v5H45m0 45h12v5H45" fill="#344d40"/>
-  <path d="M46 130h22a22 22 0 0 1-22 22m0 24h22a22 22 0 0 0-22-22" stroke="#76785e" stroke-width="1.2" fill="none"/>
-  <path d="M54 87h101m25-57v46m28-48v48" stroke="#95a18a" stroke-width="2"/>
-  ${shade(60,46)}${shade(116,42)}${palm(192,49,.67)}
-  <path d="M167 122V95h94m23-5v25m21-26v24" fill="none" stroke="#8c8164" stroke-width="2.2" stroke-linecap="round"/>
-  <g fill="#8c8164"><circle cx="167" cy="122" r="2.6"/><circle cx="167" cy="95" r="2.6"/><circle cx="261" cy="95" r="2.6"/><circle cx="284" cy="90" r="2.6"/><circle cx="284" cy="115" r="2.6"/></g>
-  <path d="M248 190h124v13H248z" fill="#aba185" stroke="#797f67"/><path d="M254 194h111m-111 4h111" stroke="#d9c8a5"/>
+  <path d="M12 124h32V17h377v199H44v-37H12z" fill="${token.ink}" opacity=".10" transform="translate(2 7)"/>
+  <path d="M12 124h32V17h377v199H44v-37H12z" fill="url(#floor-finish)"/>
+  <path d="M15 127h30v49H15z" fill="#f3e6c9"/>
+  <path d="M46 126h372v52H46z" fill="#dcebe3"/>
+  <path d="M46 126h372M46 178h372" stroke="#237d6f" stroke-width="1.6"/>
+  <g fill="none" stroke="#237d6f" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M190 147l5 5-5 5M272 147l5 5-5 5M354 147l5 5-5 5M108 147l5 5-5 5"/></g>
+  <path d="M45 123V18h376v198H45v-36" fill="none" stroke="${token.ink}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M45 123h-33v57h33" fill="none" stroke="${token.ink}" stroke-width="1.4" stroke-dasharray="3 3"/>
+  <path d="M40 127v49" stroke="#D9A441" stroke-width="4" stroke-linecap="round"/>
+  ${shade(60,46,'#237d6f')}${shade(116,42,'#c56549')}${palm(192,49,.67)}
+  <path d="M167 122V95h94m23-5v25m21-26v24" fill="none" stroke="${token.ink}" stroke-width="1.6" stroke-linecap="round"/>
+  <g fill="#D9A441" stroke="${token.ink}" stroke-width="1"><circle cx="167" cy="122" r="2.8"/><circle cx="167" cy="95" r="2.8"/><circle cx="261" cy="95" r="2.8"/><circle cx="284" cy="90" r="2.8"/><circle cx="284" cy="115" r="2.8"/><circle cx="305" cy="89" r="2.8"/><circle cx="305" cy="113" r="2.8"/></g>
+  <rect x="248" y="190" width="124" height="13" rx="4" fill="${token.model}" stroke="${token.ink}" stroke-width="1.2"/><path d="M256 196.5h108" stroke="${token.line}" stroke-width="2" stroke-linecap="round"/>
   ${palm(392,193,.63)}
 `;
 
@@ -75,18 +95,16 @@ export function renderFloorPlan(host, { waiting, interrupted, lanes }, view) {
   const state = interrupted ? 'stale' : entry ? 'entrance' : spill ? 'walkway' : 'clear';
   const message = interrupted ? 'Reading unavailable' : spill ? 'Walkway blocked' : 'Walkway clear';
   const people = interrupted ? '' : queue.slice(0,waiting).map(person).join('');
-  const passageHatch = spill ? '<rect data-hatch="passage" x="78" y="134" width="82" height="35" rx="6" fill="url(#risk)" stroke="#9c5136"/>' : '';
-  const doorHatch = entry ? '<rect data-hatch="entrance" x="47" y="134" width="27" height="35" rx="2" fill="url(#risk)" stroke="#9c5136"/>' : '';
-  const guide = interrupted ? '#777d71' : spill ? '#ae623e' : '#27705a';
-  const arrow = interrupted ? '' : `<g fill="none" stroke="${guide}" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M166 152h77m-7-6 7 6-7 6M268 152h87m-7-6 7 6-7 6"/>${spill ? '' : '<path d="M38 152h99m-7-6 7 6-7 6"/>'}</g>`;
-  host.innerHTML = `<svg data-floor-plan="${state}" xmlns="http://www.w3.org/2000/svg" viewBox="${views[view] || views.overview}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" font-family="Arial,Helvetica,sans-serif">
+  const passageHatch = spill ? `<rect data-hatch="passage" x="78" y="131" width="82" height="42" rx="3" fill="url(#risk)" stroke="${token.blocked}" stroke-width="2"/>` : '';
+  const doorHatch = entry ? `<rect data-hatch="entrance" x="17" y="131" width="57" height="42" rx="3" fill="url(#risk)" stroke="${token.blocked}" stroke-width="2"/>` : '';
+  const lostHatch = interrupted ? `<rect data-hatch="unknown" x="17" y="131" width="143" height="42" rx="3" fill="url(#unknown)" stroke="${token.uncertain}" stroke-width="1.6"/><g transform="translate(88.5 152)"><circle r="9" fill="#FFFFFF" stroke="${token.uncertain}" stroke-width="1.4"/><path d="M-2.4-2.3a2.5 2.5 0 113.9 2c-.9.6-1.5 1.1-1.5 2.1" fill="none" stroke="${token.ink}" stroke-width="1.8" stroke-linecap="round"/><circle cy="4.8" r="1.1" fill="${token.ink}"/></g>` : '';
+  host.innerHTML = `<svg data-floor-plan="${state}" xmlns="http://www.w3.org/2000/svg" viewBox="${views[view] || views.overview}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" font-family="'Plus Jakarta Sans Variable','Plus Jakarta Sans',system-ui,sans-serif">
     <title>Raya concourse floor plan</title><desc>${message}. ${interrupted ? 'Current people count unknown.' : waiting+' waiting, '+lanes+' staffed lanes.'}</desc>
-    ${architecture}${till(237,'01',true)}${till(323,'02',lanes===2)}
-    ${passageHatch}${doorHatch}
-    <path d="M43 153h81l29-9v-32l25-7h87l13-20" stroke="${interrupted?'#aaa48e':'#9a8d70'}" fill="none" stroke-width="1.4" stroke-dasharray="3 3"/>
-    ${arrow}${people}
-    <g fill="#385449" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" letter-spacing=".65"><text x="61" y="198">ENTRY</text><text x="246" y="171">WALKWAY</text></g>
-    ${interrupted ? '<g transform="translate(151 144)"><rect width="134" height="22" rx="11" fill="#535f55"/><text x="67" y="15" fill="#fff7e3" text-anchor="middle" font-size="12" font-weight="700">Reading unavailable</text></g>' : ''}
-    <circle data-plan-anchor="entrance" cx="60" cy="153" r=".1" fill="transparent"/><circle data-plan-anchor="passage" cx="${spill?'119':'211'}" cy="153" r=".1" fill="transparent"/><circle data-plan-anchor="checkout" cx="266" cy="105" r=".1" fill="transparent"/>
+    ${architecture}${till(237,'1',true,false,interrupted)}${till(323,'2',lanes===2,true,interrupted)}
+    ${passageHatch}${doorHatch}${lostHatch}
+    <path d="M43 153h81l29-9v-32l25-7h87l13-20" stroke="${interrupted ? token.uncertain : spill ? token.spilling : token.faint}" fill="none" stroke-width="1.6" stroke-dasharray="3 4" stroke-linecap="round"/>
+    ${people}
+    <g fill="none" stroke="${token.soft}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(20 184) scale(.5)"><path d="M10 21H2"/><path d="M10 3H7a2 2 0 0 0-2 2v16"/><path d="M14 12h.01"/><path d="M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z"/><path d="M22 21h-3"/></g><g transform="translate(398 146) scale(.5)"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/></g></g>
+    <circle data-plan-anchor="entrance" cx="${entry?'60':'45'}" cy="153" r=".1" fill="transparent"/><circle data-plan-anchor="passage" cx="${spill?'119':'211'}" cy="153" r=".1" fill="transparent"/><circle data-plan-anchor="checkout" cx="266" cy="${waiting>0&&!interrupted?'105':'82'}" r=".1" fill="transparent"/>
   </svg>`;
 }

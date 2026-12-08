@@ -1,14 +1,470 @@
-@font-face{font-family:Jakarta;src:local("Plus Jakarta Sans");font-display:swap}
-:root{color-scheme:light;--ink:#102b24;--muted:#4b6157;--paper:#f6f3e7;--line:#cbd0bf;--orange:#ff8048;--dark:#10372d;--side:clamp(20px,4.7vw,96px);font-family:Jakarta,"Segoe UI",Arial,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}a{color:inherit;text-decoration:none}a,button,summary{touch-action:manipulation}a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #ea5c20;outline-offset:5px}button{font:inherit}button:not(:disabled),summary{cursor:pointer}[hidden]{display:none!important}.skip{position:absolute;top:-90px;z-index:20;background:white;padding:12px}.skip:focus{top:6px}
-.topbar,footer{margin:0 var(--side);display:flex;justify-content:space-between;align-items:center}.topbar{min-height:76px;border-bottom:1px solid var(--line)}.brand{display:inline-flex;align-items:center;gap:11px;font-size:24px;font-weight:760;letter-spacing:-1.6px}.mark{position:relative;width:28px;height:29px;background:var(--ink);clip-path:polygon(50% 0,100% 25%,100% 72%,50% 100%,0 74%,0 26%)}.mark:after{content:"";position:absolute;inset:5px;background:var(--paper);clip-path:polygon(50% 0,100% 25%,100% 48%,52% 26%,23% 42%,23% 57%,73% 34%,100% 48%,100% 73%,50% 100%,0 74%,0 27%)}nav{display:flex;align-items:center;gap:clamp(14px,2vw,34px)}nav a,footer a{font-size:13px;font-weight:650;line-height:1.4;padding-block:12px}nav a span,footer a span{font-size:14px;margin-left:3px}nav a:hover,footer a:hover{text-decoration:underline;text-underline-offset:4px}
-.spread{max-width:1960px;margin:auto;padding:clamp(28px,5.2vh,77px) var(--side) clamp(26px,5.2vh,64px);display:grid;grid-template-columns:minmax(240px,.73fr) minmax(0,1.65fr);grid-template-areas:"intro scene" "dispatch scene";align-items:start;column-gap:clamp(28px,3.6vw,75px);row-gap:clamp(24px,3.5vh,42px)}.intro{grid-area:intro;min-width:0}.location,.status,.scene-caption{font:650 11px/1.3 Consolas,"Courier New",monospace;letter-spacing:.075em;text-transform:uppercase}.location,.scene-caption{display:flex;align-items:center;gap:9px}.locator{border:1.5px solid currentColor;border-radius:50%;width:12px;height:12px;display:grid;place-items:center}.locator:before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor}.location i,footer>span i,.readings i{display:inline-block;width:14px;height:1px;background:currentColor;opacity:.5}
-h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.087em;font-size:clamp(58px,6.9vw,140px);line-height:.87;margin:clamp(24px,3.4vh,43px) 0 20px}h1 em{font-weight:400;letter-spacing:-.088em}.dek,#instruction{font-size:clamp(15px,1.1vw,18px);line-height:1.45}.dek{max-width:28ch;margin:0;color:var(--muted)}
-.scene{grid-area:scene;position:relative;isolation:isolate;overflow:hidden;align-self:stretch;min-height:clamp(475px,67vh,820px);border-radius:3px;background:radial-gradient(ellipse at 47% 40%,#527965 0%,#2a5847 45%,#163d32 81%,#11342a 100%);color:#fcf8dc}.scene-caption,.readings{position:absolute;z-index:3;pointer-events:none}.scene-caption{top:clamp(15px,2vw,30px);left:clamp(15px,2vw,30px);gap:9px;color:#fff9e4;text-shadow:0 1px 5px #14291f}.onair{width:7px;height:7px;background:#ffc589;border-radius:50%}.sim{font-weight:400;opacity:.85;border-left:1px solid #c0cbb8;padding-left:9px}.readings{left:clamp(15px,2vw,30px);bottom:clamp(15px,2vw,30px);display:flex;gap:12px;align-items:center;background:rgba(10,38,29,.92);padding:9px 14px;border:1px solid #6e8977;border-radius:3px;font-size:12px;color:#fffbe9}.readings b{font-size:16px;font-variant-numeric:tabular-nums}.plural{display:none}body[data-stage="2"] .plural{display:inline}
-#world,#fallback{position:absolute;inset:0}#world{z-index:1}#world canvas{display:block;width:100%;height:100%;touch-action:pan-y}body[data-render="ready"] #fallback{visibility:hidden}#fallback{display:grid;place-items:center;overflow:hidden}.floorprint{width:62%;height:49%;position:relative;transform:rotateX(53deg) rotateZ(-35deg);transform-style:preserve-3d;background:repeating-linear-gradient(0deg,transparent 0 13px,#b7bb9f 14px 15px),repeating-linear-gradient(90deg,#e0d7b7 0 15px,#b7bb9f 16px 17px);box-shadow:-2px 4px #809275,-5px 9px #879571,-10px 15px #82936e,-20px 28px 25px #0f342776;border:6px solid #e8dfbc}.wall,.stall,.shop,.aisle,.planter,.queue-line,.queue-pins{position:absolute}.wall.back{top:-5%;height:12%;width:100%;background:repeating-linear-gradient(90deg,#ede9ce 0 12%,#286553 12% 14%);transform:translateZ(9px)}.shop{top:12%;left:7%;width:38%;height:27%;border:5px solid #f2ebc7;background:repeating-linear-gradient(90deg,#457159 0 14%,#ffe8a7 15% 18%);box-shadow:-7px 9px #33553e}.stall{width:21%;height:12%;background:repeating-linear-gradient(90deg,#b85338 0 10%,#efc78f 11% 21%);border:3px solid #efdbb9;box-shadow:-4px 6px #675f45}.s1{top:28%;right:10%}.s2{top:50%;right:10%}.aisle{height:13%;width:100%;bottom:18%;background:#ddcda2;border-block:2px solid #b8a97c}.planter{background:radial-gradient(ellipse at 35% 24%,#89a477,#355c42 73%);width:9%;height:13%;border-radius:50%;box-shadow:-4px 5px #365a40}.p1{left:11%;bottom:9%}.p2{left:27%;bottom:9%}.queue-line{height:18%;width:30%;top:44%;right:37%;border:3px solid #9f4c34;border-left:none}.queue-pins{top:44%;right:39%;height:8px;width:8px;border-radius:50%;background:#d76532;box-shadow:-12px 0 #c66338,-24px 0 #314f40,-36px 0 #bd7c46,-46px 5px #314f40,-55px 11px #314f40}
-.dispatch{grid-area:dispatch;min-width:0;align-self:end;border-top:1px solid var(--line);padding-top:18px}.status{color:var(--muted)}#headline{font:650 clamp(21px,1.8vw,31px)/1.1 Jakarta,"Segoe UI",sans-serif;letter-spacing:-.052em;margin:8px 0}#instruction{color:var(--muted);margin:0;max-width:38ch;font-size:15px}.actions{display:flex;align-items:center;gap:14px;margin-top:17px;flex-wrap:wrap}.primary{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;background:var(--orange);color:#261d10;padding:14px 19px;border-radius:3px;font:700 15px/1.2 Jakarta,"Segoe UI",sans-serif;min-height:48px}.primary:after{content:"→";font-size:21px;line-height:.8}.primary:hover{background:#ff9c70}.primary:active{transform:translateY(1px)}.primary[aria-disabled="true"],.primary:disabled{opacity:.56}.actions button,#extras button,#extras a{border:1px solid var(--line);border-radius:3px;background:transparent;color:var(--ink);padding:8px 10px;font:650 13px/1.25 Jakarta,"Segoe UI",sans-serif;min-height:40px}#extras:empty{display:none}#extras:not(:empty){margin-top:15px}footer{border-top:1px solid var(--line);min-height:58px;gap:16px;color:var(--muted)}footer>span{display:flex;align-items:center;gap:9px;font-size:12px}
-@media(min-width:1800px){.topbar,footer{max-width:1760px;margin:auto}}
-@media(max-width:880px){.spread{grid-template-columns:minmax(195px,.69fr) minmax(0,1.31fr);column-gap:22px}h1{font-size:clamp(52px,7.4vw,68px)}}
-@media(max-width:660px){:root{--side:18px}.topbar{min-height:53px}.brand{font-size:20px;gap:7px}.mark{width:22px;height:23px}nav{gap:12px}nav a{font-size:11px}nav a span{display:none}.spread{display:flex;flex-direction:column;gap:15px;align-items:stretch;padding-top:20px;padding-bottom:22px}.location,.status,.scene-caption{font-size:10px}.intro h1{font-size:clamp(42px,11vw,68px);margin:10px 0 5px;letter-spacing:-.074em}.intro h1 br{display:none}.intro h1 br:after{content:" "}.intro h1 em{margin-left:.13em}.dek{font-size:14px;max-width:none}.scene{min-height:0;height:clamp(222px,37svh,410px)}.scene-caption{top:12px;left:12px}.readings{bottom:10px;left:12px;padding:5px 9px}.dispatch{align-self:stretch;padding-top:12px}.actions{margin-top:10px}#headline{font-size:23px;margin:4px 0}#instruction{font-size:14px}.primary{min-height:44px;padding:12px 16px}footer>span,footer a{font-size:11px}}
-@media(max-width:365px){nav{gap:8px}.brand{font-size:18px}.spread{gap:12px}.scene{height:clamp(184px,35svh,294px)}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.001ms!important;transition-duration:.001ms!important}}
+/*
+ * Concourse: the 3D floor fills the window and everything else floats over it on the store twin's grid.
+ * Tokens, type, cards, buttons and pills come from omniflow.css. This file is the layout and the
+ * decision card; scene-tools.css is what sits on the floor; controls.css is the scenario controls.
+ */
+html,
+body {
+  height: 100%;
+}
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+.defs {
+  position: absolute;
+}
+
+/* One grid, the twin's: a right column of one width and a bottom row of one height. */
+.stage {
+  --col: 384px;
+  --rail: 76px;
+  --timeline-h: 92px;
+  --veil-pad: 6px;
+  --veil-fade: 22px;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1.25;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (max-height: 900px), (max-width: 1500px) {
+  .stage {
+    --col: 324px;
+    --rail: 66px;
+    --timeline-h: 84px;
+  }
+}
+
+/* The floor. The centre of the screen always belongs to it. */
+.scene {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  background: var(--paper);
+}
+#world {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 420ms var(--ease-out);
+}
+body[data-render='ready'] #world {
+  opacity: 1;
+}
+#world canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+/* The free rectangle between the cards. The 3D camera composes inside it and the drawn plan fills it. */
+#frame {
+  position: absolute;
+  z-index: 0;
+  left: calc(var(--m) + var(--rail) + var(--gap));
+  right: calc(var(--m) + var(--col) + var(--gap));
+  top: calc(var(--m) + var(--bar) + var(--gap));
+  bottom: calc(var(--m) + var(--timeline-h) + var(--gap));
+  pointer-events: none;
+}
+/* The model never shows behind the top row or the bottom row: each stands on a band of paper that fades out. */
+.scene::before,
+.scene::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.scene::before {
+  top: 0;
+  height: calc(var(--m) + var(--bar) + var(--veil-pad) + var(--veil-fade));
+  background: linear-gradient(to bottom, var(--paper) calc(100% - var(--veil-fade)), color-mix(in srgb, var(--paper) 62%, transparent) calc(100% - var(--veil-fade) * 0.65), color-mix(in srgb, var(--paper) 18%, transparent) calc(100% - var(--veil-fade) * 0.28), transparent);
+}
+.scene::after {
+  bottom: 0;
+  height: calc(var(--m) + var(--timeline-h) + var(--veil-pad) + var(--veil-fade));
+  background: linear-gradient(to top, var(--paper) calc(100% - var(--veil-fade)), color-mix(in srgb, var(--paper) 62%, transparent) calc(100% - var(--veil-fade) * 0.65), color-mix(in srgb, var(--paper) 18%, transparent) calc(100% - var(--veil-fade) * 0.28), transparent);
+}
+
+/* View rail: where to look, then how to look. The twin's journey rail, for a floor with three zones. */
+.rail {
+  position: absolute;
+  z-index: 10;
+  left: var(--m);
+  top: calc((var(--bar) + var(--gap) - var(--timeline-h) - var(--gap)) / 2 + 50%);
+  transform: translateY(-50%);
+  width: var(--rail);
+  padding: 10px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border-radius: calc(var(--rail) / 2);
+}
+.rail__btn {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rail__btn:focus-visible {
+  outline-offset: -2px;
+}
+.rail__disc {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), box-shadow 240ms var(--ease-out), transform 140ms var(--ease-out);
+}
+.rail__btn:hover .rail__disc {
+  background: var(--line);
+}
+.rail__btn:active .rail__disc {
+  transform: scale(0.94);
+}
+.rail__dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--card);
+}
+.rail__dot:empty {
+  display: none;
+}
+.rail__label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--ink-soft);
+  transition: color 200ms var(--ease-out);
+}
+.rail__btn[aria-pressed='true'] .rail__disc {
+  background: var(--system);
+  color: var(--card);
+  box-shadow: 0 0 0 4px var(--system-soft), 0 8px 16px -8px var(--system);
+}
+.rail__btn[aria-pressed='true'] .rail__label {
+  color: var(--system);
+  font-weight: 700;
+}
+.rail__rule {
+  width: 32px;
+  height: 1px;
+  margin: 6px 0;
+  background: var(--line);
+}
+.rail__tools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.rail__tools [data-tip]::after {
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translate(-3px, -50%);
+}
+.rail__tools [data-tip]:hover::after,
+.rail__tools [data-tip]:focus-visible::after {
+  transform: translate(0, -50%);
+}
+
+/* Decision card: what happened in a few words, the forecast for each choice, and the action. */
+.decision {
+  position: absolute;
+  z-index: 10;
+  top: calc(var(--m) + var(--bar) + var(--gap));
+  right: var(--m);
+  width: var(--col);
+  padding: var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 240ms var(--ease-out);
+}
+.decision.is-uncertain {
+  --hatch: repeating-linear-gradient(135deg, color-mix(in srgb, var(--uncertain) 16%, transparent) 0 1.5px, transparent 1.5px 7px);
+  border-style: dashed;
+  border-color: var(--uncertain);
+  background: var(--hatch), var(--card);
+}
+.inc__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+/* The title on one line, its state word under it: the two never share a row, so the title never wraps. */
+.inc__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.inc__title {
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.is-uncertain #status {
+  color: var(--ink-soft);
+}
+/* Stage disc: the icon of the thing an incident is about, tinted by its state. */
+.disc {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--state, var(--uncertain)) 14%, var(--card));
+  color: var(--ink);
+  transition: background-color 240ms var(--ease-out);
+}
+.is-uncertain .disc {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.disc__dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--card);
+}
+.disc__dot .of-glyph {
+  width: 14px;
+  height: 14px;
+}
+.inc__actions {
+  display: flex;
+  gap: 8px;
+}
+.inc__actions > * {
+  flex: 1 1 auto;
+}
+.inc__actions .of-btn--primary {
+  flex-grow: 3;
+}
+.inc__actions .of-btn--primary .of-ico {
+  transition: transform 200ms var(--ease-out);
+}
+#enter:hover .of-ico {
+  transform: translateX(3px);
+}
+.inc__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -6px -6px -6px;
+}
+.inc__foot .of-btn {
+  height: 36px;
+  font-size: 13px;
+  gap: 6px;
+}
+.inc__foot .of-ico {
+  width: 16px;
+  height: 16px;
+}
+
+/* Headline numbers */
+.readings {
+  position: absolute;
+  z-index: 10;
+  right: var(--m);
+  bottom: var(--m);
+  width: var(--col);
+  height: var(--timeline-h);
+  padding: 0 var(--pad);
+  display: flex;
+  align-items: center;
+}
+.readings .of-tiles {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.readings .of-tile__label {
+  white-space: nowrap;
+}
+body[data-stale='true'] .readings {
+  border-style: dashed;
+  border-color: var(--uncertain);
+}
+body[data-stale='true'] .readings .of-tile__num,
+body[data-stale='true'] .readings .of-tile__label {
+  color: var(--uncertain-ink);
+}
+@media (max-height: 900px), (max-width: 1500px) {
+  .rail__disc {
+    width: 42px;
+    height: 42px;
+  }
+  .rail__btn {
+    padding: 4px 0;
+    gap: 3px;
+  }
+  .readings .of-tile__num {
+    font-size: 28px;
+  }
+  .readings .of-tile__label > .of-ico {
+    display: none;
+  }
+}
+/* A short window: the rail keeps its discs and drops the words under them. */
+@media (max-height: 640px) and (min-width: 721px) {
+  .rail__label {
+    display: none;
+  }
+  .rail {
+    gap: 2px;
+    padding: 6px 0;
+  }
+  .rail__rule {
+    margin: 2px 0;
+  }
+  .decision {
+    gap: 10px;
+  }
+}
+
+/*
+ * Phone: the floor on top, then the numbers, the minute and the decision as one stack at the thumb.
+ * The free rectangle is the first row of that stack, so the camera always composes above the sheet.
+ */
+@media (max-width: 720px) {
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    row-gap: 8px;
+    padding-top: calc(var(--m) + var(--bar) + 8px);
+  }
+  #frame {
+    position: relative;
+    inset: auto;
+    grid-row: 1;
+    margin: 0 8px;
+  }
+  .scene::after {
+    display: none;
+  }
+  .stage {
+    --veil-fade: 44px;
+  }
+  .rail {
+    left: auto;
+    right: var(--m);
+    top: calc(var(--m) + var(--bar) + 8px);
+    transform: none;
+    width: var(--bar);
+    padding: 4px 0;
+    border-radius: calc(var(--bar) / 2);
+  }
+  .rail__btn,
+  .rail__rule {
+    display: none;
+  }
+  .rail__tools [data-tip]::after {
+    display: none;
+  }
+  .readings {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    justify-self: start;
+    width: auto;
+    height: 40px;
+    margin-left: var(--m);
+    padding: 0 14px;
+    border-radius: 999px;
+  }
+  .readings .of-tiles {
+    gap: 14px;
+  }
+  .readings .of-tile {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .readings .of-tile__num {
+    font-size: 17px;
+  }
+  .readings .of-tile__unit {
+    font-size: 11px;
+  }
+  .readings .of-simmark {
+    display: none;
+  }
+  .decision {
+    position: relative;
+    inset: auto;
+    grid-row: 4;
+    width: auto;
+    gap: 12px;
+    padding: 14px var(--m) calc(14px + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: var(--r-card) var(--r-card) 0 0;
+    box-shadow: 0 -1px 2px rgba(20, 23, 28, 0.05), 0 -12px 32px -8px rgba(20, 23, 28, 0.14);
+  }
+  .inc__actions .of-btn {
+    height: 48px;
+  }
+}
+@media (max-width: 720px) and (max-height: 620px) {
+  .decision {
+    gap: 8px;
+    padding-top: 10px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .inc__actions .of-btn {
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #world,
+  .rail__disc,
+  .rail__label,
+  .disc,
+  .decision,
+  .inc__actions .of-ico {
+    transition-duration: 1ms !important;
+  }
+}

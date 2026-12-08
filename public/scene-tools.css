@@ -1,49 +1,291 @@
-.scene-tools{display:flex;position:absolute;top:clamp(12px,1.6vw,25px);right:clamp(12px,1.6vw,25px);z-index:4;gap:5px}.scene-tools button{display:grid;place-items:center;min-width:42px;height:42px;padding:0 10px;color:#f9f7e9;background:#163d33ed;border:1px solid #799184;border-radius:3px;font:600 12px/1.1 "Segoe UI",sans-serif}.scene-tools button:hover,.scene-tools button[aria-pressed="true"]{background:#e9efdd;color:#173e32}.expand-icon{width:15px;height:15px;background:linear-gradient(currentColor 0 0) left top/6px 1.5px,linear-gradient(currentColor 0 0) left top/1.5px 6px,linear-gradient(currentColor 0 0) right top/6px 1.5px,linear-gradient(currentColor 0 0) right top/1.5px 6px,linear-gradient(currentColor 0 0) left bottom/6px 1.5px,linear-gradient(currentColor 0 0) left bottom/1.5px 6px,linear-gradient(currentColor 0 0) right bottom/6px 1.5px,linear-gradient(currentColor 0 0) right bottom/1.5px 6px;background-repeat:no-repeat}
-body.theatre{overflow:hidden}.theatre .spread{position:fixed;z-index:12;inset:0;max-width:none;width:100%;height:100dvh;margin:0;padding:12px;display:grid;grid-template-areas:"scene" "dispatch";grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:0;background:var(--ink);overflow:hidden}.theatre .intro{display:none}.theatre .scene{height:auto;min-height:0;min-width:0}.theatre .dispatch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:18px;grid-template-areas:"status actions" "headline actions" "instruction actions";padding:14px clamp(16px,3vw,50px);border:0;background:var(--paper)}.theatre #status{grid-area:status}.theatre #headline{grid-area:headline;margin:2px 0}.theatre #instruction{grid-area:instruction}.theatre .actions{grid-area:actions;margin:0}.theatre #extras{display:none}
-@media(max-width:660px){.scene-tools{top:8px;right:8px}.scene-tools button{min-width:40px;height:40px}.theatre .spread{padding:0}.theatre .dispatch{padding:13px;gap:4px 8px}.theatre #headline{font-size:19px}.theatre #instruction{font-size:12px}.theatre .primary{padding:12px}.theatre .actions{gap:4px}}
-.drawing .scene{background-color:#e4e8d9;background-image:linear-gradient(90deg,#c1cdbb55 1px,transparent 1px),linear-gradient(#c1cdbb55 1px,transparent 1px);background-size:20px 20px}.drawing #world{visibility:hidden}.drawing[data-render="ready"] #fallback[hidden],.drawing[data-render="ready"] #fallback{display:grid!important;visibility:visible;z-index:2}.drawing #fallback svg{width:min(96%,1050px);height:91%}.drawing .scene-caption{color:#173e32;text-shadow:none}.drawing .onair{background:#b14b2c}.drawing .sim{border-color:#75927b}.drawing .readings{background:#f8f7ec;color:#183b2e;border-color:#94a690}
+/* What sits on the floor: the zone call-outs and their leader lines, the drawn plan, the close-up and the expanded view. */
 
-.footprint{position:absolute;right:clamp(15px,2vw,30px);bottom:clamp(15px,2vw,30px);z-index:3;display:flex;gap:11px;padding:8px 12px;border:1px solid #718a7d;background:#123a2feb;color:#fffbe9;border-radius:3px;pointer-events:none}.footprint>div{display:grid;gap:5px;align-content:center}.footprint span{font:600 9px/1 Consolas,monospace;text-transform:uppercase;letter-spacing:.04em}.footprint b{display:flex;align-items:center;gap:3px;height:6px}.footprint i{width:5px;height:5px;border-radius:50%;background:transparent;border:1px solid #b0c4b6}.footprint i.filled{background:#b6dcb0;border-color:#b6dcb0}.footprint [data-zone="passage"] .filled,.footprint [data-zone="entry"] .filled{background:#ff9862;border-color:#ff9862}.footprint small{font:600 9px/1 "Segoe UI",sans-serif}body[data-stale="true"] .footprint i{border-radius:0;transform:rotate(-45deg);height:1px;border:none;background:#acb8ae}.drawing .footprint{background:#153c32}
-@media(max-width:1060px){.footprint{bottom:57px;left:clamp(15px,2vw,30px);right:auto}}
-@media(max-width:660px){.footprint{left:auto;right:10px;bottom:10px;padding:6px 7px;gap:6px}.footprint span{font-size:8px}.footprint b{gap:2px}.footprint i{width:4px;height:4px}.readings{gap:5px;font-size:11px}}
-@media(max-width:370px){.footprint{bottom:43px}}
-
-.command{display:contents}
-@media(max-width:660px){
-  body:not(.theatre){padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
-  body:not(.theatre) .spread{gap:12px}
-  body:not(.theatre) .scene{height:clamp(275px,49svh,510px)}
-  body:not(.theatre) .dispatch{border-top:0;padding-top:0}
-  body:not(.theatre) .command{position:fixed;z-index:8;bottom:0;left:0;right:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"status actions" "headline actions" "instruction actions";align-items:center;gap:2px 8px;background:#fbf8ec;border-top:1px solid #afbdac;box-shadow:0 -7px 20px #18372912;padding:12px max(15px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(15px, env(safe-area-inset-left))}
-  body:not(.theatre) .command #status{grid-area:status}body:not(.theatre) .command #headline{grid-area:headline;font-size:19px;margin:1px 0}
-  body:not(.theatre) .command #instruction{grid-area:instruction;font-size:12px;line-height:1.25}
-  body:not(.theatre) .command .actions{grid-area:actions;display:grid;justify-items:stretch;gap:5px;margin:0}
-  body:not(.theatre) .command .primary{font-size:13px;gap:7px}
-  body:not(.theatre) .command #reset{padding:3px;min-height:27px}
-  #extras:not(:empty){margin-top:0}html{scroll-padding-bottom:125px}
+/* The drawn plan: the page without WebGL, and the plan view with it. It fills the free rectangle. */
+#fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 180ms var(--ease-out);
 }
-@media(max-width:370px){body:not(.theatre) .command{gap:2px 4px}body:not(.theatre) .command #headline{font-size:17px}body:not(.theatre) .command .primary{padding:12px}.scene-caption{gap:5px}}
-@media(max-height:500px) and (orientation:landscape){body:not(.theatre){padding-bottom:0}body:not(.theatre) .command{display:contents;position:static}body:not(.theatre) .spread{padding:13px var(--side);gap:12px;display:grid;grid-template-columns:35% minmax(0,1fr);grid-template-areas:"intro scene" "dispatch scene"}body:not(.theatre) .scene{height:100%;min-height:280px}.intro h1{font-size:47px}.dek{font-size:13px}.theatre .dispatch{padding-block:6px}}
-
-.save-card{position:absolute;z-index:4;top:clamp(65px,5.7vw,85px);right:clamp(12px,1.6vw,25px);background:#f7f3de;color:#173c30;border:1px solid #8da38f;border-radius:3px;padding:9px 12px;min-height:38px;font:650 12px/1.2 "Segoe UI",sans-serif}.save-card:hover{background:#fffaf0}.save-card span{margin-left:6px}@media(max-width:660px){.save-card{top:54px;right:8px}}
-
-.lens{position:absolute;z-index:4;right:clamp(12px,1.6vw,25px);top:50%;width:44px;height:44px;display:grid;place-items:center;transform:translateY(-50%);border:1px solid #8eaa99;border-radius:50%;color:#fffbe7;background:#173d31eb}.lens>span{display:block;width:13px;height:13px;border:1.8px solid currentColor;border-radius:50%;position:relative;margin:-3px 0 0 -3px}.lens>span:after{content:"";position:absolute;width:7px;height:1.8px;background:currentColor;right:-5px;bottom:-2px;transform:rotate(45deg)}.lens:hover,.lens[aria-pressed="true"]{color:#163a2c;background:#fff7d8}.inspection #world,.inspection #fallback{transform-origin:var(--focus-x,50%) var(--focus-y,50%);transform:scale(1.6)}.inspection #world canvas{cursor:crosshair}.inspection:after{content:"";position:absolute;inset:9px;pointer-events:none;z-index:2;border:1px solid #d6eac435;border-radius:2px}.scene #world,.scene #fallback{transition:transform .18s ease-out}.scene.inspection #world,.scene.inspection #fallback{transition:transform .14s ease-out}
-@media(max-width:660px){.lens{right:8px;width:40px;height:40px}}
-
-.floor-cue{position:absolute;top:clamp(62px,7vh,89px);left:clamp(13px,2vw,30px);z-index:4;display:grid;text-align:left;gap:2px;min-height:44px;color:#203a2d;background:#fff1d8;border:1px solid #edcda2;border-left:4px solid #f27849;border-radius:3px;padding:7px 12px 7px 9px;box-shadow:0 3px 10px #0b281f35;font-family:"Segoe UI",Arial,sans-serif}.floor-cue b{font-size:13px;line-height:1.1}.floor-cue small{font:600 10px/1.15 "Segoe UI",Arial,sans-serif;color:#405449}.floor-cue small:after{content:" ↗"}.floor-cue[data-level="clear"]{border-left-color:#75bb81;background:#eff7df}.floor-cue:hover,.floor-cue:focus-visible{background:#fff9e9}.cue-leader{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;color:#ffb774}.cue-leader[data-level="clear"]{color:#aed28d}.cue-leader path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #233b30)}.cue-leader circle{fill:currentColor;stroke:#254c38;stroke-width:1.5}.drawing .cue-leader{color:#a34b20}.drawing .cue-leader[data-level="clear"]{color:#4a7943}
-@media(max-width:660px){.intro h1 em{margin-left:.24em}.floor-cue{top:57px;left:12px;padding:6px 8px;min-height:44px}.floor-cue b{font-size:12px}.floor-cue small{font-size:10px}}
-@media (max-width:420px) and (max-height:650px) and (orientation:portrait){
-  body:not(.theatre) .spread{padding-top:12px;gap:10px}
-  .scene-caption{padding:4px 5px;background:#173d32e8;border-radius:2px}
-  .intro h1{margin:7px 0 3px}
-  .dek{font-size:13px;line-height:1.25}
-  body:not(.theatre) .scene{height:clamp(211px,46svh,275px)}
+#fallback svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+body[data-render='ready']:not(.drawing) #fallback {
+  visibility: hidden;
+}
+.drawing #world {
+  visibility: hidden;
+}
+.inspection #fallback {
+  transform-origin: var(--focus-x, 50%) var(--focus-y, 50%);
+  transform: scale(1.6);
+}
+.inspection #world canvas {
+  cursor: crosshair !important;
 }
 
-@media(max-width:370px) and (orientation:portrait){
-  .floor-cue{padding-inline:6px;font-size:11px;max-width:86px}
-  .floor-cue b{font-size:11.5px}
-  .save-card{top:auto;right:9px;bottom:5px;min-height:44px;width:78px;padding:4px 5px;font-size:11px;line-height:1.15}
-  .save-card span{margin-left:1px}
-  .scene:has(.save-card:not([hidden])) .footprint{bottom:54px}
+/* Call-outs: a count ring, the count over its capacity and one state word, tied to the floor by a thin line. */
+.floor-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.leaders path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+.leaders circle {
+  fill: var(--card);
+  stroke: var(--state, var(--uncertain));
+  stroke-width: 2;
+}
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  margin: 0;
+  padding: 0 16px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), opacity 240ms var(--ease-out);
+  animation: of-in 340ms var(--ease-out) both;
+}
+.tag:hover,
+.tag.is-hover {
+  border-color: var(--ink-faint);
+  box-shadow: var(--shadow-lift);
+}
+.tag[aria-pressed='true'] {
+  border-color: var(--system);
+  box-shadow: 0 0 0 1px var(--system), var(--shadow-lift);
+}
+.tag__ring {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.tag__ring svg {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+.tag__arc {
+  transition: stroke-dasharray 420ms var(--ease-out), stroke 240ms var(--ease-out);
+}
+.tag__ring .of-glyph {
+  position: absolute;
+  left: 13px;
+  top: 13px;
+  width: 18px;
+  height: 18px;
+}
+.tag__text {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: baseline;
+  column-gap: 3px;
+  row-gap: 3px;
+}
+.tag__count {
+  font-size: 26px;
+}
+.tag__cap {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.tag__word {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--state-ink, var(--ink-soft));
+}
+@media (max-height: 900px), (max-width: 1500px) {
+  .tag {
+    height: 50px;
+    gap: 8px;
+    padding: 0 14px 0 5px;
+  }
+  .tag__ring,
+  .tag__ring svg {
+    width: 40px;
+    height: 40px;
+  }
+  .tag__ring .of-glyph {
+    left: 12px;
+    top: 12px;
+    width: 16px;
+    height: 16px;
+  }
+  .tag__count {
+    font-size: 22px;
+  }
+  .tag__text {
+    row-gap: 2px;
+  }
+}
+
+/* Plan view and close-up: the rail's pressed tools. */
+.theatre__close,
+#theatre[aria-pressed='true'] .theatre__open {
+  display: none;
+}
+#theatre[aria-pressed='true'] .theatre__close {
+  display: block;
+}
+
+/*
+ * Expanded view: the floor alone, with its call-outs, the tools and the decision as one bar.
+ * Escape or the same button returns to the full page.
+ */
+body.theatre .of-topbar,
+body.theatre .timeline,
+body.theatre .readings,
+body.theatre .rail__btn,
+body.theatre .rail__rule,
+body.theatre .opts,
+body.theatre .inc__foot {
+  display: none;
+}
+body.theatre .stage {
+  background: var(--paper);
+}
+body.theatre .scene::before,
+body.theatre .scene::after {
+  display: none;
+}
+body.theatre #frame {
+  position: absolute;
+  inset: var(--m) var(--m) calc(var(--m) + 68px + var(--gap)) var(--m);
+  margin: 0;
+}
+body.theatre .rail {
+  top: var(--m);
+  left: var(--m);
+  right: auto;
+  transform: none;
+  width: var(--bar);
+  padding: 4px 0;
+  border-radius: calc(var(--bar) / 2);
+}
+body.theatre .decision {
+  position: absolute;
+  inset: auto auto var(--m) 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--m));
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 14px;
+  border-width: 1px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-lift);
+  animation: none;
+}
+body.theatre .inc__title {
+  flex: none;
+  white-space: nowrap;
+}
+body.theatre .inc__actions .of-btn {
+  flex: none;
+  height: 40px;
+}
+@media (max-width: 720px) {
+  body.theatre .stage {
+    display: block;
+    padding: 0;
+  }
+  body.theatre #frame {
+    inset: var(--m) 8px calc(var(--m) + 112px + var(--gap)) 8px;
+  }
+  body.theatre .rail {
+    left: auto;
+    right: var(--m);
+  }
+  body.theatre .decision {
+    inset: auto var(--m) calc(var(--m) + env(safe-area-inset-bottom, 0px)) var(--m);
+    transform: none;
+    width: auto;
+    max-width: none;
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding: 12px;
+    border-radius: var(--r-card);
+  }
+  body.theatre .inc__head {
+    flex: 1 1 100%;
+  }
+  body.theatre .inc__actions {
+    flex: 1 1 100%;
+  }
+  body.theatre .inc__actions .of-btn {
+    flex: 1 1 auto;
+  }
+  .tag {
+    height: 44px;
+    gap: 6px;
+    padding: 0 12px 0 4px;
+  }
+  .tag__ring,
+  .tag__ring svg {
+    width: 36px;
+    height: 36px;
+  }
+  .tag__ring .of-glyph {
+    left: 11px;
+    top: 11px;
+    width: 14px;
+    height: 14px;
+  }
+  .tag__count {
+    font-size: 19px;
+  }
+  .tag__cap,
+  .tag__word {
+    font-size: 11px;
+    line-height: 12px;
+  }
+  .tag__text {
+    row-gap: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag,
+  .tag__arc,
+  #fallback {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }

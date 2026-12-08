@@ -38,15 +38,21 @@ const server = http.createServer((req,res)=>{
    await page.locator('#action').focus();await page.keyboard.press('Enter');
    await page.waitForFunction(()=>document.body.dataset.stage==='2' && document.getElementById('lanes').textContent==='2');
    assert.equal(await page.locator('#waiting').innerText(),'3');
+   // After the lane decision the primary is the way into the store twin; replay has its own button.
+   assert.equal(await page.locator('#enter').getAttribute('href'),'https://omniflow.m-naim.workers.dev/');
+   assert.equal((await page.locator('#enter').innerText()).trim(),'Enter the store');
+   assert(await page.locator('#enter').isVisible() && await page.locator('#action').isHidden(),'one primary after the decision');
    if(name==='phone') await page.screenshot({path:path.join(out,'response.jpg'),type:'jpeg',quality:86,animations:'disabled'});
-   await page.locator('#action').click();await page.waitForFunction(()=>document.body.dataset.stage==='1');
+   await page.locator('#replay').click();await page.waitForFunction(()=>document.body.dataset.stage==='1');
    assert.equal(await page.locator('#waiting').innerText(),'9');assert.deepEqual(errors,[]);
    console.log(name+' passed, action bottom '+Math.round(bounds.y+bounds.height)+'/'+height);
    await page.close();
   }
   const page=await browser.newPage();
   await page.goto(base+'/console.html');await page.locator('#rush').click();await page.locator('#respond').click();assert.equal(await page.locator('#lanes-count').innerText(),'2');
-  await page.goto(base+'/benchmark.html');assert((await page.locator('body').innerText()).includes('Lisbon'));
+  // The footage credit stays on screen; where and when the clip was filmed sits in the info sheet.
+  await page.goto(base+'/benchmark.html');assert((await page.locator('body').innerText()).includes('EC Funded CAVIAR project'),'visible footage credit');
+  assert((await page.locator('body').textContent()).includes('Lisbon'),'filming place in the page');
   console.log('VERSION '+version+' PASS');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

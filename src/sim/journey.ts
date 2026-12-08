@@ -71,7 +71,7 @@ export function createShopper(w: World): Shopper {
     home, diverted, wantsFit: fitU < SHOPPER.wantsFitShare, buyU, patienceU,
     stopS: browseS / stops, stopsLeft: stops, fitS, payS, doorOff,
     spot: -1, room: -1, counter: -1, waitFromS: 0, tried: false,
-    goalX: x, goalZ: ENTRANCE.z, prevX: x, gone: false,
+    goalX: x, goalZ: ENTRANCE.z, prevX: x, zn: -1, gone: false,
   }
 }
 

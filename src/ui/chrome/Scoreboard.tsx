@@ -48,7 +48,7 @@ export function Scoreboard(): ReactNode {
   const seedCount = monteCarlo?.seeds.length ?? 30
 
   return (
-    <section className="of-score of-card of-in" data-testid="scoreboard" aria-label="Baseline against OmniFlow, simulated">
+    <section className="of-score of-card of-in" data-testid="scoreboard" data-panel="scoreboard" aria-label="Baseline against OmniFlow, simulated">
       <header className="of-score__head">
         <span className="of-pill of-pill--sim">Simulated</span>
         <span className="of-label">Same seed <span className="of-score__seed">{main.seed}</span></span>

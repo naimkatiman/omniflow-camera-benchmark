@@ -2,6 +2,7 @@
 import { ExtrudeGeometry, Shape } from 'three'
 import { ENTRANCE, EXIT, STORE } from '../../sim/layout'
 import { SLAB, SLAB_RECT, WALL } from '../dims'
+import type { LightAtlas } from '../bake/atlas'
 import { tone } from '../materials'
 import { GeoBatch } from './GeoBatch'
 
@@ -11,9 +12,15 @@ import { GeoBatch } from './GeoBatch'
  */
 export class Batches {
   /** Card, plaster and fabric. */
-  readonly matte = new GeoBatch()
+  readonly matte: GeoBatch
   /** Powder coat, lacquer and glass. */
-  readonly satin = new GeoBatch()
+  readonly satin: GeoBatch
+
+  /** Both finishes unwrap into the one lightmap atlas, so a single baked texture serves the whole model. */
+  constructor(atlas: LightAtlas | null = null) {
+    this.matte = new GeoBatch(atlas)
+    this.satin = new GeoBatch(atlas)
+  }
 
   at(x: number, y: number, z: number, ry: number, build: () => void): void {
     this.matte.at(x, y, z, ry, () => this.satin.at(x, y, z, ry, build))
@@ -46,7 +53,10 @@ function slab(b: Batches): void {
   })
   geo.rotateX(-Math.PI / 2)
   geo.translate(0, SLAB.top - SLAB.thickness + bevel, 0)
+  // Most of the slab top lies under the floor and the walls: it needs few lightmap texels.
+  b.matte.lightmapWeight = 0.3
   b.matte.add(geo, 0, 0, 0, tone.whiteTop)
+  b.matte.lightmapWeight = 1
   geo.dispose()
 }
 

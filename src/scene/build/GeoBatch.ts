@@ -9,8 +9,14 @@ import {
   SphereGeometry, Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { LightAtlas, unwrapByFacing, type ChartRect, type Unwrap } from '../bake/atlas'
 
-interface Chunk { position: Float32Array; normal: Float32Array; r: number; g: number; b: number }
+interface Chunk {
+  position: Float32Array; normal: Float32Array; r: number; g: number; b: number
+  /** Lightmap charts of this part, one per facing direction, or null when the batch has no atlas. */
+  unwrap: Unwrap | null
+  charts: Int32Array | null
+}
 
 export interface Placement {
   /** Rotation in radians. Tilts (rx, rz) are applied first, then the turn around the vertical (ry). */
@@ -46,6 +52,14 @@ export class GeoBatch {
   private readonly e = new Euler()
   private readonly s = new Vector3()
   private readonly p = new Vector3()
+  /**
+   * Lightmap texel density for the parts added next, relative to the rest of
+   * the model. Lower it for surfaces that are mostly hidden.
+   */
+  lightmapWeight = 1
+
+  /** With an atlas, every part gets lightmap coordinates (attribute uv1) for the baked sky light. */
+  constructor(private readonly atlas: LightAtlas | null = null) {}
 
   /** Runs `build` inside a local frame at (x, y, z) turned by `ry` around the vertical. */
   at(x: number, y: number, z: number, ry: number, build: () => void): void {
@@ -87,7 +101,22 @@ export class GeoBatch {
       normal[i + 1] = this.v.y
       normal[i + 2] = this.v.z
     }
-    this.chunks.push({ position, normal, r: tint.r, g: tint.g, b: tint.b })
+    let unwrap: Unwrap | null = null
+    let charts: Int32Array | null = null
+    if (this.atlas) {
+      unwrap = unwrapByFacing(src, srcP)
+      charts = new Int32Array(6)
+      const el = this.m.elements
+      // Lengths of the matrix columns: how many metres one local unit covers along each axis.
+      const scale = [Math.hypot(el[0], el[1], el[2]), Math.hypot(el[4], el[5], el[6]), Math.hypot(el[8], el[9], el[10])]
+      for (let d = 0; d < 6; d++) {
+        const axis = d >> 1
+        const w = unwrap.extent[d * 2] * scale[(axis + 1) % 3]
+        const h = unwrap.extent[d * 2 + 1] * scale[(axis + 2) % 3]
+        charts[d] = unwrap.extent[d * 2] >= 0 ? this.atlas.add(w, h, this.lightmapWeight) : -1
+      }
+    }
+    this.chunks.push({ position, normal, r: tint.r, g: tint.g, b: tint.b, unwrap, charts })
     this.vertexCount += srcP.length / 3
   }
 
@@ -137,8 +166,26 @@ export class GeoBatch {
     const position = new Float32Array(this.vertexCount * 3)
     const normal = new Float32Array(this.vertexCount * 3)
     const colour = new Float32Array(this.vertexCount * 3)
+    const lightUv = this.atlas ? new Float32Array(this.vertexCount * 2) : null
+    const rect: ChartRect = { x: 0, y: 0, w: 0, h: 0, turned: false }
     let o = 0
     for (const c of this.chunks) {
+      if (lightUv && this.atlas && c.unwrap && c.charts) {
+        const { dir, local, extent } = c.unwrap
+        const size = this.atlas.size
+        const base = (o / 3) * 2
+        let current = -1
+        for (let v = 0; v < dir.length; v++) {
+          const d = dir[v]
+          if (d !== current) {
+            this.atlas.rect(c.charts[d], rect)
+            current = d
+          }
+          const fu = extent[d * 2] > 0 ? local[v * 2] / extent[d * 2] : 0.5
+          const fv = extent[d * 2 + 1] > 0 ? local[v * 2 + 1] / extent[d * 2 + 1] : 0.5
+          LightAtlas.place(rect, fu, fv, size, lightUv, base + v * 2)
+        }
+      }
       position.set(c.position, o)
       normal.set(c.normal, o)
       for (let i = 0; i < c.position.length; i += 3) {
@@ -152,6 +199,7 @@ export class GeoBatch {
     geo.setAttribute('position', new BufferAttribute(position, 3))
     geo.setAttribute('normal', new BufferAttribute(normal, 3))
     geo.setAttribute('color', new BufferAttribute(colour, 3))
+    if (lightUv) geo.setAttribute('uv1', new BufferAttribute(lightUv, 2))
     geo.computeBoundingBox()
     geo.computeBoundingSphere()
     this.chunks = []

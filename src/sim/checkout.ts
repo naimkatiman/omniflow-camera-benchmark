@@ -26,8 +26,7 @@ export function createCheckout(): CheckoutSim {
     waits: [],
     recentWaits: [],
     maxQueue: 0,
-    joinTimes: [],
-    doneTimes: [],
+    joins: 0,
     balked: 0,
   }
 }
@@ -47,7 +46,7 @@ export function arriveAtCheckout(w: World, s: Shopper): void {
     return
   }
   c.queue.push(s.id)
-  c.joinTimes.push(w.timeS)
+  c.joins++
   if (c.queue.length > c.maxQueue) c.maxQueue = c.queue.length
   s.phase = PH.payQueue
   s.path = []
@@ -60,12 +59,6 @@ function counterReady(w: World, index: number): boolean {
   if (c.state !== 'open' || c.shopperId !== 0) return false
   const cashier = staffById(w, c.staffId)
   return cashier !== null && cashier.duty === 'post'
-}
-
-function prune(times: number[], beforeS: number): void {
-  let drop = 0
-  while (drop < times.length && times[drop] < beforeS) drop++
-  if (drop > 0) times.splice(0, drop)
 }
 
 /** Calls the head of the queue to every counter that is ready. */
@@ -85,8 +78,6 @@ export function stepCheckout(w: World): void {
     head.counter = i
     head.path = detour([head.x, head.z], COUNTERS[i].serve)
   }
-  prune(c.joinTimes, w.timeS - CHECKOUT.rateWindowS)
-  prune(c.doneTimes, w.timeS - CHECKOUT.rateWindowS)
 }
 
 /** The customer has reached the counter: service starts. */
@@ -101,7 +92,6 @@ export function finishPaying(w: World, s: Shopper): void {
   const c = w.checkout
   if (s.counter >= 0 && c.counters[s.counter].shopperId === s.id) c.counters[s.counter].shopperId = 0
   s.counter = -1
-  c.doneTimes.push(w.timeS)
   w.tally.served++
   beginExit(w, s)
 }

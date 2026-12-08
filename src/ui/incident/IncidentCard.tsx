@@ -160,7 +160,7 @@ export function IncidentCard({ incident, nowS, kind, more, onNext }: IncidentCar
   return (
     <article
       className={`of-inc of-card of-in of-in--right${uncertain ? ' of-inc--uncertain' : ''}${more > 0 ? ' has-stack' : ''}`}
-      data-testid="incident-card" data-status={incident.status} aria-label={incidentTitle(incident)}
+      data-testid="incident-card" data-status={incident.status} aria-label={incidentTitle(incident)} data-panel="incident" data-panel-fill="1"
     >
       <header className="of-inc__head">
         <StageDisc stage={incident.stage} kind={uncertain ? 'uncertain' : kind} />

@@ -17,7 +17,7 @@ Made without asking, one line each.
 - 12:05 Look is a bright architectural scale model with festive accents, because JEV chose it at 0.91 and the Mobbin references are light, full-bleed map products.
 - 12:06 No Blender: it is not installed here and a system-wide install needs a yes. All geometry is made in code.
 - 12:06 No paid image generation for 3D targets. Mobbin sets the interface bar, the art direction rubric sets the 3D bar.
-- 12:08 Built in d:/Ai/ainxt-research/omniflow with a local git repo, nothing pushed.
+- 12:08 Built in E:/Ai/ainxt-research/omniflow with a local git repo, nothing pushed.
 - 12:10 The deck wins over the older research where they disagree on scope: five journey stages in one store, with the checkout spill into the walkway as the hero incident.
 - 12:40 Blender is in after the user said to install it (supersedes the 12:06 line). Use: baked soft sky light on the static store, bevelled hero props, and Cycles target renders of each shot that give critics a 3D reference. Assets stay script-made (bpy), no downloaded models.
 - 12:15 Compare mode shows two physical models side by side on the same table instead of a split screen, because it suits the scale-model idea and needs one camera.

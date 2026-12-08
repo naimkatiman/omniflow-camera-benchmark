@@ -10,7 +10,9 @@
   position: absolute;
   top: var(--m);
   right: var(--m);
+  min-width: var(--col);
   display: flex;
+  justify-content: flex-end;
   gap: var(--gap);
 }
 .of-leftband {
@@ -20,7 +22,7 @@
   bottom: calc(var(--m) + var(--timeline-h) + var(--gap));
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--gap);
 }
 .of-right {
   position: absolute;
@@ -35,8 +37,8 @@
 .of-bottom {
   position: absolute;
   bottom: var(--m);
-  left: max(calc(var(--m) + var(--rail) + 16px), calc(50% - 480px));
-  right: max(calc(var(--m) + var(--col) + 16px), calc(50% - 480px));
+  left: var(--m);
+  right: calc(var(--m) + var(--col) + var(--gap));
   display: flex;
   flex-direction: column;
   gap: var(--gap);
@@ -138,7 +140,11 @@
   transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 120ms var(--ease-out);
 }
 .of-chip {
+  flex: 1;
   padding-right: 12px;
+}
+.of-chip .of-pill {
+  margin-left: auto;
 }
 .of-chip:hover,
 .of-toggle:hover {

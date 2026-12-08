@@ -19,7 +19,9 @@ const NUMBERS: number[] = ZONE_ORDER.map((id) => ZONE_NUMBER[id])
 const CAPACITY: number[] = [0, ZONES.A.capacity, ZONES.B.capacity, ZONES.C.capacity, ZONES.D.capacity, 0]
 
 export function createZones(): ZoneSim {
-  return { counts: [0, 0, 0, 0, 0, 0], overCapS: [0, 0, 0, 0, 0, 0] }
+  return {
+    counts: [0, 0, 0, 0, 0, 0], overCapS: [0, 0, 0, 0, 0, 0], arrivals: [0, 0, 0, 0, 0, 0], departures: [0, 0, 0, 0, 0, 0],
+  }
 }
 
 /** Zone number of a point: 1 A, 2 B, 3 C, 4 D, 5 the walkway through-route, 0 anywhere else. */
@@ -31,11 +33,24 @@ export function zoneAt(x: number, z: number): number {
   return inThroughRoute(x, z) ? ZONE_W : ZONE_NONE
 }
 
-/** Counts heads per zone and adds to each zone's time above its limit. One call per fixed step. */
+/**
+ * Counts heads per zone, notes who crossed into or out of a zone since the
+ * last call, and adds to each zone's time above its limit. One call per
+ * fixed step.
+ */
 export function measureZones(w: World): void {
-  const counts = w.zones.counts
+  const z = w.zones
+  const counts = z.counts
   counts.fill(0)
-  for (const s of w.shoppers) counts[zoneAt(s.x, s.z)]++
+  for (const s of w.shoppers) {
+    const zn = zoneAt(s.x, s.z)
+    counts[zn]++
+    if (zn !== s.zn) {
+      if (s.zn >= 0) z.departures[s.zn]++
+      z.arrivals[zn]++
+      s.zn = zn
+    }
+  }
   for (let zn = ZONE_A; zn <= ZONE_D; zn++) if (counts[zn] > CAPACITY[zn]) w.zones.overCapS[zn] += DT_S
 }
 

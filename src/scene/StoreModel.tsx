@@ -1,21 +1,19 @@
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Text } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { PlaneGeometry, type Group } from 'three'
-import { STORE } from '../sim/layout'
+import type { Group } from 'three'
 import { floorMaterial } from './FloorMaterial'
 import { FloorMarkings } from './FloorMarkings'
 import { Festive } from './Festive'
 import { PrivacyNotice } from './PrivacyNotice'
 import { ZoneTouch } from './ZoneTouch'
+import { loadSkyLight } from './bake/skyLight'
 import { storeGeometry } from './build'
 import { GeoBatch } from './build/GeoBatch'
 import { compareState } from './compareState'
 import { SLAB_RECT, TABLE_Y } from './dims'
 import { FONT } from './font'
 import { matte, printInk, satin, signalBlue, tone } from './materials'
-
-const floorGeometry = new PlaneGeometry(STORE.x1 - STORE.x0, STORE.z1 - STORE.z0).rotateX(-Math.PI / 2)
 
 const PLATE = { width: 6.4, depth: 1.7, height: 0.16, tilt: 0.5 }
 // Built through the batch so it carries the vertex paint the shared matte material expects.
@@ -68,12 +66,13 @@ export interface StoreModelProps {
  */
 export function StoreModel({ label, plateSide, children }: StoreModelProps): ReactNode {
   const geo = storeGeometry()
+  useEffect(loadSkyLight, [])
   return (
     <>
       <mesh geometry={geo.matte} material={matte} castShadow receiveShadow />
       <mesh geometry={geo.satin} material={satin} castShadow receiveShadow />
       <mesh geometry={geo.signal} material={signalBlue} />
-      <mesh geometry={floorGeometry} material={floorMaterial} receiveShadow />
+      <mesh geometry={geo.floor} material={floorMaterial} receiveShadow />
       <FloorMarkings />
       <ZoneTouch />
       <PrivacyNotice />

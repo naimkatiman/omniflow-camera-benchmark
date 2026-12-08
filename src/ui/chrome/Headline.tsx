@@ -16,7 +16,7 @@ export function Headline(): ReactNode {
     { key: 'served', icon: ShoppingBag, label: 'Served', tip: 'Shoppers served so far', value: m.served },
   ]
   return (
-    <section className="of-headline of-card of-in" aria-label="Headline numbers, simulated">
+    <section className="of-headline of-card of-in" data-panel="headline" aria-label="Headline numbers, simulated">
       <div className="of-headline__cells">
         {cells.map((c) => (
           <div key={c.key} className="of-headline__cell" data-tip={c.tip} data-tip-pos="above">

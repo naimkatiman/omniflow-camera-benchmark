@@ -7,14 +7,14 @@
  *   (queues hold shopper ids, never shopper objects)
  * - nothing the next step depends on may live outside this object
  *
- * The sensing, uplink, forecasting, incident and policy layers add their own
- * state under `control`.
+ * The sensing, uplink, forecasting, incident and policy layers keep their
+ * state under `control` (see controlState.ts).
  */
+import type { ControlSim } from './controlState'
 import type { Pt } from './layout'
 import type { RngState } from './rng'
 import type {
-  ActionId, CounterState, Decision, LinkProfileId, Policy, QueueLayout, RoomState, Series, SimConfig,
-  StaffReply, StaffTask, StaffTaskState,
+  CounterState, QueueLayout, RoomState, Series, SimConfig, StaffTask, StaffTaskState,
 } from './types'
 
 /** Index into SHOPPER_PHASES, spelled out so the hot loops compare numbers. */
@@ -96,6 +96,8 @@ export interface Shopper extends Mover {
   goalZ: number
   /** x at the previous step, for counting passes through the walkway gate. */
   prevX: number
+  /** Zone number at the previous measurement, or -1 before the first: zone entries and exits are counted from it. */
+  zn: number
   gone: boolean
 }
 
@@ -107,6 +109,7 @@ export type StaffDuty =
   | 'toRoom' // walking to a vacated fitting room
   | 'verify' // checking a vacated fitting room
   | 'inspect' // looking at an area in person
+  | 'sign' // walking to the customer sign and switching it
   | 'back' // walking back to the post after a round or a look
   | 'closing' // finishing the last customer before leaving a counter
 
@@ -165,9 +168,8 @@ export interface CheckoutSim {
   waits: number[]
   recentWaits: number[]
   maxQueue: number
-  /** Times of recent queue joins and completed payments, for the observed rates. */
-  joinTimes: number[]
-  doneTimes: number[]
+  /** Everyone who has joined the queue so far. The queue camera reports the change each second. */
+  joins: number
   balked: number
 }
 
@@ -187,8 +189,6 @@ export interface WalkwaySim {
   passable: boolean
   /** Times of recent passes through the gate line where the queue crosses. */
   passTimes: number[]
-  /** Red at any moment since the last history sample. */
-  redSinceSample: boolean
 }
 
 export interface SignSim {
@@ -202,6 +202,9 @@ export interface ZoneSim {
   counts: number[]
   /** Seconds above capacity for A, B, C, D (index by ZONE_*; 0 and 5 unused). */
   overCapS: number[]
+  /** People who have walked into and out of each zone so far (index by ZONE_*). */
+  arrivals: number[]
+  departures: number[]
 }
 
 export interface Tally {
@@ -209,23 +212,6 @@ export interface Tally {
   left: number
   served: number
   staffMoves: number
-  entryTimes: number[]
-  exitTimes: number[]
-}
-
-/** A request the manager or a staff phone made. Recorded here for the policy layer to act on. */
-export type ControlRequest =
-  | { kind: 'decide'; atS: number; incidentId: string; decision: Decision; action: ActionId | null }
-  | { kind: 'staffReply'; atS: number; incidentId: string; reply: StaffReply }
-
-export interface ControlSim {
-  policy: Policy
-  link: LinkProfileId
-  /** Simulated time the current uplink outage ends. Not down when in the past. */
-  linkDownUntilS: number
-  spillThreshold: number
-  /** Requests not yet handled, oldest first. */
-  requests: ControlRequest[]
 }
 
 export interface World {

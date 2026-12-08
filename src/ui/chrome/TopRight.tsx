@@ -58,7 +58,7 @@ function CompareToggle(): ReactNode {
 /** Top right: the compare toggle beside the link chip. */
 export function TopRight(): ReactNode {
   return (
-    <div className="of-tr">
+    <div className="of-tr" data-panel="links">
       <CompareToggle />
       <LinkChip />
     </div>

@@ -1,0 +1,401 @@
+/**
+ * Development-only export of the running scene for Blender. Loaded behind
+ * `?export=1` on the dev server and never part of a production build.
+ *
+ * Two products, both sent to the driving script (scripts/blender-lib.mjs)
+ * through a function it exposes on the page:
+ *   static: the code-built store with its lightmap coordinates, for the bake.
+ *   shot:   every solid in the current frame plus the camera, for the Cycles
+ *           target renders. What a glTF file cannot carry is handled here:
+ *           the patterned floor is rendered top-down into an albedo texture,
+ *           and every shader-drawn layer (heat, zone washes, floor marks,
+ *           routes, text) is rendered from the shot camera into a linear EXR
+ *           that the renderer lays back over its frame.
+ */
+import {
+  AmbientLight, BufferGeometry, CanvasTexture, Color, HalfFloatType, InstancedMesh, LinearSRGBColorSpace, Matrix4, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, RGBAFormat, SRGBColorSpace, Scene, UnsignedByteType, Vector3,
+  WebGLRenderTarget, type Material, type Object3D, type PerspectiveCamera, type WebGLRenderer,
+} from 'three'
+import { EXRExporter } from 'three/examples/jsm/exporters/EXRExporter.js'
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
+import { STORE } from '../../sim/layout'
+import { color } from '../../theme/tokens'
+import { rigState } from '../CameraRig'
+import { floorMaterial } from '../FloorMaterial'
+import { storeGeometry } from '../build'
+import { compareState } from '../compareState'
+import { SLAB, SLAB_RECT, TABLE_Y } from '../dims'
+import {
+  E_SIDE, E_UP, FILL_COLOR, FILL_DIR, FILL_INTENSITY, GROUND_COLOR, KEY_COLOR, KEY_DIR, KEY_INTENSITY, SKY_COLOR, SKY_INTENSITY, paint, unlit,
+} from '../lighting'
+import { floorLetterPaint, floorWordPaint } from '../materials'
+import { ATLAS_SIZE } from './atlas'
+
+type Save = (name: string, base64: string, last: boolean) => Promise<void>
+interface ExportWindow {
+  __omniSave?: Save
+  __omniExport?: ExportApi
+  __camera?: { target?: [number, number, number]; preset?: string }
+}
+
+export interface ExportApi {
+  staticModel: () => Promise<Record<string, unknown>>
+  shot: () => Promise<Record<string, unknown>>
+}
+
+const FLOOR_TEXTURE_WIDTH = 4096
+const OVERLAY_SAMPLES = 4
+const CHUNK_BYTES = 3 * 1024 * 1024
+
+const rgb = (c: Color): [number, number, number] => [c.r, c.g, c.b]
+
+/** The light rig as numbers, so the Blender scripts rebuild it from the same constants the page uses. */
+function rigMeta(): Record<string, unknown> {
+  return {
+    keyDir: KEY_DIR.toArray(), keyIntensity: KEY_INTENSITY, keyColor: rgb(KEY_COLOR),
+    fillDir: FILL_DIR.toArray(), fillIntensity: FILL_INTENSITY, fillColor: rgb(FILL_COLOR),
+    skyIntensity: SKY_INTENSITY, skyColor: rgb(SKY_COLOR), groundColor: rgb(GROUND_COLOR),
+    exposureUp: E_UP, exposureSide: E_SIDE,
+    tableY: TABLE_Y, tableColor: rgb(paint(color.paper, E_UP)), backdrop: rgb(unlit(color.paper)),
+    floorColor: rgb(paint(color.floor, E_UP)),
+    slabRect: SLAB_RECT, slabCornerRadius: SLAB.cornerRadius, store: STORE, atlasSize: ATLAS_SIZE,
+  }
+}
+
+async function send(name: string, bytes: Uint8Array): Promise<void> {
+  const save = (window as unknown as ExportWindow).__omniSave
+  if (!save) throw new Error('export: no receiver on the page')
+  for (let offset = 0; offset === 0 || offset < bytes.length; offset += CHUNK_BYTES) {
+    const part = bytes.subarray(offset, Math.min(bytes.length, offset + CHUNK_BYTES))
+    let binary = ''
+    for (let i = 0; i < part.length; i += 0x8000) binary += String.fromCharCode(...part.subarray(i, i + 0x8000))
+    await save(name, btoa(binary), offset + CHUNK_BYTES >= bytes.length)
+  }
+}
+
+async function toGlb(scene: Scene): Promise<Uint8Array> {
+  const result = await new GLTFExporter().parseAsync(scene, { binary: true, maxTextureSize: 8192 })
+  if (!(result instanceof ArrayBuffer)) throw new Error('export: expected a binary glTF')
+  return new Uint8Array(result)
+}
+
+/** Position, normal, colour and one uv set: everything Blender needs and nothing the exporter trips over. */
+function plainGeometry(source: BufferGeometry, uvFrom: 'uv' | 'uv1' | null): BufferGeometry {
+  const geo = new BufferGeometry()
+  for (const name of ['position', 'normal', 'color'] as const) {
+    const attribute = source.getAttribute(name)
+    if (attribute) geo.setAttribute(name, attribute)
+  }
+  const uv = uvFrom ? source.getAttribute(uvFrom) : undefined
+  if (uv) geo.setAttribute('uv', uv)
+  if (source.index) geo.setIndex(source.index)
+  return geo
+}
+
+/**
+ * A digest of the static model that survives a last-bit difference in a
+ * float: positions to a tenth of a millimetre, lightmap coordinates to a
+ * sixteenth of a texel, colours to three decimals.
+ */
+async function geometryHash(parts: BufferGeometry[]): Promise<string> {
+  const chunks: Int32Array[] = []
+  for (const geo of parts) {
+    for (const [name, scale] of [['position', 1e4], ['uv1', ATLAS_SIZE * 16], ['color', 1e3]] as const) {
+      const attribute = geo.getAttribute(name)
+      if (!attribute) continue
+      const source = attribute.array
+      const rounded = new Int32Array(source.length)
+      for (let i = 0; i < source.length; i++) rounded[i] = Math.round(source[i] * scale)
+      chunks.push(rounded)
+    }
+  }
+  const total = chunks.reduce((n, c) => n + c.byteLength, 0)
+  const all = new Uint8Array(total)
+  let offset = 0
+  for (const c of chunks) {
+    all.set(new Uint8Array(c.buffer), offset)
+    offset += c.byteLength
+  }
+  const digest = await crypto.subtle.digest('SHA-256', all)
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+async function exportStatic(): Promise<Record<string, unknown>> {
+  const store = storeGeometry()
+  const scene = new Scene()
+  const add = (name: string, source: BufferGeometry, roughness: number, tint?: Color): void => {
+    const geo = plainGeometry(source, 'uv1')
+    const material = new MeshStandardMaterial({ vertexColors: !tint, color: tint ?? new Color(1, 1, 1), roughness, metalness: 0 })
+    material.name = name
+    const mesh = new Mesh(geo, material)
+    mesh.name = name
+    scene.add(mesh)
+  }
+  add('matte', store.matte, 0.92)
+  add('satin', store.satin, 0.38)
+  add('floor', store.floor, 0.58, paint(color.floor, E_UP))
+  const glb = await toGlb(scene)
+  await send('static.glb', glb)
+  return {
+    ...rigMeta(),
+    hash: await geometryHash([store.matte, store.satin, store.floor]),
+    triangles: store.triangles,
+    lightmapDensity: store.lightmapDensity,
+    bytes: glb.length,
+  }
+}
+
+interface Parts { solids: Mesh[]; overlay: Mesh[]; floorPaint: Mesh[]; floors: Mesh[]; lights: Object3D[] }
+
+function isTable(material: Material): boolean {
+  return material.customProgramCacheKey() === 'omniflow-table'
+}
+
+/** Sorts every visible mesh of the frame by how it can reach Blender. */
+function collect(scene: Scene): Parts {
+  const parts: Parts = { solids: [], overlay: [], floorPaint: [], floors: [], lights: [] }
+  scene.updateMatrixWorld(true)
+  scene.traverseVisible((object) => {
+    if ((object as { isLight?: boolean }).isLight) parts.lights.push(object)
+    const mesh = object as Mesh
+    if (!mesh.isMesh) return
+    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
+    if (!material || !material.visible || material.colorWrite === false) return
+    if (mesh instanceof InstancedMesh && mesh.count === 0) return
+    if (material === floorMaterial) parts.floors.push(mesh)
+    else if (material === floorLetterPaint || material === floorWordPaint) parts.floorPaint.push(mesh)
+    else if (isTable(material)) return
+    else if (isShaderDrawn(mesh, material)) parts.overlay.push(mesh)
+    else parts.solids.push(mesh)
+  })
+  return parts
+}
+
+/** Custom shaders and text glyph quads: drawn by programs a glTF material cannot describe. */
+function isShaderDrawn(mesh: Mesh, material: Material): boolean {
+  const flags = material as { isShaderMaterial?: boolean; isRawShaderMaterial?: boolean }
+  if (flags.isShaderMaterial || flags.isRawShaderMaterial) return true
+  const geometry = mesh.geometry as { isInstancedBufferGeometry?: boolean }
+  if (geometry.isInstancedBufferGeometry) return true
+  return 'text' in mesh && 'sync' in mesh
+}
+
+/** Runs `draw` with only the listed meshes visible, then puts every visibility back. */
+function withOnly(scene: Scene, keep: Set<Object3D>, draw: () => void): void {
+  const hidden: Object3D[] = []
+  scene.traverse((object) => {
+    const mesh = object as Mesh
+    const drawable = mesh.isMesh || (object as { isLine?: boolean }).isLine || (object as { isPoints?: boolean }).isPoints
+    if (drawable && object.visible && !keep.has(object)) {
+      object.visible = false
+      hidden.push(object)
+    }
+  })
+  try {
+    draw()
+  } finally {
+    for (const object of hidden) object.visible = true
+  }
+}
+
+interface Saved { target: ReturnType<WebGLRenderer['getRenderTarget']>; autoClear: boolean; background: Scene['background']; clear: Color; alpha: number }
+
+function saveState(gl: WebGLRenderer, scene: Scene): Saved {
+  return { target: gl.getRenderTarget(), autoClear: gl.autoClear, background: scene.background, clear: gl.getClearColor(new Color()), alpha: gl.getClearAlpha() }
+}
+
+function restoreState(gl: WebGLRenderer, scene: Scene, s: Saved): void {
+  gl.setRenderTarget(s.target)
+  gl.autoClear = s.autoClear
+  gl.setClearColor(s.clear, s.alpha)
+  scene.background = s.background
+}
+
+/**
+ * The floor as paint: its tiles, joints, zone inlays, chevrons and the letters
+ * and words painted on it, rendered straight down under a light that returns
+ * the albedo unchanged. West is left and north is up, as in the plan.
+ */
+function floorAlbedo(gl: WebGLRenderer, scene: Scene, parts: Parts): CanvasTexture {
+  const floor = parts.floors[0]
+  const origin = new Vector3().setFromMatrixPosition(floor.matrixWorld)
+  const width = FLOOR_TEXTURE_WIDTH
+  const height = Math.round((width * (STORE.z1 - STORE.z0)) / (STORE.x1 - STORE.x0))
+  const camera = new OrthographicCamera(STORE.x0, STORE.x1, -STORE.z0, -STORE.z1, 1, 100)
+  camera.up.set(0, 0, -1)
+  camera.position.set(origin.x, 50, origin.z)
+  camera.lookAt(origin.x, 0, origin.z)
+  camera.updateMatrixWorld()
+  const target = new WebGLRenderTarget(width, height, { type: UnsignedByteType, format: RGBAFormat, samples: 4, colorSpace: SRGBColorSpace })
+  // Lambert under an ambient light of pi returns the albedo itself.
+  const flat = new AmbientLight(0xffffff, Math.PI)
+  const keep = new Set<Object3D>([floor])
+  for (const paintMesh of parts.floorPaint) {
+    // Only the main store's paint: both stores carry the same marks.
+    if (Math.abs(new Vector3().setFromMatrixPosition(paintMesh.matrixWorld).x - origin.x) < 20) keep.add(paintMesh)
+  }
+  const state = saveState(gl, scene)
+  const shadows = gl.shadowMap.enabled
+  for (const light of parts.lights) light.visible = false
+  scene.add(flat)
+  scene.background = null
+  gl.shadowMap.enabled = false
+  const pixels = new Uint8Array(width * height * 4)
+  try {
+    gl.setRenderTarget(target)
+    gl.setClearColor(0x000000, 0)
+    gl.autoClear = true
+    withOnly(scene, keep, () => gl.render(scene, camera))
+    gl.readRenderTargetPixels(target, 0, 0, width, height, pixels)
+  } finally {
+    scene.remove(flat)
+    for (const light of parts.lights) light.visible = true
+    gl.shadowMap.enabled = shadows
+    gl.shadowMap.needsUpdate = true
+    restoreState(gl, scene, state)
+    target.dispose()
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('export: no 2d canvas')
+  const image = context.createImageData(width, height)
+  // The frame buffer is read bottom row first; a canvas wants the top row first.
+  for (let y = 0; y < height; y++) image.data.set(pixels.subarray((height - 1 - y) * width * 4, (height - y) * width * 4), y * width * 4)
+  for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255
+  context.putImageData(image, 0, 0)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  return texture
+}
+
+/**
+ * The shader-drawn layers as the shot camera sees them: linear light,
+ * premultiplied by coverage, hidden where a solid stands in front. Laid over
+ * the offline render before its tone curve, they land where the page draws them.
+ */
+async function overlayExr(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, parts: Parts, width: number, height: number): Promise<Uint8Array> {
+  const target = new WebGLRenderTarget(width, height, { type: HalfFloatType, format: RGBAFormat, samples: OVERLAY_SAMPLES, colorSpace: LinearSRGBColorSpace })
+  const depthOnly = new MeshBasicMaterial({ colorWrite: false })
+  const occluders = new Set<Object3D>(parts.solids.filter((m) => !(Array.isArray(m.material) ? m.material[0] : m.material).transparent))
+  for (const floor of parts.floors) occluders.add(floor)
+  const state = saveState(gl, scene)
+  try {
+    scene.background = null
+    gl.setRenderTarget(target)
+    gl.setClearColor(0x000000, 0)
+    gl.autoClear = false
+    gl.clear(true, true, true)
+    scene.overrideMaterial = depthOnly
+    withOnly(scene, occluders, () => gl.render(scene, camera))
+    scene.overrideMaterial = null
+    withOnly(scene, new Set<Object3D>(parts.overlay), () => gl.render(scene, camera))
+    return await new EXRExporter().parse(gl, target, { type: HalfFloatType })
+  } finally {
+    scene.overrideMaterial = null
+    restoreState(gl, scene, state)
+    target.dispose()
+    depthOnly.dispose()
+  }
+}
+
+/** A glTF-safe copy of a material: colour, finish, texture and transparency, without shader patches or baked maps. */
+function plainMaterial(source: Material, tint: Color | null, cache: Map<string, Material>): Material {
+  const key = `${source.uuid}:${tint ? tint.getHexString() : ''}`
+  const known = cache.get(key)
+  if (known) return known
+  const from = source as MeshStandardMaterial
+  const base = { transparent: source.transparent, opacity: source.opacity, side: source.side, vertexColors: source.vertexColors }
+  const tone = from.color ? from.color.clone() : new Color(1, 1, 1)
+  if (tint) tone.multiply(tint)
+  const made = (source as { isMeshBasicMaterial?: boolean }).isMeshBasicMaterial
+    ? new MeshBasicMaterial({ ...base, color: tone, map: from.map ?? null })
+    : new MeshStandardMaterial({ ...base, color: tone, map: from.map ?? null, roughness: from.roughness ?? 0.8, metalness: from.metalness ?? 0 })
+  made.name = source.name || source.type
+  cache.set(key, made)
+  return made
+}
+
+function exportScene(parts: Parts, floorTexture: CanvasTexture): Scene {
+  const out = new Scene()
+  const materials = new Map<string, Material>()
+  const geometries = new Map<string, BufferGeometry>()
+  const plain = (source: BufferGeometry): BufferGeometry => {
+    let geo = geometries.get(source.uuid)
+    if (!geo) {
+      geo = plainGeometry(source, 'uv')
+      geometries.set(source.uuid, geo)
+    }
+    return geo
+  }
+  const place = (geometry: BufferGeometry, material: Material, world: Matrix4, name: string): void => {
+    const mesh = new Mesh(geometry, material)
+    mesh.name = name
+    mesh.matrixAutoUpdate = false
+    mesh.matrix.copy(world)
+    out.add(mesh)
+  }
+  const world = new Matrix4()
+  const tint = new Color()
+  let serial = 0
+  for (const mesh of parts.solids) {
+    const source = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
+    const geometry = plain(mesh.geometry)
+    const name = `${mesh.name || source.name || mesh.geometry.type}_${serial++}`
+    if (mesh instanceof InstancedMesh) {
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, world)
+        world.premultiply(mesh.matrixWorld)
+        if (mesh.instanceColor) mesh.getColorAt(i, tint)
+        place(geometry, plainMaterial(source, mesh.instanceColor ? tint : null, materials), world, `${name}_${i}`)
+      }
+    } else {
+      place(geometry, plainMaterial(source, null, materials), mesh.matrixWorld, name)
+    }
+  }
+  const floorSkin = new MeshStandardMaterial({ map: floorTexture, roughness: floorMaterial.roughness, metalness: 0 })
+  floorSkin.name = 'floor'
+  parts.floors.forEach((floor, i) => place(plain(floor.geometry), floorSkin, floor.matrixWorld, `floor_${i}`))
+  return out
+}
+
+async function exportShot(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCamera): Promise<Record<string, unknown>> {
+  const parts = collect(scene)
+  if (parts.floors.length === 0) throw new Error('export: the store floor is not in the scene')
+  const width = gl.domElement.width
+  const height = gl.domElement.height
+  const floorTexture = floorAlbedo(gl, scene, parts)
+  const exr = await overlayExr(gl, scene, camera, parts, width, height)
+  await send('overlay.exr', exr)
+  const glb = await toGlb(exportScene(parts, floorTexture))
+  await send('scene.glb', glb)
+  floorTexture.dispose()
+
+  camera.updateMatrixWorld()
+  const position = new Vector3().setFromMatrixPosition(camera.matrixWorld)
+  const forward = new Vector3(0, 0, -1).transformDirection(camera.matrixWorld)
+  const up = new Vector3(0, 1, 0).transformDirection(camera.matrixWorld)
+  const published = (window as unknown as ExportWindow).__camera
+  return {
+    ...rigMeta(),
+    camera: {
+      position: position.toArray(), forward: forward.toArray(), up: up.toArray(), fov: camera.fov, aspect: camera.aspect,
+      target: published?.target ?? null, preset: published?.preset ?? null, tiltShift: rigState.tiltShift,
+    },
+    width, height,
+    stores: compareState.baselineMounted ? [compareState.mainX, compareState.baselineX] : [compareState.mainX],
+    counts: { solids: parts.solids.length, overlay: parts.overlay.length, floorPaint: parts.floorPaint.length, floors: parts.floors.length },
+    bytes: glb.length,
+  }
+}
+
+/** Publishes the two export calls on the window for the driving script. */
+export function installExport(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCamera): void {
+  const api: ExportApi = {
+    staticModel: exportStatic,
+    shot: () => exportShot(gl, scene, camera),
+  }
+  ;(window as unknown as ExportWindow).__omniExport = api
+}

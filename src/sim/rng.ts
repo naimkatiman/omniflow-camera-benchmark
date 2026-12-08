@@ -7,18 +7,20 @@
  * fixed about a shopper (tastes, dwell and service times) is drawn at the
  * door from `traits` and `service`, so those three never depend on policy.
  * Draws whose count depends on what happens in the store use `movement`
- * and `ops`. `sensor` and `link` belong to the sensing layer.
+ * and `ops`. `sensor` and `link` belong to the sensing layer, and `policy`
+ * times the stand-in manager and staff of the 'omniflow' policy. New
+ * streams go at the end: a stream's seed depends only on its position.
  *
  * Generator: xoshiro128**, state of four 32 bit words per stream, all held
  * in one Uint32Array so the whole state clones with the world.
  */
 
-export const STREAMS = ['arrivals', 'traits', 'service', 'movement', 'ops', 'sensor', 'link'] as const
+export const STREAMS = ['arrivals', 'traits', 'service', 'movement', 'ops', 'sensor', 'link', 'policy'] as const
 export type StreamName = (typeof STREAMS)[number]
 
 /** Stream handles: the offset of the stream's four words inside the state array. */
 export const STREAM: Record<StreamName, number> = {
-  arrivals: 0, traits: 4, service: 8, movement: 12, ops: 16, sensor: 20, link: 24,
+  arrivals: 0, traits: 4, service: 8, movement: 12, ops: 16, sensor: 20, link: 24, policy: 28,
 }
 
 export type RngState = Uint32Array

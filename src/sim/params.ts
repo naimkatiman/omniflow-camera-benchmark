@@ -99,8 +99,6 @@ export const CHECKOUT = {
   balkSlope: 0.07,
   balkCap: 0.6,
   recentWaits: 8,
-  /** Window for the observed arrival and service rates, seconds (design). */
-  rateWindowS: 120,
 } as const
 
 export const QUEUE = {
@@ -203,6 +201,117 @@ export const STATES = {
 export const SERIES = {
   /** Sampling period of the run history, seconds (research: 10 s bins). */
   everyS: 10,
-  /** Window for the entrance in and out rates, seconds (design). */
-  rateWindowS: 60,
+} as const
+
+export const SENSE = {
+  /** Every edge node reports once per this many seconds (research: about one message per second). */
+  everyS: 1,
+  /** Size of one zone-count message on the wire, bytes (design: a small JSON envelope). */
+  bytesPerMessage: 200,
+  /** What one camera node would send as continuous video, megabits per second (synthetic assumption, shown as an estimate). */
+  videoMbpsPerCamera: 2,
+  /** Chance that a head count is off by one, at an empty zone and per person in view, capped (synthetic). */
+  miscountBase: 0.02,
+  miscountPerHead: 0.004,
+  miscountCap: 0.16,
+  /** A node's own confidence in its count falls with the crowd it is counting (synthetic). */
+  confidenceFull: 0.98,
+  confidenceLossPerHead: 0.004,
+  confidenceFloor: 0.6,
+} as const
+
+export const LINK = {
+  /** Seconds of readings each edge node keeps while the uplink is away. Older readings are overwritten (design). */
+  edgeBufferS: 240,
+  /** After an outage the buffer drains this many seconds of history per second, behind the live readings (design). */
+  backfillSecondsPerS: 8,
+} as const
+
+export const FORECAST = {
+  /** Memory of the rate estimates, seconds (research: weights times 0.9 every 30 s, about 5 minutes). */
+  memoryS: 285,
+  /** Weak prior of the Gamma-Poisson rate estimate: this many events over this many minutes (design). */
+  priorEvents: 0.5,
+  priorMin: 0.25,
+  /** Checkout service rate assumed until the point of sale has reported enough payments, per lane per minute (design). */
+  servicePriorPerMin: 2.4,
+  servicePriorLaneMin: 1.5,
+  /** Half-width of a 10 to 90 percent band in standard deviations. */
+  bandZ: 1.2816,
+  /** The band widens by this share per second of observation age, up to the cap (design). */
+  widenPerAgeS: 0.15,
+  widenCap: 5,
+  /** Spill probability: paths, and the length of one step of a path, seconds (research: Monte Carlo on the fluid model). */
+  spillPaths: 96,
+  spillStepS: 20,
+  spillHorizonS: 300,
+  /** A crowd state steps down only after the calmer reading has held this long, seconds (design). */
+  stateHoldS: 5,
+} as const
+
+/**
+ * Alert rules. Every number here is a design starting point, shown as
+ * tunable: none is a sourced or validated threshold.
+ */
+export const RULES = {
+  /** A symptom that drops out for less than this is still the same episode, seconds. */
+  graceS: 3,
+  pay: { onS: 10, offS: 30 },
+  browse: { onS: 20, offS: 45, clearBelowCapacityBy: 2, roomInBBelowShare: 0.7 },
+  fit: { queueAt: 4, clearAt: 2, onS: 30, offS: 45 },
+  enter: { onS: 15, offS: 60, clearShare: 0.92 },
+  staff: { acceptWithinS: 60 },
+  /** "Watch 60 s" returns the incident to the manager after this long. */
+  watchS: 60,
+  /** The outcome is checked this long after the action took effect, against the same span before it. */
+  verifyAfterS: 120,
+  /** A rule whose incident was verified but whose symptom is back may raise again after this long. */
+  rearmS: 60,
+  /** After "not a problem" the rule stays quiet for this long. */
+  dismissQuietS: 180,
+  /** A floor verdict of "still there" outranks stale data for this long. */
+  floorConfirmHoldsS: 180,
+} as const
+
+export const OPTIMISER = {
+  /** Every candidate is rolled forward this far, seconds (brief: 5 minutes). */
+  horizonS: 300,
+  /** Fixed steps of roll-out work done per fixed step of the live store, so a frame never pays for a whole roll-out (design). */
+  stepsPerTick: 60,
+  /** Options of an incident still waiting for the manager are scored again this often, seconds. */
+  rescoreEveryS: 30,
+  /** Assumed seconds from alert to decision and from task to acceptance inside a roll-out (synthetic). */
+  decideDelayS: 6,
+  acceptDelayS: 8,
+  /** Cost of an outcome: obstructed seconds, plus these weights on average wait (s) and peak head count or queue (design). */
+  waitWeight: 0.5,
+  peakWeight: 4,
+  /** An action must beat doing nothing by at least this much cost to be recommended (design). */
+  minGain: 6,
+} as const
+
+/** The stand-ins for the manager and the staff phone under the 'omniflow' policy (synthetic). */
+export const POLICY = {
+  decideMinS: 4.5,
+  decideMaxS: 7.5,
+  acceptMinS: 6,
+  acceptMaxS: 10,
+} as const
+
+/** When demand has fallen, people go back to the floor (deck). Design values. */
+export const RELEASE = {
+  counterQueueAtMost: 1,
+  counterForS: 90,
+  marshalQueueAtMost: 4,
+  marshalForS: 60,
+  attendantQueueAtMost: 0,
+  attendantForS: 150,
+} as const
+
+export const SIGN = {
+  /** The sign switches itself off once zone B is this full, or this little promotion stock is left (design). */
+  offAtShareB: 0.85,
+  minStock: 6,
+  /** Seconds a member of staff needs at the sign to switch it (synthetic). */
+  switchS: 4,
 } as const

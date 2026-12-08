@@ -17,7 +17,7 @@ export function Brand(): ReactNode {
   const nextTheme = theme === 'cny' ? 'raya' : 'cny'
 
   return (
-    <header className="of-brand of-card">
+    <header className="of-brand of-card" data-panel="brand">
       <BrandMark size={32} />
       <span className="of-brand__name">OmniFlow</span>
       <span className="of-pill of-pill--sim">Simulation</span>

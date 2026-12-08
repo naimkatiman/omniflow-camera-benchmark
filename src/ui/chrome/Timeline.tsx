@@ -126,7 +126,7 @@ export function Timeline(): ReactNode {
   const reset = useApp((s) => s.reset)
 
   return (
-    <section className="of-timeline of-card" data-testid="timeline" aria-label="Scenario timeline">
+    <section className="of-timeline of-card" data-testid="timeline" data-panel="timeline" aria-label="Scenario timeline">
       <div className="of-tl__transport">
         <button type="button" className="of-tl__play" data-testid="play" aria-label={playing ? 'Pause' : 'Play'} onClick={() => setPlaying(!playing)}>
           <Ico icon={playing ? Pause : Play} size={20} />

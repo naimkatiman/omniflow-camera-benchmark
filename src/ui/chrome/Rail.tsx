@@ -12,7 +12,7 @@ export function Rail(): ReactNode {
   const setStage = useApp((s) => s.setStage)
 
   return (
-    <nav className="of-rail of-card" aria-label="Shopper journey">
+    <nav className="of-rail of-card" data-panel="rail" aria-label="Shopper journey">
       {STAGES.map((s) => {
         const selected = stage === s.id
         const state = stageLook(snap, s.id)

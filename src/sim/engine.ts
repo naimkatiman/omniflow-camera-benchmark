@@ -6,18 +6,17 @@
 import { drawNextArrival } from './arrivals'
 import { arriveAtCheckout, beginService, finishPaying, stepCheckout } from './checkout'
 import { arriveAtFitting, leaveRoom, onFittingArrive, stepFitting } from './fitting'
-import { isSampleTick, pruneTimes, sampleSeries } from './history'
 import { aimAtExit, aimAtJoinPoint, beginDwell, beginStop, createShopper, endDwell } from './journey'
-import type { Pt } from './layout'
+import { ZONES, type Pt } from './layout'
 import { rebuildCrowd, turnToward, walk } from './movement'
-import { DT_S, HEAT, MOVE, QUEUE, SERIES } from './params'
+import { DT_S, MOVE, QUEUE, SIGN } from './params'
 import { FIT_SLOTS, fitJoinPoint, payJoinPoint, paySlots, slotAt, stepQueue } from './queues'
 import { stepStaff } from './staff'
 import { measureWalkway, notePass } from './walkway'
 import {
-  FIT_IN_ROOM, PAY_SERVE, PH, SUB_DWELL, indexShoppers, type Shopper, type World,
+  FIT_IN_ROOM, PAY_SERVE, PH, SUB_DWELL, ZONE_B, indexShoppers, type Shopper, type World,
 } from './world'
-import { measureZones, updateHeat } from './zones'
+import { measureZones } from './zones'
 
 const join: Pt = [0, 0]
 const SPEED_AVG_GAIN = DT_S / MOVE.stationaryTauS
@@ -27,7 +26,6 @@ function admitArrivals(w: World): void {
     const s = createShopper(w)
     w.shoppers.push(s)
     w.tally.entered++
-    w.tally.entryTimes.push(w.timeS)
     beginStop(w, s)
     drawNextArrival(w)
   }
@@ -84,6 +82,20 @@ function stepShopper(w: World, s: Shopper, self: number): void {
   }
 }
 
+/** Zone B head count at which the sign stops sending people there. */
+export const SIGN_OFF_AT_B = Math.floor(ZONES.B.capacity * SIGN.offAtShareB)
+
+/**
+ * The customer sign switches itself off once zone B is nearly full or the
+ * promotion stock there is nearly gone. It reads the zone B count on the
+ * store's own network, so this works with the uplink away.
+ */
+function stepSign(w: World): void {
+  const sign = w.sign
+  if (!sign.active) return
+  if (w.zones.counts[ZONE_B] >= SIGN_OFF_AT_B || sign.stockB <= SIGN.minStock) sign.active = false
+}
+
 function removeGone(w: World): void {
   const list = w.shoppers
   let kept = 0
@@ -91,7 +103,7 @@ function removeGone(w: World): void {
     const s = list[i]
     if (s.gone) {
       w.tally.left++
-      w.tally.exitTimes.push(w.timeS)
+      if (s.zn >= 0) w.zones.departures[s.zn]++
       continue
     }
     list[kept++] = s
@@ -99,8 +111,13 @@ function removeGone(w: World): void {
   list.length = kept
 }
 
-/** Advances the world by exactly one fixed step of DT_S seconds. */
-export function stepWorld(w: World): void {
+/**
+ * Advances the store itself by exactly one fixed step of DT_S seconds:
+ * people, staff, queues and the measurements taken of them. The console on
+ * top of it (sensing, uplink, forecasts, incidents) is stepped by
+ * control.ts, and a what-if roll-out runs this function alone.
+ */
+export function stepStore(w: World): void {
   admitArrivals(w)
   indexShoppers(w)
   rebuildCrowd(w)
@@ -124,8 +141,5 @@ export function stepWorld(w: World): void {
   removeGone(w)
   measureZones(w)
   measureWalkway(w)
-  if (w.tick % HEAT.everySteps === 0) updateHeat(w)
-  pruneTimes(w.tally.entryTimes, w.timeS, SERIES.rateWindowS)
-  pruneTimes(w.tally.exitTimes, w.timeS, SERIES.rateWindowS)
-  if (isSampleTick(w.tick, DT_S)) sampleSeries(w)
+  stepSign(w)
 }

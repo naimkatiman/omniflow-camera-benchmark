@@ -25,7 +25,7 @@ export function LinkPanel(): ReactNode {
   const sentPct = Math.max(MIN_BAR_PCT, (link.bytesSent / Math.max(1, link.bytesVideoEquivalent)) * 100)
 
   return (
-    <section className="of-panel of-card of-in" data-testid="link-panel" role="dialog" aria-label="Simulated link">
+    <section className="of-panel of-card of-in" data-testid="link-panel" data-panel="link" data-panel-fill="1" role="dialog" aria-label="Simulated link">
       <header className="of-panel__head">
         <span className={`of-link__age${link.down ? ' is-down' : ''}`} data-tip="Age of the newest observation" data-tip-pos="right">
           {link.down ? <StateGlyph kind="uncertain" size={18} /> : <Ico icon={Clock} size={16} />}

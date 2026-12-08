@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useFrame } from '@react-three/fiber'
-import type { Group } from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import type { Group, PerspectiveCamera } from 'three'
 import { useApp, type Arm } from '../state/store'
 import { CameraRig } from './CameraRig'
 import { Effects } from './Effects'
@@ -44,6 +44,21 @@ class LiveSlot extends Component<LiveSlotProps, LiveSlotState> {
 }
 
 const wantsReadyFlag = new URLSearchParams(window.location.search).get('ready') === '1'
+const wantsExport = import.meta.env.DEV && new URLSearchParams(window.location.search).get('export') === '1'
+
+/**
+ * Hands the scene to the Blender export (scripts/blender-*.mjs). The module is
+ * only ever requested from the dev server, so it is absent from a build.
+ */
+function DevExport(): null {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  useEffect(() => {
+    if (import.meta.env.DEV) void import('./bake/exportScene').then((m) => m.installExport(gl, scene, camera as PerspectiveCamera))
+  }, [gl, scene, camera])
+  return null
+}
 /** Frames to let fonts, shaders and the shadow map settle before a preview capture. */
 const READY_AFTER_FRAMES = 24
 
@@ -116,6 +131,7 @@ export function StoreScene(): ReactNode {
         </group>
       )}
       <Effects />
+      {wantsExport && <DevExport />}
     </>
   )
 }

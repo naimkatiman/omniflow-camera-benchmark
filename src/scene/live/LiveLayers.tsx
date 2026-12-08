@@ -26,6 +26,7 @@ import { Staff } from './Staff'
 import { Walkway } from './Walkway'
 import { ZoneFloors } from './ZoneFloors'
 import { ZoneGauges } from './ZoneGauges'
+import { isOff } from './diag'
 import { tickAmbient } from './shared'
 
 export interface LiveLayersProps { arm: Arm }
@@ -60,18 +61,18 @@ export function LiveLayers({ arm }: LiveLayersProps): ReactNode {
   return (
     <group>
       <AmbientClock />
-      <ZoneFloors arm={arm} />
-      <HeatLayer arm={arm} />
-      <SaleSign arm={arm} />
-      <Walkway arm={arm} />
-      <Checkout arm={arm} />
-      <Fitting arm={arm} />
-      <Entrance arm={arm} />
-      <Shoppers arm={arm} />
-      <Staff arm={arm} />
-      <LinkMarks arm={arm} />
-      <ZoneGauges arm={arm} />
-      {arm === 'main' && <Beacons />}
+      {!isOff('zonefloors') && <ZoneFloors arm={arm} />}
+      {!isOff('heatlayer') && <HeatLayer arm={arm} />}
+      {!isOff('salesign') && <SaleSign arm={arm} />}
+      {!isOff('walkway') && <Walkway arm={arm} />}
+      {!isOff('checkout') && <Checkout arm={arm} />}
+      {!isOff('fitting') && <Fitting arm={arm} />}
+      {!isOff('entrance') && <Entrance arm={arm} />}
+      {!isOff('shoppers') && <Shoppers arm={arm} />}
+      {!isOff('staff') && <Staff arm={arm} />}
+      {!isOff('linkmarks') && <LinkMarks arm={arm} />}
+      {!isOff('zonegauges') && <ZoneGauges arm={arm} />}
+      {arm === 'main' && !isOff('beacons') && <Beacons />}
       {arm === 'main' && ownsReadyFlag && <PreviewReadyFlag />}
     </group>
   )

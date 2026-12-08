@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useApp } from '../state/store'
 import { color, ease, font, radius, shadow } from '../theme/tokens'
 import { Brand } from './chrome/Brand'
@@ -13,6 +13,7 @@ import { StageDevice } from './devices/StageDevice'
 import { IncidentSlot } from './incident/IncidentSlot'
 import { pickIncident } from './lib/derive'
 import { useHotkeys, useSnap } from './lib/hooks'
+import { watchLayout } from './lib/layout'
 import { LinkPanel } from './panels/LinkPanel'
 import { PrivacyPanel } from './panels/PrivacyPanel'
 import { HatchDefs } from './widgets/glyphs'
@@ -49,7 +50,11 @@ export function Hud(): ReactNode {
   const panel = useApp((s) => s.panel)
   const stage = useApp((s) => s.stage)
   const theme = useApp((s) => s.theme)
+  const root = useRef<HTMLDivElement>(null)
   useHotkeys()
+
+  // The camera and the zone pills compose around the panels, so their boxes are measured for as long as the interface is up.
+  useEffect(() => (root.current ? watchLayout(root.current) : undefined), [])
 
   useEffect(() => {
     applyPreviewUiState()
@@ -62,17 +67,17 @@ export function Hud(): ReactNode {
   const showHeadline = !compare && panel !== 'link' && !fullCard
 
   return (
-    <div className={`of${compare ? ' of--compare' : ''}`} style={cssVars(theme)}>
+    <div ref={root} className={`of${compare ? ' of--compare' : ''}`} style={cssVars(theme)}>
       <HatchDefs />
       <div className="of-tl"><Brand /></div>
-      <div className="of-leftband">
+      <div className="of-leftband" data-band>
         <Rail />
         {panel === 'privacy' ? <PrivacyPanel /> : <StageDevice />}
       </div>
       <TopRight />
-      <div className="of-right">
-        {panel === 'link' && <LinkPanel />}
+      <div className="of-right" data-band>
         <IncidentSlot />
+        {panel === 'link' && <LinkPanel />}
         {showHeadline && <Headline />}
       </div>
       <div className="of-bottom">

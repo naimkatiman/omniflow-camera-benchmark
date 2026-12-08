@@ -74,7 +74,7 @@ export function IncidentSlot(): ReactNode {
   }
   return (
     <button
-      key={incident.id} type="button" data-testid="incident-card" data-status={incident.status}
+      key={incident.id} type="button" data-testid="incident-card" data-status={incident.status} data-panel="incident"
       className={`of-incpill of-card of-in of-in--right${incident.withheld ? ' of-inc--uncertain' : ''}`}
       aria-label={`${incidentTitle(incident)}. Open`} onClick={open}
     >

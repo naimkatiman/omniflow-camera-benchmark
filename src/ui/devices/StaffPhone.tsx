@@ -97,7 +97,7 @@ export function StaffPhone(): ReactNode {
   const progress = useRouteProgress(incident, who)
 
   return (
-    <section className="of-phone of-in of-in--left" aria-label="Staff phone">
+    <section className="of-phone of-in of-in--left" aria-label="Staff phone" data-panel="device" data-panel-fill="1">
       <div className="of-phone__screen">
         <div className="of-phone__status">
           <span className="of-strong">{mmss(snap.timeS)}</span>

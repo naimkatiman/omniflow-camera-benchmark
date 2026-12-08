@@ -3,17 +3,19 @@
  * custom properties set by Hud.tsx from src/theme/tokens.ts; no colour is
  * written in this file. One grid: 24 px outer margin, 12 px between cards,
  * 16 px inside them, and a 48 px bar height shared by the brand, the link chip
- * and the compare toggle.
+ * and the compare toggle. The right column (link chip, incident, headline
+ * numbers) is one width, and the bottom row (timeline, headline numbers) one
+ * height, so every outer edge sits on the same margin.
  */
 .of {
   --m: 24px;
   --gap: 12px;
   --pad: 16px;
   --bar: 48px;
-  --col: 360px;
+  --col: 384px;
   --rail: 76px;
   --dev: 304px;
-  --timeline-h: 100px;
+  --timeline-h: 92px;
   --hatch: repeating-linear-gradient(
     135deg,
     color-mix(in srgb, var(--uncertain) 30%, transparent) 0 1.5px,
@@ -386,7 +388,7 @@
     --col: 324px;
     --rail: 66px;
     --dev: 284px;
-    --timeline-h: 88px;
+    --timeline-h: 84px;
   }
 }
 

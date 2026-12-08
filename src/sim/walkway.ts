@@ -28,7 +28,7 @@ const LIGHTS: WalkwayLight[] = ['green', 'amber', 'red']
 export function createWalkway(): WalkwaySim {
   return {
     clearWidthM: USABLE_WIDTH_M, blockedPct: 0, light: 0, blockedS: 0, spill: 0,
-    lineEndZ: 0, passable: true, passTimes: [], redSinceSample: false,
+    lineEndZ: 0, passable: true, passTimes: [],
   }
 }
 
@@ -104,10 +104,7 @@ export function measureWalkway(w: World): void {
   wk.light = lightIndex(clear)
   wk.lineEndZ = lineEndZ
   wk.passable = clear >= WALK.minGapM
-  if (wk.light === 2) {
-    wk.blockedS += DT_S
-    wk.redSinceSample = true
-  }
+  if (wk.light === 2) wk.blockedS += DT_S
   let drop = 0
   while (drop < wk.passTimes.length && wk.passTimes[drop] < w.timeS - WALK.flowWindowS) drop++
   if (drop > 0) wk.passTimes.splice(0, drop)

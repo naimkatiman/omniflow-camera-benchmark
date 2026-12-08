@@ -1,76 +1,88 @@
-import { useMemo, type ReactNode } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing'
-import { Effect, EffectAttribute, ToneMappingMode } from 'postprocessing'
-import { Color, Uniform } from 'three'
+import { useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { Color, NeutralToneMapping } from 'three'
+import { useApp } from '../state/store'
 import { color } from '../theme/tokens'
 import { rigState } from './CameraRig'
-
-/**
- * Miniature blur: sharp across a horizontal band, softening towards the top
- * and bottom edges, the way a tilted lens renders a table-top model. A small
- * disc of taps rather than a one-direction smear, so it reads as optics.
- */
-const MINIATURE_FRAGMENT = /* glsl */ `
-uniform float strength;
-uniform float focus;
-uniform float band;
-
-void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-  float away = abs(uv.y - focus);
-  float radius = smoothstep(band, band + 0.3, away) * strength * resolution.y * 0.0044;
-  if (radius < 0.4) {
-    outputColor = inputColor;
-    return;
-  }
-  vec3 sum = inputColor.rgb;
-  for (int i = 0; i < 14; i++) {
-    float fi = float(i);
-    float angle = fi * 2.39996323;
-    vec2 tap = vec2(cos(angle), sin(angle)) * sqrt((fi + 0.5) / 14.0) * radius;
-    sum += textureLod(inputBuffer, uv + tap / resolution, 0.0).rgb;
-  }
-  outputColor = vec4(sum / 15.0, inputColor.a);
-}
-`
-
-class MiniatureEffect extends Effect {
-  constructor() {
-    super('MiniatureEffect', MINIATURE_FRAGMENT, {
-      attributes: EffectAttribute.CONVOLUTION,
-      uniforms: new Map<string, Uniform<number>>([
-        ['strength', new Uniform(0)],
-        // The store sits a little above the middle of the frame, over the timeline.
-        ['focus', new Uniform(0.52)],
-        ['band', new Uniform(0.27)],
-      ]),
-    })
-  }
-
-  set strength(value: number) {
-    const u = this.uniforms.get('strength')
-    if (u) u.value = value
-  }
-}
+import { diagNumber, isOff, publishRenderer } from './live/diag'
+import { LegacyEffects } from './live/LegacyEffects'
+import { PostChain } from './live/post'
+import { ResolutionGovernor } from './live/resolution'
 
 /** Occlusion is tinted with ink rather than black, so corners darken without going dirty. */
 const occlusionTint = new Color(color.ink).lerp(new Color(color.system), 0.12)
 
+/** Edges are antialiased once, here: the canvas itself is created without multisampling. */
+const SAMPLES = 4
+const AO_RADIUS_M = 1.2
+const AO_INTENSITY = 1
+/** The store sits a little above the middle of the frame, over the timeline. */
+const FOCUS = 0.52
+const BAND = 0.27
+
 /**
- * Post chain: screen-space ambient occlusion, the miniature blur, then the
- * neutral tone curve. Sized for an integrated GPU: half-resolution occlusion
- * with few samples, one merged effect pass.
+ * Keeps the frame rate by trading resolution: a dense screen starts below its
+ * native pixel count and the canvas steps down further while frames run late.
+ * Capture shots always render at the top level so stills are repeatable.
+ */
+function useResolutionGovernor(): void {
+  const setDpr = useThree((s) => s.setDpr)
+  const governor = useMemo(() => new ResolutionGovernor(window.devicePixelRatio), [])
+  useLayoutEffect(() => {
+    setDpr(governor.ratio)
+  }, [governor, setDpr])
+  useFrame((_, dt) => {
+    if (governor.frame(dt, useApp.getState().shot !== null)) setDpr(governor.ratio)
+  })
+}
+
+/**
+ * Diagnosis only (?off=fx): the scene straight to the canvas with the same
+ * tone curve, to measure what the post chain costs.
+ */
+function DirectRender(): null {
+  const gl = useThree((s) => s.gl)
+  useLayoutEffect(() => {
+    const previous = gl.toneMapping
+    gl.toneMapping = NeutralToneMapping
+    return () => {
+      gl.toneMapping = previous
+    }
+  }, [gl])
+  return null
+}
+
+function PostRender(): null {
+  const chain = useMemo(() => new PostChain({
+    samples: diagNumber('msaa', SAMPLES),
+    aoRadius: diagNumber('aor', AO_RADIUS_M),
+    aoIntensity: diagNumber('aoi', AO_INTENSITY),
+    aoTint: occlusionTint,
+    focus: FOCUS,
+    band: BAND,
+  }), [])
+  useEffect(() => () => chain.dispose(), [chain])
+  const occlusion = !isOff('ao')
+  const tilt = !isOff('tilt')
+  // A positive priority hands the frame's drawing to this callback.
+  useFrame((state) => {
+    chain.render(state.gl, state.scene, state.camera, tilt ? rigState.tiltShift : 0, occlusion)
+  }, 1)
+  return null
+}
+
+/**
+ * Post chain: ambient occlusion, the miniature blur, then the neutral tone
+ * curve. See live/post.ts for how it is sized for an integrated GPU.
  */
 export function Effects(): ReactNode {
-  const miniature = useMemo(() => new MiniatureEffect(), [])
-  useFrame(() => {
-    miniature.strength = rigState.tiltShift
-  })
-  return (
-    <EffectComposer multisampling={4} enableNormalPass={false}>
-      <N8AO halfRes depthAwareUpsampling aoRadius={1.2} distanceFalloff={1} intensity={3.6} aoSamples={12} denoiseSamples={6} denoiseRadius={12} color={occlusionTint} />
-      <primitive object={miniature} />
-      <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-    </EffectComposer>
-  )
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  useLayoutEffect(() => {
+    publishRenderer(gl, scene)
+    if (isOff('shadow')) gl.shadowMap.enabled = false
+  }, [gl, scene])
+  useResolutionGovernor()
+  if (diagNumber('legacy', 0) === 1) return <LegacyEffects />
+  return isOff('fx') ? <DirectRender /> : <PostRender />
 }

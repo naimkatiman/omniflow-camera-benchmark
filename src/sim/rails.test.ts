@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { planStanchions } from '../scene/live/stanchions'
 import { QUEUE_PATH_LINE, QUEUE_PATH_SERPENTINE, type Pt } from './layout'
-import { navFor } from './nav'
+import { navFor, pathLength } from './nav'
 import { MOVE, QUEUE } from './params'
 import { SERPENTINE_MOUTH, paySlots } from './queues'
 import { RAIL_HALF_M, RAIL_OFFSET_M, nearestPostM, railsOf } from './rails'
@@ -84,6 +84,17 @@ describe('stanchions as the engine sees them', () => {
           expect(way[way.length - 1]).toEqual(goal)
         }
       }
+    }
+  })
+
+  it('sends the tail of a re-laid line round by the near side of the lanes, not across the store and back', () => {
+    const nav = navFor('serpentine')
+    // The places of the straight line that stand in the walkway: the people a re-lay sends round.
+    for (const from of [[10.4, 5.45], [10.4, 6.2], [10.4, 7.7], [10.4, 9.2]] as Pt[]) {
+      const way = nav.route(from, SERPENTINE_MOUTH)
+      // West along the walkway, north past the end of the lanes: about 16 m. By the centre aisle it is 28.
+      expect(pathLength(from, way)).toBeLessThan(19)
+      for (const [x] of way) expect(x).toBeGreaterThan(4)
     }
   })
 })

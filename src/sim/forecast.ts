@@ -22,7 +22,7 @@ import { ZONE_NUMBER, checkoutState, fillState, fittingState, storeState } from 
 
 export const STATE_LADDER: readonly ZoneState[] = ['clear', 'building', 'spilling', 'blocked']
 const STATE_INDEX: Record<ZoneState, number> = { clear: 0, building: 1, spilling: 2, blocked: 3 }
-const SERVICE_PRIOR_EVENTS = FORECAST.servicePriorPerMin * FORECAST.servicePriorLaneMin
+export const SERVICE_PRIOR_EVENTS = FORECAST.servicePriorPerMin * FORECAST.servicePriorLaneMin
 /** Below this variance a band would claim a certainty no count has. */
 const MIN_VARIANCE = 0.25
 

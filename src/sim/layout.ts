@@ -85,7 +85,11 @@ export function fittingRoomDoor(i: number): Pt {
 }
 /** Fitting queue: head near the room doors, tail running east along the lane. */
 export const FITTING_QUEUE_PATH: Pt[] = [[-12.6, -6.6], [-3.2, -6.6], [-3.2, -5.0], [-12.6, -5.0]]
-export const FITTING_ATTENDANT_POST: Pt = [-13.2, -6.9]
+/**
+ * Where the fitting attendant stands: beside the first room, past the head of the queue and facing down it, more
+ * than a metre from the queue places and from the room doors so they are not taken for someone in the line.
+ */
+export const FITTING_ATTENDANT_POST: Pt = [-13.9, -7.0]
 /** The display at the fitting area entrance that shows free rooms. */
 export const FITTING_DISPLAY: Pt = [-2.4, -6.2]
 
@@ -173,7 +177,7 @@ export const NAV_EDGES: [string, string][] = [
   ['walkMid', 'aisleS'], ['aisleS', 'aisleMid'], ['aisleMid', 'aisleN'], ['aisleN', 'cLaneE'],
   ['aCentre', 'aisleMid'], ['aNorth', 'aisleN'], ['cLaneE', 'cLaneW'],
   ['aisleN', 'bSouth'], ['bSouth', 'bCentre'], ['aisleMid', 'dWest'], ['bSouth', 'dWest'],
-  ['dWest', 'dQueueTail'], ['walkMidE', 'dQueueTail'], ['dQueueTail', 'walkE'],
+  ['dWest', 'dQueueTail'], ['walkMidE', 'dQueueTail'], ['dQueueTail', 'walkE'], ['walkMidE', 'dWest'],
   ['dExitLane', 'walkE'], ['dExitLane', 'exit'],
 ]
 

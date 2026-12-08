@@ -4,8 +4,8 @@
  * everyone moves, then the store is measured.
  */
 import { drawNextArrival } from './arrivals'
-import { arriveAtCheckout, beginService, finishPaying, stepCheckout } from './checkout'
-import { arriveAtFitting, leaveRoom, onFittingArrive, stepFitting } from './fitting'
+import { arriveAtCheckout, beginService, calledToCounter, finishPaying, stepCheckout } from './checkout'
+import { arriveAtFitting, calledToRoom, leaveRoom, onFittingArrive, stepFitting } from './fitting'
 import { aimAtExit, aimAtJoinPoint, beginDwell, beginStop, createShopper, endDwell } from './journey'
 import { ENTRANCE, STORE_CAPACITY, type Pt } from './layout'
 import { rebuildCrowd } from './crowd'
@@ -191,9 +191,9 @@ export function stepStore(w: World): void {
   stepFitting(w)
   stepCheckout(w)
   // The queues shuffle before anyone walks, so someone who joins on this step is not moved twice in it.
-  stepQueue(w, w.fitting.queue, FIT_SLOTS)
+  stepQueue(w, w.fitting.queue, FIT_SLOTS, null, calledToRoom(w))
   const layout = w.checkout.layout
-  stepQueue(w, w.checkout.queue, paySlots(layout), payPath(layout))
+  stepQueue(w, w.checkout.queue, paySlots(layout), payPath(layout), calledToCounter(w))
   // Again, for the shoppers: staff have moved, people have been called out of the queues, the ropes may have changed.
   rebuildCrowd(w)
   for (let i = 0; i < n; i++) stepShopper(w, w.shoppers[i], i)

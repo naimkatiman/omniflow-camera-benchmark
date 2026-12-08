@@ -129,6 +129,89 @@ describe('two people never share a place', () => {
   })
 })
 
+describe('standing distance, against the figure that is drawn', () => {
+  /** The drawn figure is 0.31 to 0.37 m deep: two of them closer than this, centre to centre, are drawn touching. */
+  const DRAWN_APART_M = 0.5
+
+  it('keeps people on the floor at least a drawn body apart', () => {
+    expect(MOVE.keepApartM).toBeGreaterThanOrEqual(DRAWN_APART_M)
+    // Shouldering through a line with places 0.75 m apart has to stay possible: half that, less a little.
+    expect(MOVE.squeezeApartM).toBeLessThan(0.375)
+  })
+
+  it('ends a trip a body width from whoever stands at the spot, even for someone who shouldered their way up to it', () => {
+    // Seen at seed 7: a browser stopping 0.30 m from the member of staff posted at (3.4, -6.8), and staying there.
+    const w = quietWorld()
+    const stander = person(w, 0, 7, PH.browsing)
+    const walker = person(w, -0.31, 7, PH.browsing, [[0.1, 7.1]])
+    walker.slipS = 2
+    for (let i = 0; i < 40 && walker.path.length > 0; i++) stepWalkers(w)
+    expect(walker.path.length).toBe(0)
+    expect(apartM(stander, walker)).toBeGreaterThanOrEqual(MOVE.keepApartM - EPS)
+    expect(apartM(stander, walker)).toBeLessThanOrEqual(MOVE.closeEnoughM + EPS)
+    expect([stander.x, stander.z]).toEqual([0, 7])
+  })
+
+  it('lets people who all leave by the same part of the door go out one after the other, not hold each other there', () => {
+    // Seen at seed 103 with nobody acting: up to twenty people 0.30 m apart at the west end of the exit for two
+    // minutes, each kept off the last step by the others, who were waiting for the same step.
+    const w = quietWorld()
+    for (let k = 0; k < 8; k++) person(w, -2 - 0.6 * (k % 4), 6.7 + 0.6 * Math.floor(k / 4), PH.exiting, [[3, 7]])
+    let lastOutS = 0
+    for (let i = 1; i <= 60 / DT_S && w.shoppers.length > 0; i++) {
+      stepWalkers(w)
+      // Through the door is out of the store, as the engine has it.
+      const left = w.shoppers.filter((s) => s.path.length === 0)
+      if (left.length > 0) lastOutS = i * DT_S
+      w.shoppers = w.shoppers.filter((s) => s.path.length > 0)
+    }
+    expect(w.shoppers.length).toBe(0)
+    // Five metres at a walk, and a moment each at the door.
+    expect(lastOutS).toBeLessThan(25)
+  })
+
+  it('has two people who reach neighbouring spots in the same moment still end a body width apart', () => {
+    const w = quietWorld()
+    const a = person(w, -0.4, 6.8, PH.browsing, [[0, 6.85]])
+    const b = person(w, -0.4, 7.2, PH.browsing, [[0, 7.15]])
+    a.slipS = 2
+    b.slipS = 2
+    for (let i = 0; i < 80 && (a.path.length > 0 || b.path.length > 0); i++) stepWalkers(w)
+    expect(a.path.length + b.path.length).toBe(0)
+    expect(apartM(a, b)).toBeGreaterThanOrEqual(MOVE.keepApartM - EPS)
+  })
+
+  it('stops a walker a body width short of a queue across the way, then shoulders through between two of its members', () => {
+    const w = quietWorld()
+    // A line across the walkway and beyond it on both sides, places 0.75 m apart: no way round.
+    const line: Shopper[] = []
+    for (let z = 4.9; z < 9.7; z += 0.75) line.push(person(w, 0, z, PH.payQueue))
+    const walker = person(w, -3, 7.15, PH.exiting, [[3, 7.15]])
+    let closestWalking = Infinity
+    let closestEver = Infinity
+    let stoodOffS = 0
+    for (let i = 0; i < 400 && walker.path.length > 0; i++) {
+      const shouldering = walker.slipS > 0 || walker.jamS >= MOVE.giveWayAfterS
+      stepWalkers(w)
+      const nearest = Math.min(...line.map((m) => apartM(m, walker)))
+      closestEver = Math.min(closestEver, nearest)
+      if (!shouldering) {
+        closestWalking = Math.min(closestWalking, nearest)
+        if (nearest < 0.8) stoodOffS += DT_S
+      }
+    }
+    expect(walker.path.length).toBe(0)
+    expect(walker.x).toBeCloseTo(3, 6)
+    // Walking normally they never come nearer than a body width, and they do wait there before pushing through.
+    expect(closestWalking).toBeGreaterThanOrEqual(MOVE.keepApartM - EPS)
+    expect(stoodOffS).toBeGreaterThan(1)
+    // Shouldering through, never nearer than shoulder to shoulder.
+    expect(closestEver).toBeGreaterThanOrEqual(MOVE.squeezeApartM - EPS)
+    expect(closestEver).toBeLessThan(MOVE.keepApartM)
+    for (const m of line) expect(m.x).toBe(0)
+  })
+})
+
 interface MotionLog {
   closestPairM: number
   closestPostM: number

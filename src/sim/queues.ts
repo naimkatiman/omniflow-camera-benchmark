@@ -17,7 +17,7 @@ import { dist, headingOf, pointAlong, polylineLength, queueSlots } from './geome
 import { turnToward } from './movement'
 import { DT_S, QUEUE } from './params'
 import type { QueueLayout } from './types'
-import { shopperById, type World } from './world'
+import { shopperById, type Mover, type World } from './world'
 
 export const FIT_SLOTS: Pt[] = queueSlots(FITTING_QUEUE_PATH, QUEUE_SPACING_M)
 
@@ -54,6 +54,10 @@ export const SERPENTINE_MOUTH: Pt = ((): Pt => {
 const MOUTH_REACH_M = 0.35
 /** A member this close to a polyline is walking on it, metres. */
 const ON_PATH_M = 0.08
+/** A member further than this from their place is walking to it, not shuffling up, metres. */
+const FAR_M = QUEUE_SPACING_M * 1.6
+/** Two members count as standing the other way round in a lane only when they are further apart along it than this, metres. */
+const ORDER_SLACK_M = 0.1
 
 export function paySlots(layout: QueueLayout): Pt[] {
   return layout === 'line' ? LINE_SLOTS : SERPENTINE_SLOTS
@@ -184,16 +188,49 @@ function laneStep(path: readonly Pt[], x: number, z: number, slotS: number, step
 
 const next: Pt = [0, 0]
 
+/** How far a member still has to go along the queue line, from the head: further for someone not yet at its far end. */
+function lineOrderM(path: readonly Pt[], x: number, z: number): number {
+  nearestOnPath(path, x, z)
+  return nearS + nearD
+}
+
+/**
+ * Two people who stepped into a roped lane almost together walk it in the order they stand in, whoever was counted
+ * first: nobody overtakes inside a lane. Looks at neighbours in the order who are both still walking to their
+ * places, and swaps the pair that stands the other way round.
+ */
+function keepLaneOrder(w: World, ids: number[], slots: readonly Pt[], path: readonly Pt[]): void {
+  for (let k = 1; k < ids.length; k++) {
+    const ahead = shopperById(w, ids[k - 1])
+    const behind = shopperById(w, ids[k])
+    if (ahead === null || behind === null) continue
+    const aSlot = slotAt(slots, k - 1)
+    const bSlot = slotAt(slots, k)
+    if (dist(ahead.x, ahead.z, aSlot[0], aSlot[1]) <= FAR_M || dist(behind.x, behind.z, bSlot[0], bSlot[1]) <= FAR_M) continue
+    if (lineOrderM(path, behind.x, behind.z) < lineOrderM(path, ahead.x, ahead.z) - ORDER_SLACK_M) {
+      ids[k - 1] = behind.id
+      ids[k] = ahead.id
+    }
+  }
+}
+
 /**
  * Moves every member one step toward its slot. Members go head first and
  * never close in on the person ahead, which gives the accordion wave of a
  * real line. A member far from its slot (they have just entered the
  * serpentine) walks there at a brisker pace, along the lanes when the
- * queue's polyline is given.
+ * queue's polyline is given. Someone who joined from beside the person
+ * ahead goes round them at the distance they already are, not through.
+ * `lead` is whoever has just been called out of the queue and is still
+ * walking away from its head: the new head keeps the same gap to them.
  */
-export function stepQueue(w: World, ids: readonly number[], slots: readonly Pt[], path: readonly Pt[] | null = null): void {
-  let aheadX = 0
-  let aheadZ = 0
+export function stepQueue(
+  w: World, ids: number[], slots: readonly Pt[], path: readonly Pt[] | null = null, lead: Mover | null = null,
+): void {
+  if (path !== null) keepLaneOrder(w, ids, slots, path)
+  let aheadX = lead === null ? 0 : lead.x
+  let aheadZ = lead === null ? 0 : lead.z
+  let hasAhead = lead !== null
   for (let k = 0; k < ids.length; k++) {
     const s = shopperById(w, ids[k])
     if (s === null) continue
@@ -203,7 +240,7 @@ export function stepQueue(w: World, ids: readonly number[], slots: readonly Pt[]
     const d = Math.hypot(dx, dz)
     let moved = false
     if (d > 0.01) {
-      const far = d > QUEUE_SPACING_M * 1.6
+      const far = d > FAR_M
       const step = Math.min(d, (far ? QUEUE.reformSpeed : QUEUE.shuffleSpeed) * DT_S)
       if (far && path !== null) {
         laneStep(path, s.x, s.z, Math.min(k, slots.length - 1) * QUEUE_SPACING_M, step, next)
@@ -211,8 +248,18 @@ export function stepQueue(w: World, ids: readonly number[], slots: readonly Pt[]
         next[0] = s.x + (dx / d) * step
         next[1] = s.z + (dz / d) * step
       }
-      const gapNow = k > 0 ? dist(s.x, s.z, aheadX, aheadZ) : Infinity
-      const gapNext = k > 0 ? dist(next[0], next[1], aheadX, aheadZ) : Infinity
+      const gapNow = hasAhead ? dist(s.x, s.z, aheadX, aheadZ) : Infinity
+      let gapNext = hasAhead ? dist(next[0], next[1], aheadX, aheadZ) : Infinity
+      if (gapNext < QUEUE.minGapM && gapNext < gapNow && gapNext > 1e-6 && gapNow < QUEUE.minGapM) {
+        // Already inside the gap, beside the person ahead: go round them at this distance, if that leads to the place.
+        const roundX = aheadX + ((next[0] - aheadX) * gapNow) / gapNext
+        const roundZ = aheadZ + ((next[1] - aheadZ) * gapNow) / gapNext
+        if (dist(roundX, roundZ, slot[0], slot[1]) < d - 1e-6) {
+          next[0] = roundX
+          next[1] = roundZ
+          gapNext = gapNow
+        }
+      }
       if (gapNext >= QUEUE.minGapM || gapNext >= gapNow) {
         s.vx = (next[0] - s.x) / DT_S
         s.vz = (next[1] - s.z) / DT_S
@@ -234,5 +281,6 @@ export function stepQueue(w: World, ids: readonly number[], slots: readonly Pt[]
     else if (fx !== 0 || fz !== 0) turnToward(s, headingOf(fx, fz))
     aheadX = s.x
     aheadZ = s.z
+    hasAhead = true
   }
 }

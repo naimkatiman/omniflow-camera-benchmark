@@ -14,12 +14,15 @@
  * the store forecast for the entrance. The verdict is part of the outcome:
  * an action that was carried out and changed nothing says so.
  */
-import type { HistorySim, RuleKey, ScoreSet } from './controlState'
+import { NODE, type HistorySim, type RuleKey, type ScoreSet } from './controlState'
+import { ratePerMin, rateVariance } from './estimate'
+import { SERVICE_PRIOR_EVENTS, bandHalfWidth } from './forecast'
 import { CLEAR_WIDTH_AMBER_M, ZONES } from './layout'
-import { RULES, SENSE, SERIES } from './params'
+import { ageOfNode } from './observe'
+import { FORECAST, RULES, SENSE, SERIES } from './params'
 import { observedMetric, symptomOf } from './rules'
 import type { ActionId, Incident } from './types'
-import { ZONE_A, type World } from './world'
+import { ZONE_A, ZONE_C, type World } from './world'
 
 /** Rows kept: the span before an action, the span after it, and a margin. */
 const KEEP_ROWS = Math.ceil((2 * RULES.verifyAfterS + 60) / SENSE.everyS)
@@ -110,10 +113,54 @@ export function outcomeOf(w: World, rule: RuleKey, actionedAtS: number): NonNull
   return { ...spans, improved: verdictOf(spans) }
 }
 
+/** The observed rates at which the rule's own measure goes up and down, per minute, with their variances and the age of their source. */
+function ratesOf(w: World, rule: RuleKey): { up: number; down: number; varUp: number; varDown: number; ageS: number } {
+  const { est, obs } = w.control
+  if (rule === 'pay' || rule === 'lane') {
+    // The queue grows by joins and shrinks by payments at the open lanes.
+    const lanes = Math.max(1, obs.lanesOpen)
+    return {
+      up: ratePerMin(est.payJoin), varUp: rateVariance(est.payJoin),
+      down: lanes * ratePerMin(est.payDone, SERVICE_PRIOR_EVENTS, FORECAST.servicePriorLaneMin),
+      varDown: lanes * lanes * rateVariance(est.payDone, SERVICE_PRIOR_EVENTS, FORECAST.servicePriorLaneMin),
+      ageS: ageOfNode(w, NODE.camD),
+    }
+  }
+  if (rule === 'enter') {
+    return {
+      up: ratePerMin(est.storeIn), varUp: rateVariance(est.storeIn), down: ratePerMin(est.storeOut),
+      varDown: rateVariance(est.storeOut), ageS: ageOfNode(w, NODE.door),
+    }
+  }
+  const zn = rule === 'browse' ? ZONE_A : ZONE_C
+  return {
+    up: ratePerMin(est.zoneIn[zn]), varUp: rateVariance(est.zoneIn[zn]), down: ratePerMin(est.zoneOut[zn]),
+    varDown: rateVariance(est.zoneOut[zn]), ageS: ageOfNode(w, rule === 'browse' ? NODE.camA : NODE.camC),
+  }
+}
+
+/**
+ * The 10 to 90 percent band of a predicted curve, sample for sample. The curve is one roll-out; the band is how
+ * far the count can drift from it by chance, worked out the way every forecast band here is (forecast.ts): the
+ * Poisson spread of people coming and going at the observed rates over the time elapsed, plus how well those rates
+ * are known, wider on old data. It starts narrow at the decision and widens along the curve.
+ */
+export function bandAround(w: World, rule: RuleKey, predicted: readonly number[]): { lo: number[]; hi: number[] } {
+  const r = ratesOf(w, rule)
+  const lo: number[] = []
+  const hi: number[] = []
+  for (let i = 0; i < predicted.length; i++) {
+    const half = bandHalfWidth(r.up, r.down, r.varUp, r.varDown, (i * SERIES.everyS) / 60, r.ageS)
+    lo.push(Math.max(0, Math.round((predicted[i] - half) * 10) / 10))
+    hi.push(Math.round((predicted[i] + half) * 10) / 10)
+  }
+  return { lo, hi }
+}
+
 /**
  * Freezes the forecast receipt at decision time: the predicted curve with
- * the chosen action and the curve with nothing done, both from the latest
- * scoring and cut to start now, plus the first observed sample.
+ * the chosen action and its band, and the curve with nothing done, both
+ * from the latest scoring and cut to start now, plus the first observed sample.
  */
 export function receiptAt(w: World, rule: RuleKey, score: ScoreSet | null, action: ActionId): Incident['receipt'] {
   if (score === null) return null
@@ -122,7 +169,8 @@ export function receiptAt(w: World, rule: RuleKey, score: ScoreSet | null, actio
   if (chosen === undefined || none === undefined) return null
   // The scoring started a little before the decision: skip the samples that are already in the past.
   const skip = Math.min(none.curve.length - 1, Math.max(0, Math.round((w.timeS - score.atS) / SERIES.everyS)))
-  return { predicted: chosen.curve.slice(skip), noAction: none.curve.slice(skip), actual: [observedMetric(w, rule)] }
+  const predicted = chosen.curve.slice(skip)
+  return { predicted, noAction: none.curve.slice(skip), actual: [observedMetric(w, rule)], ...bandAround(w, rule, predicted) }
 }
 
 /** Adds the next observed sample to a receipt when it is due. Returns true if it did. */

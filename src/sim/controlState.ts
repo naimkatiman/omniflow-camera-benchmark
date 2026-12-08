@@ -10,7 +10,7 @@
  */
 import { FITTING_ROOM_COUNT } from './layout'
 import type {
-  ActionId, Incident, LinkProfileId, Policy, SimEvent, ZoneForecast,
+  ActionId, Incident, LinkProfileId, Measure, Policy, SimEvent, ZoneForecast,
 } from './types'
 import type { World } from './world'
 
@@ -146,6 +146,8 @@ export interface ScoreSet {
   atS: number
   options: Scored[]
   recommended: ActionId
+  /** The number the options are listed by: where the recommendation gains most. */
+  compare: Measure
 }
 
 /** What is read off a roll-out world while it runs, for one rule. */

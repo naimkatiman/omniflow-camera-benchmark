@@ -131,8 +131,12 @@ export const MOVE = {
   /** People closer than this push each other apart, metres (design). */
   separationRadiusM: 0.72,
   separationGain: 1.25,
-  /** Two people on the floor never stand or pass closer than this, centre to centre: two body radii, metres (design). */
-  keepApartM: 0.44,
+  /**
+   * Two people on the floor never stand or pass closer than this, centre to centre, metres (design). Set by the
+   * figure that is drawn: 0.31 to 0.37 m deep and 0.53 to 0.68 m across the arms, so two of them closer than
+   * half a metre are drawn touching.
+   */
+  keepApartM: 0.5,
   /** Someone held up long enough turns sideways and shoulders past at this distance instead, metres (design). */
   squeezeApartM: 0.3,
   /** A walker whose spot is taken by someone standing there stops this close to it and calls the trip done (design). */

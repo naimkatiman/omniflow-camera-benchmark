@@ -6,10 +6,10 @@
  * tell when its last copy is out of date.
  */
 import { CANDIDATES, planAction, withdrawTask } from './actions'
-import { ruleIndex, type IncidentSim, type RuleKey, type RuleSim, type ScoreSet } from './controlState'
+import { ruleIndex, type IncidentSim, type RuleKey, type RuleSim, type Scored, type ScoreSet } from './controlState'
 import { logEvent } from './events'
 import { cancelScore } from './rollout'
-import type { ActionOption, AreaId, Confidence, Incident, IncidentStatus, StageId } from './types'
+import type { ActionOption, AreaId, Confidence, Incident, IncidentStatus, Measure, StageId } from './types'
 import { staffById, type World } from './world'
 
 const OPEN: readonly IncidentStatus[] = ['new', 'watching', 'dispatched', 'accepted', 'actioned']
@@ -40,13 +40,42 @@ export function ruleOf(w: World, key: RuleKey): RuleSim {
   return w.control.rules[ruleIndex(key)]
 }
 
-/** The options of an incident as scored by the roll-outs, in listing order, with the one recommendation marked. */
-export function optionsFromScore(score: ScoreSet): ActionOption[] {
+/** What it means, rule by rule, that an action leaves the symptom lasting as long as doing nothing does. */
+const SYMPTOM_STAYS: Record<RuleKey, string> = {
+  pay: 'line_stays_in_walkway', lane: 'line_stays_in_walkway', enter: 'line_stays_in_walkway',
+  browse: 'zone_stays_over_limit', fit: 'queue_stays_long',
+}
+
+/** Why a possible action does no better than doing nothing on the number the alert is listed by, or null when it does. */
+function noGainOf(o: Scored, none: Scored | undefined, by: Measure, rule: RuleKey): string | null {
+  if (!o.feasible || o.id === 'no_action' || none === undefined || o[by] < none[by]) return null
+  if (by === 'waitS') return 'wait_no_shorter'
+  if (by === 'peak') return 'peak_no_lower'
+  // No symptom predicted with or without the action: there was nothing for it to gain.
+  return o.blockedS === 0 && none.blockedS === 0 ? 'none_expected' : SYMPTOM_STAYS[rule]
+}
+
+/**
+ * The options of an incident as scored by the roll-outs, in listing order, with the one recommendation marked and,
+ * on every possible action that is no better than doing nothing on the number they are listed by, the reason.
+ */
+export function optionsFromScore(score: ScoreSet, rule: RuleKey, by: Measure = score.compare): ActionOption[] {
+  const none = score.options.find((o) => o.id === 'no_action')
   return score.options.map((o) => ({
     id: o.id, feasible: o.feasible, blocker: o.blocker,
     predicted: { blockedS: o.blockedS, waitS: o.waitS, peak: o.peak },
-    staffMoves: o.staffMoves, recommended: o.id === score.recommended,
+    staffMoves: o.staffMoves, recommended: o.id === score.recommended, noGain: noGainOf(o, none, by, rule),
   }))
+}
+
+/**
+ * Puts a scoring on an incident: its options and the number they are listed by. A later scoring that recommends
+ * nothing keeps the number the alert has been listed by so far.
+ */
+export function showScore(inc: IncidentSim, score: ScoreSet, rule: RuleKey): void {
+  const p = inc.pub
+  if (score.recommended !== 'no_action') p.compare = score.compare
+  p.options = optionsFromScore(score, rule, p.compare)
 }
 
 /**
@@ -58,13 +87,13 @@ export function withheldOptions(w: World, rule: RuleKey): ActionOption[] {
   const look = planAction(w, 'verify_on_floor', rule)
   const options: ActionOption[] = [{
     id: 'verify_on_floor', feasible: look.feasible, blocker: look.blocker, predicted: { ...NO_PREDICTION },
-    staffMoves: 1, recommended: look.feasible,
+    staffMoves: 1, recommended: look.feasible, noGain: null,
   }]
   for (const id of CANDIDATES[rule]) {
     const none = id === 'no_action'
     options.push({
       id, feasible: none, blocker: none ? null : 'stale_data', predicted: { ...NO_PREDICTION }, staffMoves: none ? 0 : 1,
-      recommended: false,
+      recommended: false, noGain: null,
     })
   }
   return options
@@ -79,6 +108,7 @@ export interface NewIncident {
   confidence: Confidence
   evidence: Incident['evidence']
   options: ActionOption[]
+  compare: Measure
   withheld: boolean
   score: ScoreSet | null
   parentId: string | null
@@ -92,7 +122,7 @@ export function addIncident(w: World, init: NewIncident): IncidentSim {
     id: `inc-${init.stage}-${ctl.nextIncident++}`, stage: init.stage, area: init.area, status: 'new',
     confidence: init.confidence, rule: init.ruleName, raisedAtS: now, decidedAtS: null, actionedAtS: null,
     clearedAtS: null, onsetToAlertS: Math.max(0, now - init.onsetS), evidence: init.evidence, options: init.options,
-    chosen: null, staffId: null, withheld: init.withheld, receipt: null, outcome: null,
+    compare: init.compare, chosen: null, staffId: null, declined: false, withheld: init.withheld, receipt: null, outcome: null,
   }
   const inc: IncidentSim = {
     pub, rule: init.rule, rev: 0, onsetS: init.onsetS, score: init.score,
@@ -135,6 +165,7 @@ export function backToNew(w: World, inc: IncidentSim): void {
   inc.autoReadyAtS = -1
   inc.newSinceS = w.timeS
   inc.escalated = false
+  p.declined = false
   touch(inc)
 }
 
@@ -143,6 +174,7 @@ export function closeIncident(w: World, inc: IncidentSim, status: 'cleared' | 'd
   const p = inc.pub
   releaseStaff(w, inc)
   p.status = status
+  p.declined = false
   if (status === 'cleared') p.clearedAtS = w.timeS
   if (inc.rule !== 'staff') {
     const rule = ruleOf(w, inc.rule)

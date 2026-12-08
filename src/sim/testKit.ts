@@ -21,6 +21,35 @@ export function quietWorld(policy: Policy = 'manual', seed = 3): World {
   return createWorld({ seed, policy })
 }
 
+/** Worlds whose roll-outs are left exactly as they come out. */
+const scoredAsIs = new WeakSet<World>()
+
+/** Marks a world as one whose roll-outs the kit leaves alone (see assumeGain). Returns the same world. */
+export function asScored(w: World): World {
+  scoredAsIs.add(w)
+  return w
+}
+
+/** What the kit says the first possible action saves, in symptom seconds. */
+const ASSUMED_GAIN_S = 120
+
+/**
+ * The store of a unit test is calm: the test only tells the console that there is trouble. Its roll-outs therefore
+ * find nothing to gain, and an alert is not raised when nothing beats doing nothing. So the kit also states what
+ * the roll-outs found: the first action that can be taken shortens the symptom, and is recommended for it.
+ */
+function assumeGain(w: World): void {
+  if (scoredAsIs.has(w)) return
+  for (const set of w.control.scores) {
+    if (set === null || set.recommended !== 'no_action') continue
+    const first = set.options.find((o) => o.feasible && o.id !== 'no_action')
+    if (first === undefined) continue
+    for (const o of set.options) if (o !== first) o.blockedS += ASSUMED_GAIN_S
+    set.recommended = first.id
+    set.compare = 'blockedS'
+  }
+}
+
 export type Observe = (obs: ObsSim, fc: ForecastSim) => void
 
 /**
@@ -35,6 +64,7 @@ export function second(w: World, observe: Observe, fresh = true): void {
   if (fresh) obs.capS.fill(w.timeS)
   tickIncidents(w)
   for (let i = 0; i < JOB_SLICES; i++) stepJobs(w)
+  assumeGain(w)
 }
 
 export function seconds(w: World, n: number, observe: Observe, fresh = true): void {

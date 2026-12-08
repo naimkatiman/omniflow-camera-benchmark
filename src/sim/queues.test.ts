@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { dist, pointAlong, polylineLength, queueSlots } from './geometry'
 import {
-  FITTING_QUEUE_PATH, QUEUE_PATH_LINE, QUEUE_PATH_SERPENTINE, QUEUE_SPACING_M, STORE, WALKWAY, ZONES, type Pt,
+  FITTING_ATTENDANT_POST, FITTING_QUEUE_PATH, FITTING_ROOM_COUNT, QUEUE_PATH_LINE, QUEUE_PATH_SERPENTINE, QUEUE_SPACING_M, STORE,
+  WALKWAY, ZONES, fittingRoomDoor, type Pt,
 } from './layout'
-import { arriveAtCheckout, setQueueLayout } from './checkout'
+import { arriveAtCheckout, payQueueCount, setQueueLayout } from './checkout'
 import { createShopper } from './journey'
 import { insideFixtureBody, navFor } from './nav'
 import { DT_S, MOVE, QUEUE } from './params'
@@ -12,6 +13,8 @@ import {
   payJoinReached, payPath, paySlots, slotAt, slotsInThroughRoute, stepQueue,
 } from './queues'
 import { RAIL_HALF_M, RAIL_OFFSET_M, nearestPostM } from './rails'
+import { storeMetric } from './rules'
+import { senseTick } from './sense'
 import { quietWorld } from './testKit'
 import type { QueueLayout } from './types'
 import { PH, indexShoppers, shopperById, type Shopper, type World } from './world'
@@ -230,6 +233,26 @@ describe('re-laying the queue', () => {
     expect(w.checkout.balked).toBe(balkedBefore)
   })
 
+  it('still counts the people sent round as queueing: the queue does not read shorter because it was re-laid', () => {
+    const w = storeWithQueue('line', LINE_SLOTS.slice(0, 13))
+    expect(payQueueCount(w)).toBe(13)
+    setQueueLayout(w, 'serpentine')
+    // Seven keep their places, six walk round to the way in. All thirteen are still waiting to pay.
+    expect(w.checkout.queue.length).toBe(7)
+    expect(payQueueCount(w)).toBe(13)
+    expect(storeMetric(w, 'pay')).toBe(13)
+    const camD = senseTick(w).find((e) => e.area === 'D')
+    expect(camD?.payload.queueLen).toBe(13)
+    const last = members(w).length
+    expect(last).toBe(7)
+    // One of them gets back: one more in line, the same number waiting.
+    const back = w.shoppers.find((s) => s.rejoining)
+    if (back === undefined) throw new Error('nobody was sent round')
+    arriveAtCheckout(w, back)
+    expect(w.checkout.queue.length).toBe(8)
+    expect(payQueueCount(w)).toBe(13)
+  })
+
   it('does the same when the serpentine is taken down, and nothing when the layout does not change', () => {
     const w = storeWithQueue('serpentine', SERPENTINE_SLOTS.slice(0, 12))
     const all = members(w)
@@ -291,6 +314,78 @@ describe('walking the lanes', () => {
       }
     }
     queue.forEach((s, k) => expect(dist(s.x, s.z, slots[k][0], slots[k][1])).toBeLessThan(0.02))
+  })
+})
+
+describe('bodies in a queue', () => {
+  function members(w: World): Shopper[] {
+    return w.checkout.queue.map((id) => shopperById(w, id)).filter((s): s is Shopper => s !== null)
+  }
+
+  it('gets someone who joined from beside the person ahead onto their own place, round them and not through', () => {
+    // Seen at seed 101 with OmniFlow, 876 s: (9.96, 0.96) beside (10.40, 0.95), both standing, for 25 seconds.
+    const w = storeWithQueue('line', [LINE_SLOTS[0], LINE_SLOTS[1], [9.96, 0.96]])
+    const [, ahead, joiner] = members(w)
+    const startGap = dist(joiner.x, joiner.z, ahead.x, ahead.z)
+    for (let step = 0; step < 60; step++) {
+      stepQueue(w, w.checkout.queue, LINE_SLOTS, payPath('line'))
+      expect(dist(joiner.x, joiner.z, ahead.x, ahead.z)).toBeGreaterThanOrEqual(startGap - 1e-9)
+    }
+    expect(dist(joiner.x, joiner.z, LINE_SLOTS[2][0], LINE_SLOTS[2][1])).toBeLessThan(0.02)
+    expect([ahead.x, ahead.z]).toEqual(LINE_SLOTS[1])
+  })
+
+  it('has two people who step into the serpentine together walk the lanes one behind the other, not as one', () => {
+    // Seen at seed 104 with OmniFlow, 1260 s: the later of two was a step further in, and they walked 24 m a quarter metre apart.
+    const w = storeWithQueue('serpentine', [...SERPENTINE_SLOTS.slice(0, 6), [6.14, -1.67], [6.2, -1.4]])
+    const all = members(w)
+    const first = all[6]
+    const second = all[7]
+    let closestAfterStart = Infinity
+    for (let step = 0; step < 400; step++) {
+      stepQueue(w, w.checkout.queue, SERPENTINE_SLOTS, payPath('serpentine'))
+      // The first two seconds are for the one behind to drop back.
+      if (step >= 2 / DT_S) closestAfterStart = Math.min(closestAfterStart, dist(first.x, first.z, second.x, second.z))
+    }
+    expect(closestAfterStart).toBeGreaterThanOrEqual(QUEUE.minGapM - 1e-9)
+    // Whoever was further in keeps the place ahead: nobody overtakes inside a roped lane.
+    expect(w.checkout.queue.slice(6)).toEqual([second.id, first.id])
+    expect(dist(second.x, second.z, SERPENTINE_SLOTS[6][0], SERPENTINE_SLOTS[6][1])).toBeLessThan(0.02)
+    expect(dist(first.x, first.z, SERPENTINE_SLOTS[7][0], SERPENTINE_SLOTS[7][1])).toBeLessThan(0.02)
+  })
+
+  it('keeps the next in line off the heels of the person just called to a counter', () => {
+    const w = storeWithQueue('line', LINE_SLOTS.slice(1, 5))
+    // Called a moment ago: one slow step away from the front place, on the way to a counter.
+    const called = createShopper(w)
+    called.x = LINE_SLOTS[0][0] + 0.1
+    called.z = LINE_SLOTS[0][1]
+    called.phase = PH.paying
+    w.shoppers.push(called)
+    indexShoppers(w)
+    const next = members(w)[0]
+    for (let step = 0; step < 8; step++) {
+      stepQueue(w, w.checkout.queue, LINE_SLOTS, payPath('line'), called)
+      expect(dist(next.x, next.z, called.x, called.z)).toBeGreaterThanOrEqual(QUEUE.minGapM - 1e-9)
+    }
+    // Once they have walked on, the line moves up.
+    called.x += 2
+    for (let step = 0; step < 40; step++) stepQueue(w, w.checkout.queue, LINE_SLOTS, payPath('line'), called)
+    expect(dist(next.x, next.z, LINE_SLOTS[0][0], LINE_SLOTS[0][1])).toBeLessThan(0.02)
+  })
+})
+
+describe('the fitting attendant', () => {
+  it('is posted beside the first room, clear of the queue and of the doors, not standing in the line', () => {
+    const [px, pz] = FITTING_ATTENDANT_POST
+    for (const [x, z] of FIT_SLOTS) expect(dist(px, pz, x, z)).toBeGreaterThanOrEqual(1)
+    for (let i = 0; i < FITTING_ROOM_COUNT; i++) {
+      const [dx, dz] = fittingRoomDoor(i)
+      expect(dist(px, pz, dx, dz)).toBeGreaterThanOrEqual(1)
+    }
+    expect(navFor('line').insideFixtureClearance(px, pz)).toBe(false)
+    // Still at the head of the queue, where the next customer is sent from.
+    expect(dist(px, pz, FIT_SLOTS[0][0], FIT_SLOTS[0][1])).toBeLessThan(2)
   })
 })
 

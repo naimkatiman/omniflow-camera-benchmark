@@ -20,7 +20,7 @@ import {
 import { stepStore } from './engine'
 import { DT_S, OPTIMISER, RULES, SERIES } from './params'
 import { storeMetric } from './rules'
-import type { ActionId } from './types'
+import type { ActionId, Measure } from './types'
 import { ZONE_A, type World } from './world'
 
 /** The rule's running symptom counter in a store, where the store keeps one. */
@@ -113,6 +113,33 @@ export function recommend(options: readonly Scored[]): ActionId {
   return best
 }
 
+const MEASURES: readonly Measure[] = ['blockedS', 'waitS', 'peak']
+/** What a unit of each number costs: the weights of costOf. */
+const WEIGHT: Record<Measure, number> = { blockedS: 1, waitS: OPTIMISER.waitWeight, peak: OPTIMISER.peakWeight }
+
+/**
+ * The number an alert's options are listed by: the one that carries most of
+ * the recommendation's gain over doing nothing, at the optimiser's own
+ * weights. A queue that stays long with or without an attendant is no way
+ * to compare the two; the wait is. With nothing recommended it is the
+ * symptom time.
+ */
+export function compareBy(options: readonly Scored[], recommended: ActionId): Measure {
+  const none = options.find((o) => o.id === 'no_action')
+  const best = options.find((o) => o.id === recommended)
+  let by: Measure = 'blockedS'
+  if (none === undefined || best === undefined || recommended === 'no_action') return by
+  let most = 0
+  for (const m of MEASURES) {
+    const gain = (none[m] - best[m]) * WEIGHT[m]
+    if (gain > most) {
+      most = gain
+      by = m
+    }
+  }
+  return by
+}
+
 function publish(w: World, job: Job, jr: JobRule): void {
   const trunk = outcome(job.trunk, jr.probe, jr.rule, { action: 'no_action', feasible: true, blocker: null, staffMoves: 0 })
   const options: Scored[] = jr.forks.map((f) => {
@@ -121,7 +148,8 @@ function publish(w: World, job: Job, jr: JobRule): void {
     return outcome(f.world, f.probe, jr.rule, f)
   })
   options.push(trunk)
-  const set: ScoreSet = { atS: job.startedS, options, recommended: recommend(options) }
+  const recommended = recommend(options)
+  const set: ScoreSet = { atS: job.startedS, options, recommended, compare: compareBy(options, recommended) }
   w.control.scores[ruleIndex(jr.rule)] = set
   jr.published = true
   for (const f of jr.forks) f.world = null

@@ -27,6 +27,7 @@ import { ageOfNode, observedFittingCount, oldestAgeS, qualityOfAge } from './obs
 import { MOVE, SENSE, WALK } from './params'
 import { inThroughRoute } from './queues'
 import { dispatchRoute } from './staff'
+import { shownState, stageViews } from './stages'
 import {
   MOTION_BLOCKING, MOTION_WAIT, MOTION_WALK,
   type CheckoutView, type FittingView, type Incident, type LinkView, type Metrics, type RoomState,
@@ -99,7 +100,7 @@ function fillHeat(w: World, buf: SnapshotBuffers): Float32Array {
   return out
 }
 
-function zoneView(w: World, id: ZoneId): ZoneView {
+function zoneView(w: World, id: ZoneId, incidents: readonly Incident[]): ZoneView {
   const def = ZONES[id]
   const zn = ZONE_NUMBER[id]
   const obs = w.control.obs
@@ -108,19 +109,21 @@ function zoneView(w: World, id: ZoneId): ZoneView {
   const ageS = ageOfNode(w, CAM_OF_ZONE[id])
   const f = w.control.fc.zone[zn]
   return {
-    id, count, trueCount: w.zones.counts[zn], capacity: def.capacity, state: STATE_LADDER[w.control.fc.state[zn]],
+    id, count, trueCount: w.zones.counts[zn], capacity: def.capacity,
+    // Never clear while an alert about this zone is open (stages.ts).
+    state: shownState(id, STATE_LADDER[w.control.fc.state[zn]], incidents),
     quality: qualityOfAge(ageS), ageS, areaM2: area, m2PerPerson: area / Math.max(1, count),
     forecast: { h2: f.h2, h5: f.h5, h10: f.h10, lo5: f.lo5, hi5: f.hi5 }, overCapS: w.zones.overCapS[zn],
   }
 }
 
-function storeView(w: World): StoreView {
+function storeView(w: World, incidents: readonly Incident[]): StoreView {
   const { obs, fc } = w.control
   const ageS = ageOfNode(w, NODE.door)
   return {
     inside: obs.inside, capacity: STORE_CAPACITY, inPerMin: fc.storeIn, outPerMin: fc.storeOut,
     forecast5: fc.store5, forecastLo: fc.storeLo, forecastHi: fc.storeHi,
-    state: STATE_LADDER[fc.state[0]], quality: qualityOfAge(ageS), ageS,
+    state: shownState('store', STATE_LADDER[fc.state[0]], incidents), quality: qualityOfAge(ageS), ageS,
   }
 }
 
@@ -200,7 +203,10 @@ function copyIncident(i: Incident): Incident {
     options: i.options.map((o) => ({ ...o, predicted: { ...o.predicted } })),
     receipt: i.receipt === null
       ? null
-      : { predicted: i.receipt.predicted.slice(), noAction: i.receipt.noAction.slice(), actual: i.receipt.actual.slice() },
+      : {
+          predicted: i.receipt.predicted.slice(), noAction: i.receipt.noAction.slice(), actual: i.receipt.actual.slice(),
+          lo: i.receipt.lo?.slice(), hi: i.receipt.hi?.slice(),
+        },
     outcome: i.outcome === null ? null : { ...i.outcome },
   }
 }
@@ -218,22 +224,25 @@ function incidentViews(list: readonly IncidentSim[], buf: SnapshotBuffers): Inci
 
 export function buildSnapshot(w: World, buf: SnapshotBuffers): Snapshot {
   const obs = w.control.obs
+  const incidents = incidentViews(w.control.incidents, buf)
+  const store = storeView(w, incidents)
   const zones = {} as Record<ZoneId, ZoneView>
-  for (const id of ZONE_ORDER) zones[id] = zoneView(w, id)
+  for (const id of ZONE_ORDER) zones[id] = zoneView(w, id, incidents)
   return {
     timeS: w.timeS,
     durationS: w.config.durationS,
     seed: w.config.seed,
     policy: w.control.policy,
     shoppers: fillShoppers(w, buf),
-    store: storeView(w),
+    stages: stageViews(store, zones, incidents),
+    store,
     zones,
     fitting: fittingView(w, obs),
     checkout: checkoutView(w),
     walkway: walkwayView(w, obs),
     staff: staffViews(w),
     sign: { active: w.sign.active, stockB: w.sign.stockB, divertedSoFar: w.sign.divertedSoFar },
-    incidents: incidentViews(w.control.incidents, buf),
+    incidents,
     link: linkView(w),
     metrics: metricsOf(w),
     series: copySeries(w.series),

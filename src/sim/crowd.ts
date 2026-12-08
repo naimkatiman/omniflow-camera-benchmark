@@ -6,10 +6,10 @@
  * two people ending up in the same place is the rule here, applied to every
  * step: nobody walking the floor comes closer than a body width to anyone
  * else on the floor, and a step that would is bent round them or not taken.
- * People standing in a queue are a partial exception: a line across the
- * walkway is something walkers do squeeze through, so a walker may pass a
- * queue member at shouldering distance, between two people in the line,
- * but never through one of them.
+ * People standing in a queue are kept off like anyone else: a walker who
+ * meets a line across the walkway stops a body width short of it. Only
+ * once held up for a while do they turn sideways and shoulder through,
+ * between two people in the line and never through one of them.
  *
  * The neighbour grid, the walkable map and the bypass hint are scratch
  * data, rebuilt from the world inside every step. Nothing here survives
@@ -29,7 +29,7 @@ let cap = 512
 let posX = new Float64Array(cap)
 let posZ = new Float64Array(cap)
 let standing = new Uint8Array(cap)
-/** 1 for people on the floor whom nobody may walk into; 0 for queue members and people inside a room. */
+/** 1 for people on the open floor; 0 for queue members, who keep their place whoever comes, and people inside a room. */
 let solid = new Uint8Array(cap)
 /** How close a walker may come to this person, metres: 0 for nobody to keep off (inside a room), otherwise a cap on the walker's own distance. */
 let reach = new Float64Array(cap)
@@ -107,7 +107,7 @@ export function rebuildCrowd(w: World): void {
     if (i < n) {
       const s = w.shoppers[i]
       if (s.phase === PH.fitting && s.sub >= FIT_ENTER) { nextInCell[i] = -1; solid[i] = 0; reach[i] = 0; continue }
-      if (s.phase === PH.fitQueue || s.phase === PH.payQueue) { solid[i] = 0; reach[i] = MOVE.squeezeApartM }
+      if (s.phase === PH.fitQueue || s.phase === PH.payQueue) solid[i] = 0
       else if (s.phase === PH.browsing && standing[i] === 1) yielding[i] = 1
     } else {
       const p = w.staff[i - n]
@@ -126,6 +126,11 @@ export function rebuildCrowd(w: World): void {
 export function moved(self: number, x: number, z: number): void {
   posX[self] = x
   posZ[self] = z
+}
+
+/** Records that someone has just ended their trip, so everyone who moves after them in this step finds them standing. */
+export function stopped(self: number): void {
+  standing[self] = 1
 }
 
 /**
@@ -244,7 +249,6 @@ export function keepApart(
       for (let gx = x0; gx <= x1; gx++) {
         for (let j = cellHead[gz * COLS + gx]; j >= 0; j = nextInCell[j]) {
           if (j === self || reach[j] === 0) continue
-          // Someone standing in a line is passed at shouldering distance whatever the walker's own distance is.
           const need = reach[j] < apart ? reach[j] : apart
           const need2 = need * need
           let ox = posX[j]
@@ -313,6 +317,26 @@ export function tryStep(
   if (nav.crossesRope(fromX, fromZ, x, z)) return false
   stepX = x
   stepZ = z
+  return true
+}
+
+/** Far enough that nobody in the store is nearer: a step "from" here is judged on where it ends alone. */
+const FROM_NOWHERE = 1e6
+
+/**
+ * The nearest place to (x, z) that leaves a full body width to everyone on
+ * the floor, for someone about to stop there who may have shouldered in
+ * closer than that. Returns false when there is none nearby clear of
+ * fixtures and ropes, otherwise true with the place in stepX, stepZ.
+ */
+export function standClear(self: number, x: number, z: number): boolean {
+  if (!keepApart(self, FROM_NOWHERE, FROM_NOWHERE, x, z, MOVE.keepApartM)) return false
+  const cx = keptX
+  const cz = keptZ
+  nav.resolveFixtures(cx, cz, tmp)
+  if (tmp[0] !== cx || tmp[1] !== cz || nav.crossesRope(x, z, cx, cz)) return false
+  stepX = cx
+  stepZ = cz
   return true
 }
 

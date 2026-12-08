@@ -18,7 +18,7 @@ import { ruleIndex, type IncidentSim, type RuleKey, type RuleSim } from './contr
 import { decideEscalation, escalate, followEscalation } from './escalation'
 import { logEvent } from './events'
 import {
-  backToNew, closeIncident, findIncident, isOpen, noteDecision, optionsFromScore, releaseStaff, ruleKeyOf, ruleOf, touch,
+  backToNew, closeIncident, findIncident, isOpen, noteDecision, releaseStaff, ruleKeyOf, ruleOf, showScore, touch,
   withheldOptions,
 } from './incidentStore'
 import { growReceipt, outcomeOf, receiptAt, recordHistory } from './outcome'
@@ -27,7 +27,7 @@ import { maybeRaise } from './raise'
 import { STREAM, randRange } from './rng'
 import { cancelScore, requestScore, scoringPending } from './rollout'
 import {
-  RULE_INFO, areaStale, clearForS, confidenceOf, seenOnFloor, tickRule, type Symptom,
+  RULE_INFO, areaStale, clearForS, confidenceOf, ruleNameOf, seenOnFloor, tickRule, type Symptom,
 } from './rules'
 import { acceptTask, markReady, onSite, setupLeftS, taskInEffect } from './staff'
 import type { ActionId, Decision, Policy, StaffReply } from './types'
@@ -79,7 +79,7 @@ function refreshOptions(w: World, inc: IncidentSim, rule: RuleSim, sym: Symptom)
   if (latest !== null && latest.atS > inc.lastScoredS + 1e-9) {
     inc.score = latest
     inc.lastScoredS = latest.atS
-    p.options = optionsFromScore(latest)
+    showScore(inc, latest, rule.key)
   }
   if (inc.score === null) {
     // Data is back (or someone confirmed it on the floor) and there is no scoring yet: ask, and stay withheld until it lands.
@@ -192,6 +192,8 @@ function follow(w: World, inc: IncidentSim, rule: RuleSim, sym: Symptom): void {
         closeIncident(w, inc, 'cleared')
         return
       }
+      // The early checkout alert is named for what it warns of now: the walkway, or the wait.
+      p.rule = ruleNameOf(w, rule.key, p.rule)
       refreshOptions(w, inc, rule, sym)
       if (omniflow) standInDecides(w, inc)
       return
@@ -201,7 +203,7 @@ function follow(w: World, inc: IncidentSim, rule: RuleSim, sym: Symptom): void {
       else closeIncident(w, inc, 'cleared')
       return
     case 'dispatched':
-      if (phones) {
+      if (phones && !p.declined) {
         // Under manual the delay is drawn when the stand-in first holds the phone, which may be after the dispatch.
         if (inc.autoAcceptAtS < 0) inc.autoAcceptAtS = now + randRange(w.rng, STREAM.policy, POLICY.acceptMinS, POLICY.acceptMaxS)
         else if (now >= inc.autoAcceptAtS) replyFromStaff(w, p.id, 'accept')
@@ -311,6 +313,7 @@ export function decideIncident(
   inc.staffIds = sent
   inc.dispatchedAtS = now
   inc.escalated = false
+  p.declined = false
   inc.autoReadyAtS = -1
   p.receipt = chosen === 'verify_on_floor' ? null : receiptAt(w, inc.rule, inc.score, chosen)
   inc.nextActualS = now + SERIES.everyS
@@ -358,8 +361,17 @@ export function replyFromStaff(w: World, incidentId: string, reply: StaffReply):
   const inc = findIncident(w, incidentId)
   if (inc === null) return
   const p = inc.pub
+  if (reply === 'decline') {
+    // Only a task still waiting on the phone can be declined. It goes back to the manager now, not after the limit.
+    if (p.status !== 'dispatched' || inc.rule === 'staff' || p.declined) return
+    p.declined = true
+    logEvent(w, 'staff-app', 'declined', p.area, { incident: p.id, role: p.staffId ?? '' })
+    escalate(w, inc)
+    touch(inc)
+    return
+  }
   if (reply === 'accept') {
-    if (p.status !== 'dispatched' || inc.rule === 'staff') return
+    if (p.status !== 'dispatched' || inc.rule === 'staff' || p.declined) return
     for (const id of inc.staffIds) acceptTask(w, id)
     p.status = 'accepted'
     logEvent(w, 'staff-app', 'accepted', p.area, { incident: p.id, role: p.staffId ?? '' })

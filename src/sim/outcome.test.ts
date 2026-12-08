@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { RuleKey } from './controlState'
+import { NODE, type RuleKey } from './controlState'
 import { decideIncident, replyFromStaff } from './incidents'
 import { STORE_CAPACITY } from './layout'
-import { verdictOf } from './outcome'
+import { bandAround, verdictOf } from './outcome'
 import { RULES } from './params'
 import { RULE_INFO } from './rules'
+import { createStoreSim } from './sim'
 import { CALM, SYMPTOM, openIncident, quietWorld, second, seconds, type Observe } from './testKit'
 import type { ActionId, Incident } from './types'
 import type { World } from './world'
@@ -99,4 +100,79 @@ describe('a verified outcome is a check, not a timer', () => {
     expect(inc.outcome?.peakBefore).toBe(90)
     expect(inc.outcome?.improved).toBe(true)
   })
+})
+
+describe('the band on a forecast receipt', () => {
+  const RULE_KEYS: RuleKey[] = ['pay', 'lane', 'browse', 'fit', 'enter']
+  const curve = [12, 12.5, 13, 12, 10, 8, 6, 3, 1, 0, 0, 0]
+
+  it.each(RULE_KEYS)('%s: one low and one high value per predicted sample, the prediction between them, never below nothing', (rule) => {
+    const w = quietWorld()
+    seconds(w, 120, CALM)
+    const { lo, hi } = bandAround(w, rule, curve)
+    expect(lo.length).toBe(curve.length)
+    expect(hi.length).toBe(curve.length)
+    for (let i = 0; i < curve.length; i++) {
+      expect(lo[i]).toBeGreaterThanOrEqual(0)
+      expect(lo[i]).toBeLessThanOrEqual(curve[i])
+      expect(hi[i]).toBeGreaterThan(curve[i])
+    }
+  })
+
+  it('is narrow at the decision and wider the further ahead it looks', () => {
+    const w = quietWorld()
+    seconds(w, 120, CALM)
+    const flat = Array.from({ length: 12 }, () => 20)
+    const { lo, hi } = bandAround(w, 'pay', flat)
+    const width = flat.map((_, i) => hi[i] - lo[i])
+    expect(width[0]).toBeLessThan(2)
+    for (let i = 1; i < width.length; i++) expect(width[i]).toBeGreaterThanOrEqual(width[i - 1])
+    expect(width[width.length - 1]).toBeGreaterThan(width[0] + 1)
+  })
+
+  it('is wider on old data than on fresh', () => {
+    const fresh = quietWorld()
+    seconds(fresh, 120, CALM)
+    const stale = quietWorld()
+    seconds(stale, 120, CALM)
+    stale.control.obs.capS[NODE.camD] = stale.timeS - 30
+    const flat = Array.from({ length: 12 }, () => 20)
+    const a = bandAround(fresh, 'pay', flat)
+    const b = bandAround(stale, 'pay', flat)
+    expect(b.hi[11] - b.lo[11]).toBeGreaterThan(a.hi[11] - a.lo[11])
+  })
+
+  it('is frozen on the receipt with the prediction when an action is sent', () => {
+    const { inc } = actioned('pay', 'reorganise_queue')
+    const r = inc.receipt
+    if (r === null) throw new Error('no receipt')
+    expect(r.predicted.length).toBeGreaterThan(1)
+    expect(r.lo?.length).toBe(r.predicted.length)
+    expect(r.hi?.length).toBe(r.predicted.length)
+  })
+
+  it('seed 7: the receipt of the walkway alert reaches the snapshot with its band, as copies', () => {
+    const sim = createStoreSim({ seed: 7, policy: 'manual', standInPhones: true })
+    let id: string | null = null
+    for (let t = 1; t <= 1100 && id === null; t++) {
+      sim.runTo(t)
+      const walkway = sim.snapshot().incidents.find((i) => i.status === 'new' && i.rule === RULE_INFO.pay.name)
+      if (walkway !== undefined) {
+        sim.decide(walkway.id, 'dispatch', 'reorganise_queue')
+        id = walkway.id
+      }
+    }
+    sim.runTo(sim.timeS + 1)
+    const first = sim.snapshot().incidents.find((i) => i.id === id)?.receipt
+    if (first === null || first === undefined || first.lo === undefined || first.hi === undefined) throw new Error('no band')
+    expect(first.lo.length).toBe(first.predicted.length)
+    for (let i = 0; i < first.predicted.length; i++) {
+      expect(first.lo[i]).toBeLessThanOrEqual(first.predicted[i])
+      expect(first.hi[i]).toBeGreaterThanOrEqual(first.predicted[i])
+    }
+    const own = sim.world.control.incidents.find((i) => i.pub.id === id)?.pub.receipt
+    expect(own?.lo).toEqual(first.lo)
+    expect(own?.lo).not.toBe(first.lo)
+    expect(own?.hi).not.toBe(first.hi)
+  }, 60_000)
 })

@@ -12,8 +12,8 @@
  * sidestep, or not taken.
  */
 import {
-  bypassOpen, bypassZ, heads, keepApart, keptX, keptZ, moved, nav, push, senseCrowd, sepX, sepZ, spotTaken, stepX, stepZ,
-  tryStep,
+  bypassOpen, bypassZ, heads, keepApart, keptX, keptZ, moved, nav, push, senseCrowd, sepX, sepZ, spotTaken, standClear,
+  stepX, stepZ, stopped, tryStep,
 } from './crowd'
 import { QUEUE_PATH_LINE } from './layout'
 import { angleDelta, headingOf } from './geometry'
@@ -30,6 +30,8 @@ const TURN_COS = [Math.SQRT1_2, Math.SQRT1_2, 0, 0, -Math.SQRT1_2, -Math.SQRT1_2
 const TURN_SIN = [Math.SQRT1_2, -Math.SQRT1_2, 1, -1, Math.SQRT1_2, -Math.SQRT1_2]
 /** A sidestep is shorter than a stride. */
 const SIDESTEP_SHARE = 0.6
+/** The most someone moves when stepping back to a body width as they stop: one pace, metres. */
+const SETTLE_STEP_M = 0.35
 /** Slower than this toward the next waypoint counts as getting nowhere, m/s. */
 const NOWHERE_SPEED = 0.18
 
@@ -79,11 +81,15 @@ export function walk(m: Mover, self: number): boolean {
   let vmax = m.freeSpeed
   if (last) vmax = Math.min(vmax, 0.25 + d * 2.2)
   if (last && d <= vmax * DT_S + MOVE.arriveM) {
-    // The last short step onto the spot, taken only when nobody is standing in it.
-    if (keepApart(self, m.x, m.z, tgt[0], tgt[1], apart) && keptX === tgt[0] && keptZ === tgt[1]) {
+    // The last short step onto the spot. Nobody ends a trip inside a body width of someone who is standing there:
+    // shouldering is for getting past people, not for standing against them. Other people still walking are kept
+    // off as on any step, or several heading for one spot would each wait for the rest to go first.
+    if (keepApart(self, m.x, m.z, tgt[0], tgt[1], apart) && keptX === tgt[0] && keptZ === tgt[1]
+      && !spotTaken(self, tgt[0], tgt[1])) {
       m.x = tgt[0]
       m.z = tgt[1]
       moved(self, m.x, m.z)
+      stopped(self)
       arrive(m)
       return true
     }
@@ -96,6 +102,13 @@ export function walk(m: Mover, self: number): boolean {
   }
   // Someone is standing on the spot and is not about to leave it: this close to it is where the trip ends.
   if (last && !m.noclip && d <= MOVE.closeEnoughM && spotTaken(self, tgt[0], tgt[1])) {
+    // Someone who shouldered up to here takes the step back that leaves a body width, when there is room for one.
+    if (standClear(self, m.x, m.z) && Math.hypot(stepX - m.x, stepZ - m.z) <= SETTLE_STEP_M) {
+      m.x = stepX
+      m.z = stepZ
+      moved(self, m.x, m.z)
+    }
+    stopped(self)
     arrive(m)
     return true
   }

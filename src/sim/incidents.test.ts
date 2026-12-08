@@ -528,6 +528,130 @@ describe('stale data', () => {
   })
 })
 
+describe('a task that is declined on the phone', () => {
+  const STAFF_RULE = `task_not_accepted_${RULES.staff.acceptWithinS}s`
+
+  it('goes straight back to the manager as the staff alert, without waiting out the limit', () => {
+    const { w, inc } = raised('pay')
+    decideIncident(w, inc.id, 'dispatch', 'open_counter_3', 'console')
+    const first = inc.staffId
+    seconds(w, 3, ill('pay'))
+    replyFromStaff(w, inc.id, 'decline')
+    const esc = incidentsOf(w).find((i) => i.stage === 'staff')
+    if (esc === undefined) throw new Error('no staff alert')
+    expect(esc).toMatchObject({ rule: STAFF_RULE, status: 'new', area: inc.area })
+    expect(esc.options.map((o) => o.id)).toEqual(['open_counter_3', 'no_action'])
+    // The task itself is still out, with the same person, until the manager decides.
+    expect(inc).toMatchObject({ status: 'dispatched', staffId: first })
+    expect(eventsOf(w, 'declined')[0].payload).toMatchObject({ incident: inc.id, role: first })
+    // The manager sends it on: the next suitable person has it, the first is back on the floor.
+    decideIncident(w, esc.id, 'dispatch', null, 'console')
+    expect(inc.status).toBe('dispatched')
+    expect(inc.staffId).not.toBe(first)
+    expect(staffById(w, first)?.task).toBe('floor')
+    replyFromStaff(w, inc.id, 'accept')
+    expect(inc.status).toBe('accepted')
+  })
+
+  it('cannot be accepted afterwards by the person who declined it, nor by a stand-in answering for them', () => {
+    const { w, inc } = raised('pay')
+    decideIncident(w, inc.id, 'dispatch', 'open_counter_3', 'console')
+    replyFromStaff(w, inc.id, 'decline')
+    replyFromStaff(w, inc.id, 'accept')
+    expect(inc.status).toBe('dispatched')
+    w.control.standInPhones = true
+    seconds(w, 30, ill('pay'))
+    expect(inc.status).toBe('dispatched')
+    // Sent on to someone else, the stand-in answers for them as usual.
+    const esc = incidentsOf(w).find((i) => i.stage === 'staff')
+    if (esc === undefined) throw new Error('no staff alert')
+    decideIncident(w, esc.id, 'dispatch', null, 'console')
+    until(w, ill('pay'), () => inc.status !== 'dispatched', 30)
+    expect(inc.status).toBe('accepted')
+  })
+
+  it('is ignored for anything but a task waiting on a phone', () => {
+    const { w, inc } = raised('pay')
+    replyFromStaff(w, inc.id, 'decline')
+    expect(inc.status).toBe('new')
+    decideIncident(w, inc.id, 'dispatch', 'open_counter_3', 'console')
+    replyFromStaff(w, inc.id, 'accept')
+    replyFromStaff(w, inc.id, 'decline')
+    expect(inc.status).toBe('accepted')
+    expect(incidentsOf(w).some((i) => i.stage === 'staff')).toBe(false)
+    expect(eventsOf(w, 'declined').length).toBe(0)
+  })
+
+  it('declined twice is one staff alert, and the staff alert itself cannot be declined', () => {
+    const { w, inc } = raised('pay')
+    decideIncident(w, inc.id, 'dispatch', 'open_counter_3', 'console')
+    replyFromStaff(w, inc.id, 'decline')
+    replyFromStaff(w, inc.id, 'decline')
+    const staffAlerts = incidentsOf(w).filter((i) => i.stage === 'staff')
+    expect(staffAlerts.length).toBe(1)
+    expect(eventsOf(w, 'declined').length).toBe(1)
+    replyFromStaff(w, staffAlerts[0].id, 'decline')
+    expect(staffAlerts[0].status).toBe('new')
+  })
+
+  it('comes back to the manager as a new alert when the staff alert is dismissed: nobody is left holding a task they refused', () => {
+    const { w, inc } = raised('pay')
+    decideIncident(w, inc.id, 'dispatch', 'open_counter_3', 'console')
+    const first = inc.staffId
+    replyFromStaff(w, inc.id, 'decline')
+    const esc = incidentsOf(w).find((i) => i.stage === 'staff')
+    if (esc === undefined) throw new Error('no staff alert')
+    decideIncident(w, esc.id, 'dismiss', null, 'console')
+    expect(esc.status).toBe('dismissed')
+    expect(inc).toMatchObject({ status: 'new', chosen: null, staffId: null })
+    expect(staffById(w, first)).toMatchObject({ task: 'floor', incidentId: null })
+  })
+
+  it('says so on the task itself, from the refusal until the manager sends it on or takes it back, and at no other time', () => {
+    // The phone reads this: a refused task is still 'dispatched' with the same person, and so is one merely unanswered.
+    const sentOn = raised('pay')
+    expect(sentOn.inc.declined).toBe(false)
+    decideIncident(sentOn.w, sentOn.inc.id, 'dispatch', 'open_counter_3', 'console')
+    expect(sentOn.inc.declined).toBe(false)
+    replyFromStaff(sentOn.w, sentOn.inc.id, 'decline')
+    expect(sentOn.inc).toMatchObject({ status: 'dispatched', declined: true })
+    seconds(sentOn.w, 5, ill('pay'))
+    expect(sentOn.inc.declined).toBe(true)
+    const esc = incidentsOf(sentOn.w).find((i) => i.stage === 'staff')
+    if (esc === undefined) throw new Error('no staff alert')
+    // The staff alert is about a refusal; it is not itself refused.
+    expect(esc.declined).toBe(false)
+    decideIncident(sentOn.w, esc.id, 'dispatch', null, 'console')
+    expect(sentOn.inc).toMatchObject({ status: 'dispatched', declined: false })
+    replyFromStaff(sentOn.w, sentOn.inc.id, 'accept')
+    expect(sentOn.inc).toMatchObject({ status: 'accepted', declined: false })
+
+    const takenBack = raised('pay')
+    decideIncident(takenBack.w, takenBack.inc.id, 'dispatch', 'open_counter_3', 'console')
+    replyFromStaff(takenBack.w, takenBack.inc.id, 'decline')
+    const alert = incidentsOf(takenBack.w).find((i) => i.stage === 'staff')
+    if (alert === undefined) throw new Error('no staff alert')
+    decideIncident(takenBack.w, alert.id, 'dismiss', null, 'console')
+    expect(takenBack.inc).toMatchObject({ status: 'new', declined: false })
+
+    // Not accepted in time is not refused: the same staff alert, and the task can still be accepted.
+    const late = raised('pay')
+    decideIncident(late.w, late.inc.id, 'dispatch', 'open_counter_3', 'console')
+    seconds(late.w, RULES.staff.acceptWithinS + 1, ill('pay'))
+    expect(incidentsOf(late.w).some((i) => i.stage === 'staff')).toBe(true)
+    expect(late.inc).toMatchObject({ status: 'dispatched', declined: false })
+  })
+
+  it('is never still marked refused once the task is no longer out with anyone', () => {
+    const { w, inc } = raised('pay')
+    decideIncident(w, inc.id, 'dispatch', 'open_counter_3', 'console')
+    replyFromStaff(w, inc.id, 'decline')
+    // The queue clears by itself while the manager has not answered.
+    until(w, CALM, () => inc.status !== 'dispatched' || w.timeS > 900, 900)
+    for (const i of incidentsOf(w)) if (i.status !== 'dispatched') expect(i.declined).toBe(false)
+  })
+})
+
 describe('a task nobody accepts', () => {
   it('escalates after the limit; dispatching the escalation sends it to the next person', () => {
     const { w, inc } = raised('pay')

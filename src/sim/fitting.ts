@@ -134,6 +134,23 @@ export function stepFitting(w: World): void {
   head.path = navFor(w.checkout.layout).detour([head.x, head.z], fittingRoomDoor(room))
 }
 
+/**
+ * Whoever has been sent from the queue to a room and is still walking to its door, the one nearest the front
+ * place; null when nobody is. The new front of the queue keeps off their heels.
+ */
+export function calledToRoom(w: World): Shopper | null {
+  const front = FIT_SLOTS[0]
+  let found: Shopper | null = null
+  let nearest = Infinity
+  for (const r of w.fitting.rooms) {
+    const s = shopperById(w, r.shopperId)
+    if (s === null || s.phase !== PH.fitting || s.sub !== FIT_TO_DOOR) continue
+    const d = Math.hypot(s.x - front[0], s.z - front[1])
+    if (d < nearest) { nearest = d; found = s }
+  }
+  return found
+}
+
 /** Handles the end of each walking leg of the fitting phase. */
 export function onFittingArrive(w: World, s: Shopper): void {
   const door: Pt = fittingRoomDoor(s.room)

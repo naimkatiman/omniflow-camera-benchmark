@@ -7,8 +7,8 @@
  * MIN_FLOOR_COVERAGE people always keep the floor task.
  */
 import {
-  COUNTERS, FITTING_ATTENDANT_POST, MIN_FLOOR_COVERAGE, STAFF_BREAK_POINT, STAFF_COUNT, STAFF_POSTS, WALKWAY,
-  fittingRoomDoor, type Pt,
+  COUNTERS, COUNTER_SIZE, FITTING_ATTENDANT_POST, MIN_FLOOR_COVERAGE, STAFF_BREAK_POINT, STAFF_COUNT, STAFF_POSTS, WALKWAY,
+  ZONES, fittingRoomDoor, type Pt,
 } from './layout'
 import { setQueueLayout } from './checkout'
 import { attendantOnDuty, markRoomReady, oldestUnclaimedReset } from './fitting'
@@ -43,6 +43,54 @@ const FACE_SOUTH = 0
  * zone B, and one person standing in it stops everyone.
  */
 const MARSHAL_POINT: Pt = [8.4, WALKWAY.z0 + 0.4]
+/**
+ * The staff way to a counter. Nobody sent to a till walks through the line or the stretch of walkway it spills
+ * into: they come along the corridor north of the checkout, pass the head of the queue, and go down the lane
+ * behind the counters, a pace clear of the cashiers already at work.
+ */
+const STAFF_CORRIDOR_Z = -2.75
+/** Where the corridor is entered from the shop floor: just south of zone B's front table. */
+const CORRIDOR_WEST: Pt = [4.6, STAFF_CORRIDOR_Z]
+/** In the walkway off the checkout's south-west corner, a good pace clear of the folded queue's ropes. */
+const WEST_OF_CHECKOUT: Pt = [ZONES.D.rect.x0 - 0.3, WALKWAY.z0 + 0.4]
+/** Past the head of the queue, before the counters. */
+const CORRIDOR_EAST: Pt = [11.6, STAFF_CORRIDOR_Z]
+/** The lane behind the counters, between the cashiers' places and the east wall. */
+const STAFF_LANE_X = 14.3
+const STAFF_LANE_NORTH: Pt = [STAFF_LANE_X, -2.3]
+/** East of this a person is already behind the counters. */
+const STAFF_SIDE_X = COUNTERS[0].x + COUNTER_SIZE.w / 2
+
+function wayToCounter(w: World, s: StaffMember, counter: number): Pt[] {
+  const cashier = COUNTERS[counter].cashier
+  const lane: Pt = [STAFF_LANE_X, cashier[1]]
+  const end: Pt = [cashier[0], cashier[1]]
+  if (s.x >= STAFF_SIDE_X) {
+    // Already behind the counters: out to the lane, along it, and in.
+    if (Math.abs(s.z - cashier[1]) < 0.3) return [end]
+    return [[STAFF_LANE_X, s.z], lane, end]
+  }
+  // Already in the corridor, east of where it is entered: straight on along it.
+  const inCorridor = s.z <= STAFF_CORRIDOR_Z + 0.4 && s.x >= CORRIDOR_WEST[0]
+  const nav = navFor(w.checkout.layout)
+  let toCorridor: Pt[] = []
+  if (!inCorridor) {
+    // From the walkway beside the checkout the shortest way north hugs the queue's west rope: stand off it first.
+    const besideCheckout = s.z > ZONES.D.rect.z1 && s.x > WEST_OF_CHECKOUT[0]
+    toCorridor = besideCheckout
+      ? [...nav.route([s.x, s.z], WEST_OF_CHECKOUT), [CORRIDOR_WEST[0], CORRIDOR_WEST[1]]]
+      : nav.route([s.x, s.z], CORRIDOR_WEST)
+  }
+  return [...toCorridor, [CORRIDOR_EAST[0], CORRIDOR_EAST[1]], [STAFF_LANE_NORTH[0], STAFF_LANE_NORTH[1]], lane, end]
+}
+
+/** The walk to where a task is done. */
+function wayToStation(w: World, s: StaffMember, task: StaffTask): Pt[] {
+  const counter = counterIndexOf(task)
+  if (counter >= 0) return wayToCounter(w, s, counter)
+  return navFor(w.checkout.layout).route([s.x, s.z], stationOf(w, s, task))
+}
+
 /** Two people sharing a floor post stand this far apart. */
 const SHARED_POST_OFFSET: Pt = [0.9, 0.5]
 
@@ -170,7 +218,7 @@ export function assignStaff(
   s.incidentId = incidentId
   s.duty = mustFinish ? 'closing' : 'post'
   // The planned way there, so the task on the phone can show the route before anyone has moved.
-  s.path = navFor(w.checkout.layout).route([s.x, s.z], stationOf(w, s, task))
+  s.path = wayToStation(w, s, task)
   s.vx = 0
   s.vz = 0
   const counter = counterIndexOf(task)
@@ -277,8 +325,7 @@ function startTravel(w: World, s: StaffMember): void {
   s.taskState = 'moving'
   // An errand already has its route to the place: only a posting is walked to its station.
   if (s.duty === 'inspect' || s.duty === 'sign' || s.duty === 'door') return
-  const at = stationOf(w, s, s.task)
-  s.path = navFor(w.checkout.layout).route([s.x, s.z], at)
+  s.path = wayToStation(w, s, s.task)
   s.duty = 'travel'
 }
 

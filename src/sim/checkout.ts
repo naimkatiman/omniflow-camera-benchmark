@@ -96,6 +96,23 @@ export function stepCheckout(w: World): void {
   }
 }
 
+/**
+ * Whoever has been called out of the line and is still walking to a counter, the one nearest the front place;
+ * null when nobody is. The new front of the line keeps off their heels.
+ */
+export function calledToCounter(w: World): Shopper | null {
+  const front = paySlots(w.checkout.layout)[0]
+  let found: Shopper | null = null
+  let nearest = Infinity
+  for (const c of w.checkout.counters) {
+    const s = shopperById(w, c.shopperId)
+    if (s === null || s.phase !== PH.paying || s.sub !== PAY_TO_COUNTER) continue
+    const d = Math.hypot(s.x - front[0], s.z - front[1])
+    if (d < nearest) { nearest = d; found = s }
+  }
+  return found
+}
+
 /** The customer has reached the counter: service starts. */
 export function beginService(s: Shopper): void {
   s.sub = PAY_SERVE
@@ -158,6 +175,17 @@ export function setQueueLayout(w: World, layout: QueueLayout): void {
     s.x = clear[0]
     s.z = clear[1]
   }
+}
+
+/**
+ * How many people are queueing to pay: those standing in the line, and those a re-lay has sent round to the way
+ * in, who are still waiting and have not left. This is the queue length that is sensed, shown and forecast, so the
+ * queue does not read shorter for half a minute just because it was re-laid.
+ */
+export function payQueueCount(w: World): number {
+  let n = w.checkout.queue.length
+  for (const s of w.shoppers) if (s.rejoining) n++
+  return n
 }
 
 export function openCounterCount(w: World): number {

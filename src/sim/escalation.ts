@@ -23,11 +23,11 @@ function resendOptions(w: World, parent: IncidentSim): ActionOption[] {
   return [
     {
       id: action, feasible: plan.feasible, blocker: plan.blocker, predicted: { ...NO_PREDICTION }, staffMoves: 1,
-      recommended: plan.feasible,
+      recommended: plan.feasible, noGain: null,
     },
     {
       id: 'no_action', feasible: true, blocker: null, predicted: { ...NO_PREDICTION }, staffMoves: 0,
-      recommended: !plan.feasible,
+      recommended: !plan.feasible, noGain: null,
     },
   ]
 }
@@ -59,7 +59,7 @@ export function escalate(w: World, parent: IncidentSim): void {
     stage: 'staff', area: parent.pub.area, rule: 'staff', ruleName: STAFF_RULE_NAME, onsetS: parent.dispatchedAtS,
     confidence: 'high',
     evidence: { waiting: parent.staffIds.length, blockedPct: parent.pub.evidence.blockedPct, sustainedS: waitedS },
-    options: resendOptions(w, parent), withheld: false, score: null, parentId: parent.pub.id,
+    options: resendOptions(w, parent), compare: 'blockedS', withheld: false, score: null, parentId: parent.pub.id,
   })
   logEvent(w, 'console', 'escalated', parent.pub.area, {
     incident: inc.pub.id, task: parent.pub.id, rule: STAFF_RULE_NAME, sustainedS: waitedS,
@@ -95,6 +95,11 @@ export function decideEscalation(w: World, inc: IncidentSim, decision: Decision)
   if (decision === 'dismiss') {
     noteDecision(w, inc)
     closeIncident(w, inc, 'dismissed')
+    // Refused and not sent on: the task comes back to the manager, and the person who refused it is let go.
+    if (parent !== null && parent.pub.declined && parent.pub.status === 'dispatched') {
+      releaseStaff(w, parent)
+      backToNew(w, parent)
+    }
     return
   }
   if (parent === null || parent.rule === 'staff' || parent.pub.chosen === null) return
@@ -123,6 +128,7 @@ export function decideEscalation(w: World, inc: IncidentSim, decision: Decision)
   parent.pub.staffId = sent[0]
   parent.dispatchedAtS = w.timeS
   parent.escalated = false
+  parent.pub.declined = false
   parent.autoAcceptAtS = -1
   touch(parent)
   p.status = 'dispatched'

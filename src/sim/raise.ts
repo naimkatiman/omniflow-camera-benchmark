@@ -12,10 +12,10 @@
 import { CANDIDATES, planAction } from './actions'
 import { ruleIndex, type IncidentSim, type RuleKey, type RuleSim, type ScoreSet } from './controlState'
 import { appendEvent, logEvent } from './events'
-import { addIncident, findIncident, optionsFromScore, ruleOf, touch, withheldOptions } from './incidentStore'
+import { addIncident, findIncident, optionsFromScore, ruleOf, showScore, touch, withheldOptions } from './incidentStore'
 import { OPTIMISER } from './params'
 import { cancelScore, requestScore, scoringPending } from './rollout'
-import { RULE_INFO, areaStale, confidenceOf, type Symptom } from './rules'
+import { RULE_INFO, areaStale, confidenceOf, ruleNameOf, type Symptom } from './rules'
 import type { World } from './world'
 
 /** Blockers that mean the response is already in place or does not apply yet, as opposed to nobody being free. */
@@ -77,7 +77,8 @@ function becomeWalkway(w: World, inc: IncidentSim, rule: RuleSim, sym: Symptom, 
   p.area = info.area
   p.confidence = confidenceOf(sym, sustainedS, info.onS, score === null)
   p.evidence = { waiting: sym.waiting, blockedPct: sym.blockedPct, sustainedS }
-  p.options = score === null ? withheldOptions(w, rule.key) : optionsFromScore(score)
+  if (score === null) p.options = withheldOptions(w, rule.key)
+  else showScore(inc, score, rule.key)
   p.withheld = score === null
   p.onsetToAlertS = sustainedS
   rule.incidentId = p.id
@@ -98,16 +99,16 @@ function raise(w: World, rule: RuleSim, sym: Symptom, stale: boolean): void {
   }
   const sustainedS = w.timeS - rule.onsetS
   const inc = addIncident(w, {
-    stage: info.stage, area: info.area, rule: rule.key, ruleName: info.name, onsetS: rule.onsetS,
+    stage: info.stage, area: info.area, rule: rule.key, ruleName: ruleNameOf(w, rule.key), onsetS: rule.onsetS,
     confidence: confidenceOf(sym, sustainedS, info.onS, score === null),
     evidence: { waiting: sym.waiting, blockedPct: sym.blockedPct, sustainedS },
-    options: score === null ? withheldOptions(w, rule.key) : optionsFromScore(score),
-    withheld: score === null, score, parentId: null,
+    options: score === null ? withheldOptions(w, rule.key) : optionsFromScore(score, rule.key),
+    compare: score === null ? 'blockedS' : score.compare, withheld: score === null, score, parentId: null,
   })
   rule.incidentId = inc.pub.id
   if (rule.key === 'pay') noteObstruction(w, rule, inc.pub.id, sym)
   logEvent(w, 'console', 'alert_raised', info.area, {
-    incident: inc.pub.id, rule: info.name, waiting: sym.waiting, sustainedS, withheld: inc.pub.withheld,
+    incident: inc.pub.id, rule: inc.pub.rule, waiting: sym.waiting, sustainedS, withheld: inc.pub.withheld,
   })
 }
 
@@ -135,6 +136,15 @@ export function maybeRaise(w: World, rule: RuleSim, sym: Symptom): void {
     }
     return
   }
+  // An alert goes out with an action that is predicted to help. When nothing beats doing nothing there is nothing to
+  // raise: the options are scored again once this scoring has aged, for as long as the symptom lasts.
+  if (score.recommended === 'no_action') return
   // The grace period bridges a drop-out, but an alert only goes out on a reading that shows the symptom.
-  if (sustainedS >= info.onS && sym.on) raise(w, rule, sym, false)
+  if (sustainedS < info.onS || !sym.on) return
+  if (!planAction(w, score.recommended, rule.key).feasible) {
+    // The store moved on while the options were scored and the recommendation can no longer be taken: score again.
+    if (!scoringPending(w, rule.key)) requestScore(w, rule.key, true, 0)
+    return
+  }
+  raise(w, rule, sym, false)
 }

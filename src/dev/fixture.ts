@@ -12,6 +12,7 @@ import {
   MOTION_BLOCKING, MOTION_WAIT, MOTION_WALK, SHOPPER_PHASES,
   type Incident, type RoomState, type ShopperPhase, type Snapshot, type ZoneId, type ZoneView,
 } from '../sim/types'
+import { stageViews } from '../sim/stages'
 
 function rng(seed: number): () => number {
   let a = seed >>> 0
@@ -118,21 +119,25 @@ export function fixtureSnapshot(): Snapshot {
     raisedAtS: 742, decidedAtS: null, actionedAtS: null, clearedAtS: null, onsetToAlertS: 11,
     evidence: { waiting: queueLen, blockedPct: 62, sustainedS: 14 },
     options: [
-      { id: 'open_counter_3', feasible: true, blocker: null, predicted: { blockedS: 35, waitS: 150, peak: 9 }, staffMoves: 1, recommended: true },
-      { id: 'reorganise_queue', feasible: true, blocker: null, predicted: { blockedS: 60, waitS: 290, peak: 17 }, staffMoves: 1, recommended: false },
-      { id: 'no_action', feasible: true, blocker: null, predicted: { blockedS: 300, waitS: 340, peak: 19 }, staffMoves: 0, recommended: false },
+      { id: 'open_counter_3', feasible: true, blocker: null, predicted: { blockedS: 35, waitS: 150, peak: 9 }, staffMoves: 1, recommended: true, noGain: null },
+      { id: 'reorganise_queue', feasible: true, blocker: null, predicted: { blockedS: 60, waitS: 290, peak: 17 }, staffMoves: 1, recommended: false, noGain: null },
+      { id: 'no_action', feasible: true, blocker: null, predicted: { blockedS: 300, waitS: 340, peak: 19 }, staffMoves: 0, recommended: false, noGain: null },
     ],
-    chosen: null, staffId: null, withheld: false, receipt: null, outcome: null,
+    compare: 'blockedS', chosen: null, staffId: null, declined: false, withheld: false, receipt: null, outcome: null,
   }
 
   const n = 76
   const t = Array.from({ length: n }, (_, i) => i * 10)
   const bump = (i: number, peak: number, at: number, width: number): number => Math.round(peak * Math.exp(-((i - at) ** 2) / (2 * width * width)))
 
+  const store: Snapshot['store'] = { inside: 86, capacity: 120, inPerMin: 12, outPerMin: 5, forecast5: 121, forecastLo: 112, forecastHi: 130, state: 'building', quality: 'good', ageS: 0.4 }
+  const zones: Snapshot['zones'] = { A: zone('A', 30, 'blocked', 33), B: zone('B', 8, 'clear', 9), C: zone('C', 12, 'spilling', 13), D: zone('D', 16, 'blocked', 19) }
+
   return {
     timeS: 756, durationS: SCENARIO_DURATION_S, seed: 7, policy: 'manual', shoppers: s,
-    store: { inside: 86, capacity: 120, inPerMin: 12, outPerMin: 5, forecast5: 121, forecastLo: 112, forecastHi: 130, state: 'building', quality: 'good', ageS: 0.4 },
-    zones: { A: zone('A', 30, 'blocked', 33), B: zone('B', 8, 'clear', 9), C: zone('C', 12, 'spilling', 13), D: zone('D', 16, 'blocked', 19) },
+    stages: stageViews(store, zones, [incident]),
+    store,
+    zones,
     fitting: { rooms: roomStates.map((state, id) => ({ id, state, sinceS: 40 + id * 9 })), free: 1, queue: 10, waitAvgS: 310, attendant: false },
     checkout: {
       counters: [

@@ -24,6 +24,23 @@ export type ZoneState = 'clear' | 'building' | 'spilling' | 'blocked'
 /** Observation quality. good: fresh. stale: no message for more than 3 s. lost: more than 15 s. */
 export type DataQuality = 'good' | 'stale' | 'lost'
 
+/**
+ * The one state of a stage. The rail, the zone cards, the 3D pills and the floor borders all show this and nothing
+ * else. It is the crowd state of the stage's own place (enter: the store; browse: the worse of zones A and B; fit:
+ * the fitting lane; pay: the checkout) and is never 'clear' while the stage has an open alert: an alert that is
+ * new, watched, sent, accepted or in effect holds it at 'building' or worse, early warnings included.
+ * StoreView.state and ZoneView.state carry the same floor, so enter equals store.state, fit equals zones.C.state,
+ * pay equals zones.D.state and browse is the worse of zones.A.state and zones.B.state, always.
+ * Staff: 'building' while a task sent to a phone has not been accepted, 'blocked' once it has gone unanswered long
+ * enough to come back to the manager (the task_not_accepted alert), 'clear' otherwise.
+ */
+export interface StageView {
+  id: StageId
+  state: ZoneState
+  /** The open alert the state includes (the oldest, if several), or null. With one set the state is never 'clear'. */
+  alertId: string | null
+}
+
 export const SHOPPER_PHASES = [
   'entering', 'browsing', 'toFitting', 'fitQueue', 'fitting',
   'toCheckout', 'payQueue', 'paying', 'exiting',
@@ -172,6 +189,14 @@ export type ActionId =
   | 'verify_on_floor'
   | 'no_action'
 
+/**
+ * One of the three numbers predicted for every option. blockedS: seconds the rule's symptom holds (the walkway
+ * obstructed for the checkout and the entrance, zone A over its limit, a fitting queue of four or more). waitS: the
+ * average wait in seconds (checkout wait; fitting wait for the fitting rule). peak: the highest count, in people
+ * (checkout queue, people in zone A, fitting queue, people in the store).
+ */
+export type Measure = 'blockedS' | 'waitS' | 'peak'
+
 /** One candidate response, scored by rolling the engine forward on common random numbers. */
 export interface ActionOption {
   id: ActionId
@@ -182,6 +207,14 @@ export interface ActionOption {
   predicted: { blockedS: number; waitS: number; peak: number }
   staffMoves: number
   recommended: boolean
+  /**
+   * Why a possible action is predicted to do no better than doing nothing on the number the alert is listed by
+   * (Incident.compare), as a short machine reason: line_stays_in_walkway, zone_stays_over_limit, queue_stays_long,
+   * wait_no_shorter, peak_no_lower, or none_expected when the symptom is not predicted either way. Null on an
+   * option that gains, on one that cannot be taken (see blocker) and on no_action. The engine always sets it; it is
+   * optional only so that a hand-made option without it still type-checks.
+   */
+  noGain?: string | null
 }
 
 export type IncidentStatus =
@@ -212,16 +245,29 @@ export interface Incident {
   onsetToAlertS: number
   evidence: { waiting: number; blockedPct: number; sustainedS: number }
   options: ActionOption[]
+  /**
+   * The predicted number this alert's options are listed and compared by: the one that carries most of the
+   * recommendation's gain. On a scored alert with an action recommended, that action's value is lower than doing
+   * nothing's. An alert is only raised with such an action: when nothing beats doing nothing, nothing is raised.
+   */
+  compare: Measure
   chosen: ActionId | null
   staffId: string | null
+  /**
+   * The person the task is out with has refused it on the phone. True from the refusal until the manager sends the
+   * task on or takes it back; the task stays dispatched to the same person meanwhile and nobody can accept it.
+   */
+  declined: boolean
   /** When data for the area is stale or lost the engine withholds a dispatch recommendation. */
   withheld: boolean
   /**
    * Forecast receipt: the predicted curve frozen at decision time, and the
    * actual curve as it happens. Both sampled every 10 s from decision time.
-   * Metric is queue length for pay, head count otherwise.
+   * Metric is queue length for pay, head count otherwise. lo and hi are the 10 to 90 percent band of the predicted
+   * curve, sample for sample: the spread of people coming and going at the observed rates, widening with time. The
+   * engine always sets both, each as long as `predicted`; they are optional only for hand-made receipts.
    */
-  receipt: { predicted: number[]; noAction: number[]; actual: number[] } | null
+  receipt: { predicted: number[]; noAction: number[]; actual: number[]; lo?: number[]; hi?: number[] } | null
   /**
    * Filled once verified: 2 minutes before against 2 minutes after the action took effect, on the rule's own measure.
    * blockedS is seconds the rule's symptom held (walkway obstructed for pay, zone A over its limit for browse, a
@@ -306,6 +352,8 @@ export interface Snapshot {
   seed: number
   policy: Policy
   shoppers: ShopperView
+  /** One state per stage: what every surface shows for it. See StageView. */
+  stages: Record<StageId, StageView>
   store: StoreView
   zones: Record<ZoneId, ZoneView>
   fitting: FittingView
@@ -355,7 +403,11 @@ export type Decision = 'dispatch' | 'watch' | 'dismiss'
  * It is optional: once the staff member has arrived the engine puts the action into effect by itself after a
  * short grace period, so a run never stalls on a tap that does not come.
  */
-export type StaffReply = 'accept' | 'ready' | 'confirm' | 'not_there' | 'cant_tell'
+/**
+ * What a member of staff can answer on the phone. 'decline' is for a task still waiting to be accepted: it goes
+ * straight back to the manager as the staff alert, who sends it on or takes it back.
+ */
+export type StaffReply = 'accept' | 'decline' | 'ready' | 'confirm' | 'not_there' | 'cant_tell'
 
 export interface Sim {
   readonly config: Required<SimConfig>

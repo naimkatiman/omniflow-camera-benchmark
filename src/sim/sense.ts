@@ -7,7 +7,7 @@
  * fitting rooms, their state comes from the door sensors staff reset.
  */
 import { NODE, NODES, type SenseSim } from './controlState'
-import { openCounterCount } from './checkout'
+import { openCounterCount, payQueueCount } from './checkout'
 import { SENSE, WALK } from './params'
 import { STREAM, rand } from './rng'
 import type { AreaId, SimEvent } from './types'
@@ -87,7 +87,7 @@ export function senseTick(w: World): SimEvent[] {
   const c = w.checkout
   const camD = zoneReading(w, sense, NODE.camD, 'D', ZONE_D, {
     count: counts[ZONE_D],
-    queueLen: c.queue.length,
+    queueLen: payQueueCount(w),
     waitS: Math.round(mean(c.recentWaits)),
   })
   // At the checkout an arrival is someone joining the queue: that is the demand the lanes have to serve.

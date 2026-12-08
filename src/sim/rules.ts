@@ -8,7 +8,8 @@
  * Every threshold comes from RULES in params.ts and is a tunable design
  * starting point, not a sourced value.
  */
-import { NODE, type RuleKey, type RuleSim } from './controlState'
+import { NODE, ruleIndex, type RuleKey, type RuleSim } from './controlState'
+import { payQueueCount } from './checkout'
 import { attendantOnDuty } from './fitting'
 import { NAV_NODES, STALE_AFTER_S, STORE_CAPACITY, ZONES, type Pt } from './layout'
 import { ageOfNode, observedFittingCount } from './observe'
@@ -53,6 +54,30 @@ export const RULE_INFO: Record<RuleKey, RuleInfo> = {
     stage: 'enter', area: 'W', name: 'store_may_reach_capacity_5min', onS: RULES.enter.onS, offS: RULES.enter.offS,
     nodes: [NODE.door], lookFrom: NAV_NODES.walkW,
   },
+}
+
+/**
+ * The early checkout alert under its second name. The queue forecast (RULE_INFO.lane.name) says the line will reach
+ * the walkway. Where the forecast gives that no real chance (a folded line cannot get there at all) but arrivals
+ * still outrun the open lanes, the trouble is the wait, and the alert says so.
+ */
+export const LANES_SHORT_RULE = 'checkout_lanes_short'
+
+/**
+ * The name an alert of a rule goes out under. Only the early checkout alert has two. It is the lanes alert when the
+ * checkout is short of a lane and neither forecast sees the walkway reached: the chance is under the rule's clear
+ * level and the roll-out with nothing done keeps the line out of the walkway. Once it is the lanes alert it stays
+ * so until a spill is forecast again (the chance at the rule's level, or a roll-out that blocks the walkway for as
+ * long as the walkway rule takes to fire), so an open alert is not renamed back and forth as the chance wobbles.
+ */
+export function ruleNameOf(w: World, key: RuleKey, current: string | null = null): string {
+  const name = RULE_INFO[key].name
+  if (key !== 'lane') return name
+  const { fc, obs, scores } = w.control
+  const rolledS = scores[ruleIndex('lane')]?.options.find((o) => o.id === 'no_action')?.blockedS ?? 0
+  if (current === LANES_SHORT_RULE) return fc.pSpill5 >= RULES.lane.at || rolledS >= RULES.pay.onS ? name : LANES_SHORT_RULE
+  const short = fc.lanesNeeded > obs.lanesOpen
+  return short && fc.pSpill5 < RULES.lane.clearAt && rolledS === 0 ? LANES_SHORT_RULE : name
 }
 
 export const STAFF_RULE_NAME = `task_not_accepted_${RULES.staff.acceptWithinS}s`
@@ -154,7 +179,7 @@ export function symptomOf(w: World, key: RuleKey): Symptom {
 export function seenOnFloor(w: World, key: RuleKey): boolean {
   switch (key) {
     case 'pay': return w.walkway.spill >= spillAt(w)
-    case 'lane': return w.checkout.queue.length >= STATES.payBuildingAt
+    case 'lane': return payQueueCount(w) >= STATES.payBuildingAt
     case 'browse': return w.zones.counts[ZONE_A] > ZONES.A.capacity
     case 'fit': return w.fitting.queue.length >= RULES.fit.queueAt
     case 'enter': return w.shoppers.length >= STORE_CAPACITY * STATES.buildingAt
@@ -217,7 +242,7 @@ export function observedMetric(w: World, key: RuleKey): number {
 export function storeMetric(w: World, key: RuleKey): number {
   switch (key) {
     case 'pay':
-    case 'lane': return w.checkout.queue.length
+    case 'lane': return payQueueCount(w)
     case 'browse': return w.zones.counts[ZONE_A]
     case 'fit': return w.zones.counts[ZONE_C]
     case 'enter': return w.shoppers.length

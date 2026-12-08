@@ -94,8 +94,8 @@ describe('coming through the door', () => {
 
   it('with the doorway full a newcomer still never shares a place with anyone', () => {
     const xs: number[] = []
-    // One person per metre: nowhere a pace from both neighbours, but room for a body between any two.
-    for (let x = ENTRANCE.x0 + 0.4; x < ENTRANCE.x1 - 0.3; x += 1) xs.push(x)
+    // One person every 1.1 m: nowhere a pace from both neighbours, but room for a body between any two.
+    for (let x = ENTRANCE.x0 + 0.4; x < ENTRANCE.x1 - 0.3; x += 1.1) xs.push(x)
     const { w } = doorway(xs)
     const s = createShopper(w)
     s.x = xs[2]

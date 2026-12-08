@@ -95,8 +95,9 @@ export const COUNTER_BAR_Y = 2.3
  */
 export const FESTIVE = {
   postHeight: 3.95,
-  x0: -6.6,
-  x1: 6.6,
+  /** West of the checkout zone (x < 5), so no post stands on the queue's south rope. */
+  x0: -4.4,
+  x1: 4.4,
   /** Posts stand just outside the walkway edges. */
   zNorth: 5.28,
   zSouth: 8.72,
@@ -108,4 +109,4 @@ export const FESTIVE = {
 } as const
 
 /** Distance between the two store centres in the side by side comparison. */
-export const COMPARE_HALF_GAP = (SLAB_RECT.x1 - SLAB_RECT.x0) / 2 + 0.55
+export const COMPARE_HALF_GAP = (SLAB_RECT.x1 - SLAB_RECT.x0) / 2 + 1.3

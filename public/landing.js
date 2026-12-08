@@ -39,7 +39,15 @@ function inspect(zone) {
   render();
 }
 extras.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => inspect(button.dataset.view)));
+const keepLane = document.createElement('button');
+keepLane.type = 'button';
+keepLane.className = 'flow-keep';
+keepLane.textContent = 'Keep one lane';
+action.after(keepLane);
+keepLane.addEventListener('click', () => dispatch(1));
 function updateTools() {
+  keepLane.hidden = stage !== 1;
+  keepLane.disabled = interrupted;
   extras.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
   const queue = current().waiting;
   const counts = { checkout: Math.min(5, queue), passage: Math.max(0, Math.min(3, queue - 5)), entrance: Math.max(0, queue - 8) };

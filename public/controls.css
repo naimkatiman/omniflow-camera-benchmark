@@ -24,3 +24,7 @@ body[data-stale="true"] #action { opacity:.56; }
 
 .flow-zone { display:block; font-size:.76rem; margin-top:.25rem; }
 .flow-zone:empty { display:none; }
+
+.actions .flow-keep { min-height:44px; padding:.5rem .7rem; cursor:pointer; border:0; border-bottom:1px solid currentColor; color:inherit; background:none; font:inherit; font-size:.8rem; }
+.flow-keep[hidden] { display:none; }
+.flow-keep:disabled { opacity:.5; cursor:default; }

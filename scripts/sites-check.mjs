@@ -80,7 +80,13 @@ for (const file of SHELL_FILES) {
   const hashes = []
   for (const [name, base] of copies) {
     try {
-      const buf = live ? Buffer.from(await (await fetch(`${base}/${file}`)).arrayBuffer()) : readFileSync(join(base, file))
+      let buf
+      if (live) {
+        const res = await fetch(`${base}/${file}`)
+        buf = Buffer.from(await res.arrayBuffer())
+        // An error page or an empty body is not a copy of the file; name it instead of hashing it.
+        if (!res.ok || buf.length === 0) { hashes.push([name, `HTTP ${res.status}, ${buf.length} bytes`]); continue }
+      } else buf = readFileSync(join(base, file))
       hashes.push([name, sha(buf)])
     } catch { hashes.push([name, 'missing']) }
   }

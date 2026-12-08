@@ -6,13 +6,13 @@ import { followWord, incidentTitle } from '../lib/copy'
 import { isOpen, pickIncident, stageLook } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
 import { Ico } from '../widgets/glyphs'
-import { IncidentCard, StageDisc, Stopwatch, discKind } from './IncidentCard'
+import { AlertAge, IncidentCard, SNOOZED_WORD, StageDisc, discKind } from './IncidentCard'
 
 /** How long a dismissed or cleared card stays up, so the frozen stopwatch can be read before it leaves. */
 const LINGER_MS = 3600
 
 function pillWord(incident: Incident): string | null {
-  if (incident.status === 'watching') return 'Watching'
+  if (incident.status === 'watching') return SNOOZED_WORD
   return followWord(incident)
 }
 
@@ -83,7 +83,7 @@ export function IncidentSlot(): ReactNode {
         <span className="of-inc__title">{incidentTitle(incident)}</span>
         <span className="of-incpill__sub">
           {/* Data too old to act on is the hatched card and the question mark on its disc; the words for it are in the header chip, once. */}
-          {word ? <span className="of-label of-incpill__status">{word}</span> : <Stopwatch incident={incident} nowS={snap.timeS} />}
+          {word ? <span className="of-label of-incpill__status">{word}</span> : <AlertAge incident={incident} nowS={snap.timeS} />}
         </span>
       </span>
       {pick.more > 0 && <span className="of-inc__stack"><Ico icon={Layers} size={14} />{pick.more}</span>}

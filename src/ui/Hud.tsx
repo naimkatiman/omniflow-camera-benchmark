@@ -6,12 +6,13 @@ import { Brand } from './chrome/Brand'
 import { Headline } from './chrome/Headline'
 import { Landing } from './chrome/Landing'
 import { Rail } from './chrome/Rail'
-import { Scoreboard } from './chrome/Scoreboard'
+import { ArmNames, Scoreboard } from './chrome/Scoreboard'
 import { Timeline } from './chrome/Timeline'
 import { TopRight } from './chrome/TopRight'
 import { applyPreviewUiState } from './dev/preview'
 import { StageDevice } from './devices/StageDevice'
 import { IncidentSlot } from './incident/IncidentSlot'
+import { PAGE_TITLE } from './lib/copy'
 import { useHotkeys } from './lib/hooks'
 import { watchLayout } from './lib/layout'
 import { LinkPanel } from './panels/LinkPanel'
@@ -38,8 +39,11 @@ function cssVars(theme: 'cny' | 'raya'): CSSProperties {
 
 const wantsReadyFlag = new URLSearchParams(window.location.search).get('ready') === '1'
 
-/** A card that opens with a change of view eases in as the camera lands, not through the move. */
-const ARRIVE_MS = Math.round(GLIDE_SECONDS * 1000) - 250
+/**
+ * A card that opens with a change of view eases in during the camera's move: it waits out the slow start of the
+ * glide, so it does not pop over a view that has not begun to turn, and is at rest well before the camera is.
+ */
+const ARRIVE_MS = Math.round(GLIDE_SECONDS * 1000 * 0.3)
 /** Long enough for the delayed ease-in (of-in, 340 ms) to finish before the delay is taken away again. */
 const ARRIVE_HOLD_MS = ARRIVE_MS + 400
 
@@ -82,6 +86,7 @@ export function Hud(): ReactNode {
   useEffect(() => (root.current ? watchLayout(root.current) : undefined), [])
 
   useEffect(() => {
+    document.title = PAGE_TITLE
     applyPreviewUiState()
     // The capture harness sets __ready in the finished product; ?ready=1 lets this part be captured on its own.
     if (wantsReadyFlag) (window as unknown as { __ready?: boolean }).__ready = true
@@ -96,6 +101,9 @@ export function Hud(): ReactNode {
       <HatchDefs />
       {/* The top and bottom rows stand on paper, not on the model: a veil behind each, which the camera and the zone pills keep clear of. */}
       <div className="of-veil of-veil--top" data-panel="veil" />
+      {/* The window's side edges fade to paper too, so a figure walking out of the view dims and is never cut by a hard edge. */}
+      <div className="of-veil of-veil--left" />
+      <div className="of-veil of-veil--right" />
       <div className="of-tl"><Brand /></div>
       <div className="of-bottom">
         <div className="of-veil of-veil--bottom" data-panel="veil" />
@@ -109,6 +117,7 @@ export function Hud(): ReactNode {
           {panel === 'privacy' ? <PrivacyPanel /> : <StageDevice />}
         </div>
       )}
+      {compare && <ArmNames />}
       <TopRight />
       <div className="of-right">
         <IncidentSlot />

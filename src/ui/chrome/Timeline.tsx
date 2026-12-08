@@ -140,7 +140,8 @@ function TimeChart(): ReactNode {
         {dragS !== null && <span className="of-tl__bubble">{mmss(dragS)}</span>}
       </span>
       <span className="of-tl__axis" aria-hidden>
-        {ticks.map((t) => <span key={t} style={{ left: pct(t) }}>{t / 60}</span>)}
+        {/* The unit of the axis is printed once, on its last tick. */}
+        {ticks.map((t, i) => <span key={t} style={{ left: pct(t) }}>{i === ticks.length - 1 ? `${t / 60} min` : t / 60}</span>)}
       </span>
     </div>
   )
@@ -151,6 +152,7 @@ export function Timeline(): ReactNode {
   const playing = useApp((s) => s.playing)
   const speed = useApp((s) => s.speed)
   const autopilot = useApp((s) => s.autopilot)
+  const compare = useApp((s) => s.compare)
   const setPlaying = useApp((s) => s.setPlaying)
   const setSpeed = useApp((s) => s.setSpeed)
   const setAutopilot = useApp((s) => s.setAutopilot)
@@ -174,14 +176,23 @@ export function Timeline(): ReactNode {
         </button>
       </div>
       <TimeChart />
-      <button
-        type="button" className="of-switch" role="switch" aria-checked={autopilot} aria-label="Autopilot: OmniFlow decides and dispatches by itself"
-        onClick={() => setAutopilot(!autopilot)}
-      >
-        <span className="of-switch__track"><span className="of-switch__thumb" /></span>
-        <Ico icon={autopilot ? Bot : Hand} size={18} />
-        <span className="of-switch__label">{autopilot ? 'Autopilot' : 'Manual'}</span>
-      </button>
+      <div className="of-tl__end">
+        <button
+          type="button" className="of-switch" role="switch" aria-checked={autopilot} aria-label="Autopilot: OmniFlow decides and dispatches by itself"
+          onClick={() => setAutopilot(!autopilot)}
+        >
+          <span className="of-switch__track"><span className="of-switch__thumb" /></span>
+          <Ico icon={autopilot ? Bot : Hand} size={18} />
+          <span className="of-switch__label">{autopilot ? 'Autopilot' : 'Manual'}</span>
+        </button>
+        {/* The key to the markers over the chart. In the comparison only: the word budgets of the other views have no room for it. */}
+        {compare && (
+          <span className="of-tl__key of-label" aria-hidden>
+            <StateGlyph kind="blocked" size={12} />Alert
+            <StateGlyph kind="active" size={12} />Action
+          </span>
+        )}
+      </div>
     </section>
   )
 }

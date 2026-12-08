@@ -162,11 +162,16 @@ button.of-inc__stack:hover {
 .of-opts__unit {
   color: var(--ink-soft);
 }
+/*
+ * One row per option: the name with its gain beside it, and under them the bar with the number it stands for. The
+ * figures column has one width in every row, so every track is the same length and the bars share one scale.
+ */
 .of-opt {
   position: relative;
   display: grid;
-  grid-template-columns: 32px 1fr auto;
-  grid-template-rows: 22px 12px;
+  grid-template-columns: 32px minmax(0, 1fr) var(--opt-fig);
+  grid-template-rows: 22px 14px;
+  grid-template-areas: 'icon name gain' 'icon track value';
   column-gap: 10px;
   row-gap: 6px;
   align-items: center;
@@ -177,13 +182,14 @@ button.of-inc__stack:hover {
   text-align: left;
   transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 120ms var(--ease-out);
 }
+.of-opts {
+  --opt-fig: 92px;
+}
 /* No forecast for these options, so no bar row: one line, centred on the icon. */
 .of-opts.is-plain .of-opt {
   grid-template-rows: 32px;
+  grid-template-areas: 'icon name gain';
   padding-bottom: 10px;
-}
-.of-opts.is-plain .of-opt__icon {
-  grid-row: 1;
 }
 .of-opt:hover:not(.is-blocked):not(.is-selected) {
   background: var(--paper);
@@ -197,7 +203,7 @@ button.of-inc__stack:hover {
   box-shadow: inset 0 0 0 2px var(--system);
 }
 .of-opt__icon {
-  grid-row: 1 / span 2;
+  grid-area: icon;
   display: grid;
   place-items: center;
   width: 32px;
@@ -212,48 +218,61 @@ button.of-inc__stack:hover {
   color: var(--card);
 }
 .of-opt__name {
+  grid-area: name;
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
 }
+/* The number the bar stands for, at the bar's own height and flush with the heading over the column. */
 .of-opt__value {
+  grid-area: value;
   justify-self: end;
-  font-size: 17px;
+  font-size: 13px;
+  line-height: 14px;
 }
 .of-opt.is-selected .of-opt__value {
   color: var(--ink);
 }
-/* The track is the five minutes the forecast covers. */
+/* The track is the five minutes the forecast covers, the same length in every row. */
 .of-opt__track {
-  grid-column: 2;
+  grid-area: track;
   position: relative;
   height: 10px;
   border-radius: 2px;
   background: var(--paper);
 }
 .of-opt.is-selected .of-opt__track {
-  background: color-mix(in srgb, var(--system) 10%, var(--card));
+  background: color-mix(in srgb, var(--system) 9%, var(--card));
 }
-/* Where doing nothing ends: the gap between it and the bar is the saving. */
-.of-opt__ref {
+/* Where doing nothing ends, as a paler bar behind the option's own: the part left showing is the gain. */
+.of-opt__ghost {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: var(--ink-soft);
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: var(--line);
+  transition: width 420ms var(--ease-out);
 }
-/* Under the figure: the gain against doing nothing, or the two words for why there is none. */
-.of-opt__saved {
+.of-opt.is-selected .of-opt__ghost {
+  background: color-mix(in srgb, var(--system) 24%, var(--card));
+}
+/* Beside the name: the gain against doing nothing, the two words for why there is none, or why it cannot be taken. */
+.of-opt__gain {
+  grid-area: gain;
   justify-self: end;
   display: inline-flex;
+  align-items: baseline;
   gap: 4px;
-  line-height: 12px;
   white-space: nowrap;
 }
-.of-opt__saved.is-less .of-strong {
+.of-opt__gain .of-num {
+  font-size: 15px;
+}
+.of-opt__gain.is-less .of-num {
   color: var(--ink);
+}
+/* The saving of the recommended option is the largest figure on the card. */
+.of-opt.is-rec .of-opt__gain .of-num {
+  font-size: 22px;
 }
 /* Segmented because it is a prediction: the thick-bar version of a dashed line. */
 .of-opt__bar {
@@ -268,19 +287,17 @@ button.of-inc__stack:hover {
 }
 /* The recommended row is one line taller: its word sits inside the row, above the name. */
 .of-opt.is-rec {
-  grid-template-rows: 12px 22px 12px;
+  grid-template-rows: 14px 24px 14px;
+  grid-template-areas: 'icon badge badge' 'icon name gain' 'icon track value';
   row-gap: 4px;
 }
-.of-opt.is-rec .of-opt__icon {
-  grid-row: 1 / span 3;
-}
 .of-opt__badge {
-  grid-column: 2 / span 2;
+  grid-area: badge;
   color: var(--system);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 12px;
-  letter-spacing: 0.02em;
+  line-height: 14px;
+  letter-spacing: 0.01em;
 }
 .of-opt.is-blocked {
   color: var(--ink-faint);
@@ -291,7 +308,7 @@ button.of-inc__stack:hover {
   background: var(--card);
   color: var(--ink-faint);
 }
-.of-opt__reason {
+.of-opt.is-blocked .of-opt__gain {
   color: var(--ink-soft);
 }
 
@@ -300,10 +317,32 @@ button.of-inc__stack:hover {
   grid-template-columns: 1fr auto;
   gap: 8px;
 }
+.of-inc__snooze {
+  padding: 0 16px 0 14px;
+  gap: 6px;
+}
+.of-inc__snooze svg {
+  color: var(--ink-soft);
+}
+/* The card's close mark: dismissing the alert is closing it. */
 .of-inc__dismiss {
-  grid-column: 1 / -1;
-  height: 32px;
-  font-size: 15px;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+}
+/* The confidence word and what it rests on. */
+.of-conf {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.of-conf__basis {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.of-conf__basis .of-strong {
+  color: var(--ink);
 }
 .of-inc__watching {
   display: inline-flex;
@@ -390,17 +429,25 @@ button.of-inc__stack:hover {
   background: var(--ink-soft);
   box-shadow: 0 0 0 4px var(--paper);
 }
-.of-steps.is-flat .of-steps__word {
-  color: var(--ink);
-}
+/* Every step carries its name: steps still to come are faint, steps done are quiet, the current one is the system's. */
 .of-steps__word {
   position: absolute;
   top: 36px;
   left: 14px;
   transform: translateX(-50%);
+  color: var(--ink-faint);
+  white-space: nowrap;
+  transition: color 320ms var(--ease-out);
+}
+.of-steps li.is-done .of-steps__word {
+  color: var(--ink-soft);
+}
+.of-steps li.is-current .of-steps__word {
   color: var(--system);
   font-weight: 700;
-  white-space: nowrap;
+}
+.of-steps.is-flat li.is-current .of-steps__word {
+  color: var(--ink);
 }
 .of-steps li:first-child .of-steps__word {
   left: 0;
@@ -424,8 +471,26 @@ button.of-inc__stack:hover {
   overflow: visible;
 }
 .of-receipt__base {
+  stroke: var(--ink-faint);
+  stroke-width: 1;
+}
+.of-receipt__grid {
   stroke: var(--line);
   stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.of-receipt__bracket {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.of-receipt__delta {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .of-receipt__none,
 .of-receipt__pred,
@@ -434,19 +499,20 @@ button.of-inc__stack:hover {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* Three lines told apart by weight and rhythm as well as colour: dots, dashes, solid. */
 .of-receipt__none {
-  stroke: var(--ink-faint);
-  stroke-width: 1.75;
-  stroke-dasharray: 2 5;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+  stroke-dasharray: 0.1 5;
 }
 .of-receipt__pred {
   stroke: var(--system);
-  stroke-width: 2;
-  stroke-dasharray: 5 5;
+  stroke-width: 2.25;
+  stroke-dasharray: 6 5;
 }
 .of-receipt__actual {
   stroke: var(--ink);
-  stroke-width: 2.25;
+  stroke-width: 2.5;
 }
 .of-receipt__dot {
   fill: var(--ink);
@@ -454,44 +520,47 @@ button.of-inc__stack:hover {
   stroke-width: 2;
 }
 .of-receipt__band {
-  fill: color-mix(in srgb, var(--system) 14%, transparent);
-}
-.of-receipt__end {
-  font-size: 12px;
-  font-weight: 700;
+  fill: color-mix(in srgb, var(--system) 13%, transparent);
 }
 .of-receipt__tick,
 .of-receipt__unit {
   fill: var(--ink-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-}
-.of-receipt__end--none {
-  fill: var(--ink-faint);
-}
-.of-receipt__end--pred {
-  fill: var(--system);
 }
 .of-receipt__legend {
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 10px;
 }
 .of-receipt__legend span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
+}
+.of-receipt__legend b {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
 }
 .of-receipt__key {
+  flex: none;
   width: 18px;
   height: 0;
-  border-top: 2px solid var(--ink);
+  border-top: 2.5px solid var(--ink);
 }
 .of-receipt__key--pred {
-  border-top: 2px dashed var(--system);
+  border-top: 2.5px dashed var(--system);
+}
+/* The band is part of the prediction, so its key sits behind the dashed line. */
+.of-receipt__key--pred.is-banded {
+  margin: 0 2px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--system) 13%, var(--card));
 }
 .of-receipt__key--none {
-  border-top: 2px dotted var(--ink-faint);
+  border-top: 2.5px dotted var(--ink-soft);
 }
 /* One measure, before and after. */
 .of-outcome {
@@ -661,28 +730,44 @@ button.of-inc__stack:hover {
   font-weight: 700;
   text-align: right;
 }
-/* Nothing is arriving: the delays are greyed so they do not read as live, and the profile in use is hatched, not picked out. */
-.of-panel.is-down .of-link__row[aria-checked='true'] {
-  background: var(--hatch), var(--paper);
-  outline: 1px dashed var(--uncertain);
-  outline-offset: -1px;
+/* Link down: the panel is the dashed, hatched card every other stale thing on the screen is, and lists what holds. */
+.of-panel.is-down {
+  border-style: dashed;
+  border-color: var(--uncertain);
 }
-.of-panel.is-down [aria-checked='true'] > .of-radio {
-  box-shadow: inset 0 0 0 1.5px var(--uncertain);
+.of-link__age {
+  font-variant-numeric: tabular-nums;
 }
-.of-panel.is-down .of-link__row[aria-checked='true'] .of-link__scale {
-  background: var(--line);
+.of-link__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
-.of-panel.is-down .of-link__scale i,
-.of-panel.is-down .of-link__rtt {
-  opacity: 0.35;
+.of-link__facts li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink-soft);
 }
-.of-panel.is-down .of-link__row[aria-checked='true'] .of-link__scale i {
-  background: var(--ink-faint);
+.of-link__facts .of-strong {
+  color: var(--ink);
+}
+.of-link__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.of-link__ok svg {
+  color: var(--clear);
 }
 .of-link__source {
   margin: -4px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 14px;
   color: var(--ink-soft);

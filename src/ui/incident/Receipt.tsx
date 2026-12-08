@@ -2,71 +2,100 @@ import type { ReactNode } from 'react'
 import { MoveRight } from 'lucide-react'
 import type { Incident, StageId } from '../../sim/types'
 import { ACTIONS, METRIC, measureCopy } from '../lib/copy'
-import { mmss } from '../lib/format'
+import { mmss, signed } from '../lib/format'
 import { Ico } from '../widgets/glyphs'
 
 const W = 320
-const H = 96
-const PAD = { top: 16, right: 26, bottom: 18, left: 2 }
-/** Every receipt plots a head count: people in a queue, in a zone or in the store. Printed once, over the end values. */
+const H = 132
+const PAD = { top: 16, right: 40, bottom: 20, left: 26 }
+/** Every receipt plots a head count: people in a queue, in a zone or in the store. Printed once, at the top of the scale. */
 const UNIT = 'people'
 /** The receipt is sampled every 10 s from the decision (Incident.receipt). */
 const SAMPLE_S = 10
+/** Where the bracket between the two predicted ends stands, right of the plot, and how wide its feet are. */
+const BRACKET_GAP = 8
+const BRACKET_FOOT = 4
 
-/** Least vertical distance between the two end values, in chart units: one line of their type. */
-const END_LABEL_GAP = 13
-
-/** Where the two end values are written. Lines that end close together would print one value over the other, so they are spread about their midpoint. */
-function endLabelYs(noneY: number, predY: number): [number, number] {
-  if (Math.abs(noneY - predY) >= END_LABEL_GAP) return [noneY, predY]
-  const mid = Math.min(H - PAD.bottom - END_LABEL_GAP / 2, Math.max(PAD.top + END_LABEL_GAP / 2, (noneY + predY) / 2))
-  const noneAbove = noneY <= predY
-  return [mid + (noneAbove ? -1 : 1) * (END_LABEL_GAP / 2), mid + (noneAbove ? 1 : -1) * (END_LABEL_GAP / 2)]
+/**
+ * The scale of the plot. Two curves that end three people apart on a scale from nought are one line to the eye, so
+ * when everything plotted lies in the upper part of the range the scale opens on that part. Both ends of the scale
+ * are printed, so a scale that does not start at nought says so.
+ */
+function scaleOf(values: readonly number[]): [number, number] {
+  const lo = Math.min(...values)
+  const hi = Math.max(1, ...values)
+  if (lo <= hi * 0.4) return [0, Math.ceil(hi * 1.06)]
+  const span = Math.max(4, hi - lo)
+  return [Math.max(0, Math.floor(lo - span * 0.18)), Math.ceil(hi + span * 0.12)]
 }
 
 type ReceiptData = NonNullable<Incident['receipt']>
 
-interface ReceiptProps { receipt: ReceiptData; stage: StageId; /** Scenario time of the decision, where the curves start. */ fromS: number | null }
+interface ReceiptProps { receipt: ReceiptData; stage: StageId }
 
 /**
- * The forecast receipt: what was predicted at the moment of the decision
- * (dashed, frozen, inside its 10 to 90 percent band), what doing nothing was
- * predicted to bring (dotted, grey), and what actually happened since (solid),
- * growing over them. The axis carries the scenario clock at both ends.
+ * The forecast receipt: what was predicted at the moment of the decision (dashed, frozen, inside its 10 to 90
+ * percent band), what doing nothing was predicted to bring (dotted, grey), and what actually happened since (solid),
+ * growing over them. The time axis counts from the decision. Each line is named under the plot with the value it
+ * ends on, and the gap between the two predictions is measured at their ends.
  */
-export function Receipt({ receipt, stage, fromS }: ReceiptProps): ReactNode {
+export function Receipt({ receipt, stage }: ReceiptProps): ReactNode {
   const { predicted, noAction, actual, lo, hi } = receipt
   const banded = lo !== undefined && hi !== undefined && lo.length > 1 && lo.length === hi.length
   const steps = Math.max(2, predicted.length, noAction.length)
-  const top = Math.max(1, ...predicted, ...noAction, ...actual, ...(banded ? hi : [])) * 1.08
-  const x = (i: number): number => PAD.left + (i / (steps - 1)) * (W - PAD.left - PAD.right)
-  const y = (v: number): number => H - PAD.bottom - (v / top) * (H - PAD.top - PAD.bottom)
+  const [bottom, top] = scaleOf([...predicted, ...noAction, ...actual, ...(banded ? [...lo, ...hi] : [])])
+  const plotRight = W - PAD.right
+  const plotBottom = H - PAD.bottom
+  const x = (i: number): number => PAD.left + (i / (steps - 1)) * (plotRight - PAD.left)
+  const y = (v: number): number => plotBottom - ((v - bottom) / (top - bottom)) * (plotBottom - PAD.top)
   const point = (v: number, i: number): string => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`
   const path = (values: number[]): string => values.map((v, i) => `${i === 0 ? 'M' : 'L'}${point(v, i)}`).join('')
+  // One sample is the moment of the decision itself: nothing has happened since, so there is no line and no mark yet.
+  const observed = actual.length > 1
   const lastActual = actual.length - 1
-  const [noneEndY, predEndY] = endLabelYs(y(noAction[noAction.length - 1] ?? 0), y(predicted[predicted.length - 1] ?? 0))
+  const noneEnd = Math.round(noAction[noAction.length - 1] ?? 0)
+  const predEnd = Math.round(predicted[predicted.length - 1] ?? 0)
+  const compared = noAction.length > 1 && predicted.length > 1
+  const bracketX = plotRight + BRACKET_GAP
+  const bracketTop = Math.min(y(noneEnd), y(predEnd))
+  const bracketBottom = Math.max(y(noneEnd), y(predEnd))
   const spanS = (steps - 1) * SAMPLE_S
   const metric = METRIC[stage]
+  const range = banded ? `, between ${Math.round(lo[lo.length - 1])} and ${Math.round(hi[hi.length - 1])}` : ''
 
   return (
-    <figure className="of-receipt" aria-label={`${metric}, ${UNIT}: predicted, predicted with no action, and actual`} data-tip={`${metric}, from the decision on`} data-tip-pos="above">
+    <figure
+      className="of-receipt" data-tip={`${metric}, from the decision on`} data-tip-pos="above"
+      aria-label={`${metric}, ${UNIT}, over ${mmss(spanS)} from the decision. Predicted to end at ${predEnd}${range}. With no action ${noneEnd}${observed ? `. Now ${Math.round(actual[lastActual])}` : ''}`}
+    >
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" aria-hidden focusable={false}>
-        <line className="of-receipt__base" x1={PAD.left} x2={W - PAD.right} y1={H - PAD.bottom} y2={H - PAD.bottom} />
+        <line className="of-receipt__grid" x1={PAD.left} x2={plotRight} y1={PAD.top} y2={PAD.top} />
+        <line className="of-receipt__base" x1={PAD.left} x2={plotRight} y1={plotBottom} y2={plotBottom} />
+        <text className="of-receipt__tick" x={PAD.left - 6} y={PAD.top + 4} textAnchor="end">{top}</text>
+        <text className="of-receipt__tick" x={PAD.left - 6} y={plotBottom + 1} textAnchor="end">{bottom}</text>
+        <text className="of-receipt__unit" x={PAD.left} y={PAD.top - 6}>{UNIT}</text>
         {banded && <path className="of-receipt__band" d={`M${hi.map(point).join('L')}L${lo.map(point).reverse().join('L')}Z`} />}
         {noAction.length > 1 && <path className="of-receipt__none" d={path(noAction)} />}
         {predicted.length > 1 && <path className="of-receipt__pred" d={path(predicted)} />}
-        {actual.length > 1 && <path className="of-receipt__actual" d={path(actual)} />}
-        {lastActual >= 0 && <circle className="of-receipt__dot" cx={x(lastActual)} cy={y(actual[lastActual])} r="3.5" />}
-        <text className="of-receipt__unit" x={W} y={8} textAnchor="end">{UNIT}</text>
-        {noAction.length > 0 && <text className="of-receipt__end of-receipt__end--none" x={W - PAD.right + 6} y={noneEndY + 4}>{Math.round(noAction[noAction.length - 1])}</text>}
-        {predicted.length > 0 && <text className="of-receipt__end of-receipt__end--pred" x={W - PAD.right + 6} y={predEndY + 4}>{Math.round(predicted[predicted.length - 1])}</text>}
-        <text className="of-receipt__tick" x={PAD.left} y={H - 4}>{fromS === null ? '0:00' : mmss(fromS)}</text>
-        <text className="of-receipt__tick" x={W - PAD.right} y={H - 4} textAnchor="end">{fromS === null ? `+${mmss(spanS)}` : mmss(fromS + spanS)}</text>
+        {observed && <path className="of-receipt__actual" d={path(actual)} />}
+        {observed && <circle className="of-receipt__dot" cx={x(lastActual)} cy={y(actual[lastActual])} r="3.5" />}
+        {/* The gap between the two predictions where they end: a bracket from one to the other and the difference beside it. */}
+        {compared && (
+          <>
+            {bracketBottom - bracketTop >= 2 && (
+              <path className="of-receipt__bracket" d={`M${bracketX - BRACKET_FOOT} ${bracketTop}H${bracketX}V${bracketBottom}H${bracketX - BRACKET_FOOT}`} />
+            )}
+            <text className="of-receipt__delta" x={bracketX + 5} y={(bracketTop + bracketBottom) / 2 + 4.5}>{predEnd === noneEnd ? '=' : signed(predEnd - noneEnd)}</text>
+          </>
+        )}
+        <text className="of-receipt__tick" x={PAD.left} y={H - 4}>0:00</text>
+        <text className="of-receipt__tick" x={plotRight} y={H - 4} textAnchor="end">+{mmss(spanS)}</text>
       </svg>
+      {/* One entry for every mark in the plot, each with the value its line ends on. */}
       <figcaption className="of-receipt__legend of-label">
-        <span><i className="of-receipt__key of-receipt__key--pred" />Predicted</span>
-        <span><i className="of-receipt__key of-receipt__key--none" />{ACTIONS.no_action.name}</span>
-        {actual.length > 1 && <span><i className="of-receipt__key of-receipt__key--actual" />Actual</span>}
+        {compared && <span><i className={`of-receipt__key of-receipt__key--pred${banded ? ' is-banded' : ''}`} />Predicted<b>{predEnd}</b></span>}
+        {compared && <span><i className="of-receipt__key of-receipt__key--none" />{ACTIONS.no_action.name}<b>{noneEnd}</b></span>}
+        {observed && <span><i className="of-receipt__key of-receipt__key--actual" />Actual<b>{Math.round(actual[lastActual])}</b></span>}
       </figcaption>
     </figure>
   )

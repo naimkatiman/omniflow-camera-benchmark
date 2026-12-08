@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Dices, Footprints, Hourglass, Shirt, type LucideIcon } from 'lucide-react'
+import { Dices, Footprints, Hourglass, Shirt, type LucideIcon } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { Spread } from '../../sim/types'
 import { useShadowSnap, useSnap } from '../lib/hooks'
@@ -47,21 +47,21 @@ function Change({ base, omni, verdict }: ChangeProps): ReactNode {
   }
   const pct = changePct(base, omni)
   const less = verdict === 'better'
+  // The sign is the direction: no arrow beside it saying the same thing twice.
   const text = pct === null || pct === 0 ? `${less ? '−' : '+'}${mmss(Math.abs(omni - base))}` : `${signed(pct)}%`
   return (
     <span className={`of-score__change is-${verdict}`}>
-      <Ico icon={less ? ArrowDown : ArrowUp} size={20} />
       <span className="of-num">{text}</span>
     </span>
   )
 }
 
-/** The mark the 30 runs are drawn with under every bar, repeated in the key so it explains itself. */
+/** The mark the 30 runs are drawn with on every bar, repeated in the key so it explains itself. */
 function SpreadKey(): ReactNode {
   return (
     <svg className="of-score__key" width="22" height="12" viewBox="0 0 22 12" aria-hidden focusable={false}>
-      <path d="M2 1.5v9M20 1.5v9M2 6h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="10" cy="6" r="3" fill="var(--card)" stroke="currentColor" strokeWidth="2" />
+      <path d="M2 2v8M20 2v8M2 6h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M10 0.5v11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
     </svg>
   )
 }
@@ -69,9 +69,10 @@ function SpreadKey(): ReactNode {
 interface ArmBarProps { arm: 'base' | 'omni'; value: number; scale: number; spread: Spread | null; wins: boolean }
 
 /**
- * One arm of one metric, drawn by one rule in every row. The thick bar is the run on screen and ends at the figure
- * printed beside it. The thin line under it is the other 30 runs: it spans their middle half and its dot is their
- * median. The two never share a line, so a bar cannot run past a whisker that was never its own.
+ * One arm of one metric, drawn by one rule in every row: one bar on one line. The bar is the run on screen and ends
+ * at the figure printed on the same line. The other 30 runs are the bar's own error mark, in ink over it: a line
+ * across their middle half with a tick at their median. So there is one length to read per arm, and the mark on it
+ * says how far that length moves from run to run.
  */
 function ArmBar({ arm, value, scale, spread, wins }: ArmBarProps): ReactNode {
   const pct = (v: number): string => `${Math.min(100, (v / scale) * 100)}%`
@@ -87,6 +88,19 @@ function ArmBar({ arm, value, scale, spread, wins }: ArmBarProps): ReactNode {
         )}
       </div>
       <span className="of-score__value">{mmss(value)}</span>
+    </div>
+  )
+}
+
+/**
+ * The names of the two stores, over the model: the baseline on the left, OmniFlow on the right, each behind the
+ * colour its bars have below. Interface labels in the interface's own type; the camera keeps both stores clear of them.
+ */
+export function ArmNames(): ReactNode {
+  return (
+    <div className="of-arms">
+      <span className="of-arms__name of-card of-in" data-panel="arm"><i className="of-score__swatch of-score__swatch--base" />Baseline</span>
+      <span className="of-arms__name of-card of-in" data-panel="arm"><i className="of-score__swatch of-score__swatch--omni" />OmniFlow</span>
     </div>
   )
 }
@@ -111,12 +125,14 @@ export function Scoreboard(): ReactNode {
         </span>
         {/* Once the other runs are in, the key says what the two marks of every row are. */}
         {monteCarlo && (
-          <span className="of-score__legend of-score__marks of-label" data-tip={`Thick bar: the run on screen. Thin line: middle half of ${runCount} other runs, dot at their median`} data-tip-pos="above">
+          <span className="of-score__legend of-score__marks of-label" data-tip={`Bar: the run on screen. Line over it: middle half of ${runCount} other runs, tick at their median`} data-tip-pos="above">
             <i className="of-score__swatch of-score__swatch--run" />This run
             <SpreadKey />{runCount} runs
           </span>
         )}
-        <span className="of-label of-score__caveat">Predicted, not measured</span>
+        {/* Each measure has its own scale, so bars are compared within a measure and never across two. */}
+        <span className="of-label of-score__caveat" data-tip="Each measure is drawn on its own scale: compare the two bars of a measure, not bars of different measures" data-tip-pos="above">Scaled per measure</span>
+        <span className="of-label">Predicted, not measured</span>
         {!monteCarlo && (
           <button
             type="button" className="of-btn of-btn--secondary of-score__run" onClick={runMonteCarlo} disabled={running}

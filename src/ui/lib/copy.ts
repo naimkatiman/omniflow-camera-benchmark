@@ -9,6 +9,10 @@ import {
 import type { ActionId, Confidence, Incident, IncidentStatus, Measure, StaffTask, StageId } from '../../sim/types'
 import { mmss } from './format'
 
+/** This page's name among the OmniFlow pages (cook/briefs/sites-shell-contract.md), and the tab title made from it. */
+export const PAGE_NAME = 'Store twin'
+export const PAGE_TITLE = `${PAGE_NAME} | OmniFlow`
+
 export interface StageCopy { id: StageId; label: string; /** The place in the store, for the tooltip. */ place: string; icon: LucideIcon; hotkey: string }
 
 export const STAGES: readonly StageCopy[] = [
@@ -23,13 +27,13 @@ export const stageIcon: Record<StageId, LucideIcon> = {
   enter: DoorOpen, browse: Tag, fit: Shirt, pay: CreditCard, staff: Users,
 }
 
-export interface ActionCopy { name: string; icon: LucideIcon; /** What the staff member needs, shown on the phone. */ needs: string }
+export interface ActionCopy { name: string; icon: LucideIcon; /** What the staff member needs, shown on the phone behind a badge with a tick: the training or the role. */ needs: string }
 
 export const ACTIONS: Record<ActionId, ActionCopy> = {
-  open_counter_3: { name: 'Open counter 3', icon: SquarePlus, needs: 'Cashier trained' },
+  open_counter_3: { name: 'Open counter 3', icon: SquarePlus, needs: 'Cashier' },
   reorganise_queue: { name: 'Reorganise queue', icon: Route, needs: 'Queue marshal' },
   redirect_to_b: { name: 'Sign to B', icon: Signpost, needs: 'Sign switch' },
-  assign_fitting_attendant: { name: 'Send attendant', icon: UserRoundCheck, needs: 'Fitting trained' },
+  assign_fitting_attendant: { name: 'Send attendant', icon: UserRoundCheck, needs: 'Fitting' },
   prepare_peak: { name: 'Prepare for peak', icon: TrendingUp, needs: 'Whole team' },
   verify_on_floor: { name: 'Verify on floor', icon: Eye, needs: 'Look and reply' },
   no_action: { name: 'Do nothing', icon: CircleSlash, needs: '' },

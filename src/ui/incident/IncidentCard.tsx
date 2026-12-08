@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { BadgeCheck, Check, Equal, Eye, Layers, Send, Timer, TimerOff, UserRound, Zap, type LucideIcon } from 'lucide-react'
+import { AlarmClock, BadgeCheck, Check, Equal, Eye, History, Layers, Pause, Send, UserRound, X, Zap, type LucideIcon } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { ActionId, Incident, IncidentStatus, StageId } from '../../sim/types'
 import { ACTIONS, FOLLOW_STEPS, METRIC, confidenceWord, followWord, incidentTitle, stageIcon, verdict } from '../lib/copy'
-import { chasesDeclined, isDecided, stopwatchS, type GlyphKind } from '../lib/derive'
+import { chasesDeclined, isDecided, isOnHold, openForS, type GlyphKind } from '../lib/derive'
 import { mmss } from '../lib/format'
 import { useSnap } from '../lib/hooks'
 import { Ico, StateGlyph } from '../widgets/glyphs'
@@ -11,6 +11,8 @@ import { OptionList } from './OptionList'
 import { Outcome, Receipt } from './Receipt'
 
 const WATCH_S = 60
+/** A snoozed alert: the word on its one-line form, and the name of the countdown in the card. */
+export const SNOOZED_WORD = 'Snoozed'
 const STEP_ICON: Partial<Record<IncidentStatus, LucideIcon>> = { dispatched: Send, accepted: UserRound, actioned: Zap, verified: BadgeCheck }
 const CLOSED_WORD: Partial<Record<IncidentStatus, string>> = { dismissed: 'Dismissed', cleared: 'Cleared' }
 
@@ -41,43 +43,53 @@ export function discKind(incident: Incident, stageKind: GlyphKind): GlyphKind | 
   return worked ? 'clear' : 'idle'
 }
 
-interface StopwatchProps { incident: Incident; nowS: number }
+interface AgeProps { incident: Incident; nowS: number }
 
-/** The one name of the decision clock, running or stopped. */
-const CLOCK_WORD = 'Decision'
+/** The one word for an alert's age, on the one-line alert and on the card. */
+const OPEN_WORD = 'Open'
 
 /**
- * The decision clock under one name. It runs from the alert in full ink; once the manager has answered it stops on
- * the answer, greyed, with a stopped-timer icon. Engine seconds, not a client clock.
+ * How long the alert has been open. It counts up, so it carries the word and the icon of an age and never those of
+ * a deadline. Once the manager has answered it stops on the answer and says so. While the link is lost it stops at
+ * the newest count that arrived, greyed, with a pause mark. Engine seconds, not a client clock.
  */
-export function Stopwatch({ incident, nowS }: StopwatchProps): ReactNode {
-  const elapsed = stopwatchS(incident, nowS)
+export function AlertAge({ incident, nowS }: AgeProps): ReactNode {
+  const dataAgeS = useSnap().link.ageS
+  const elapsed = openForS(incident, nowS, dataAgeS)
   if (isDecided(incident)) {
     return (
       <span className="of-watch is-frozen" aria-label={`Decided in ${Math.round(elapsed)} seconds`} data-tip="Time from alert to decision, min:sec" data-tip-pos="above">
-        <Ico icon={TimerOff} size={14} /><span className="of-label">{CLOCK_WORD}</span><span className="of-strong">{mmss(elapsed)}</span>
+        <Ico icon={Check} size={14} /><span className="of-label">Decided in</span><span className="of-strong">{mmss(elapsed)}</span>
+      </span>
+    )
+  }
+  if (isOnHold(incident)) {
+    return (
+      <span className="of-watch is-frozen" aria-label={`Open for ${Math.round(elapsed)} seconds at the last count. On hold while the data is stale`} data-tip="Age at the last count, min:sec. On hold until counts return" data-tip-pos="above">
+        <Ico icon={Pause} size={14} /><span className="of-label">{OPEN_WORD}</span><span className="of-strong">{mmss(elapsed)}</span>
       </span>
     )
   }
   return (
-    <span className="of-watch" role="timer" aria-label={`Waiting for a decision for ${Math.round(elapsed)} seconds`} data-tip="Time since the alert, min:sec" data-tip-pos="above">
-      <Ico icon={Timer} size={14} /><span className="of-label">{CLOCK_WORD}</span><span className="of-strong">{mmss(elapsed)}</span>
+    <span className="of-watch" role="timer" aria-label={`Open for ${Math.round(elapsed)} seconds, waiting for a decision`} data-tip="Time since the alert, min:sec" data-tip-pos="above">
+      <Ico icon={History} size={14} /><span className="of-label">{OPEN_WORD}</span><span className="of-strong">{mmss(elapsed)}</span>
     </span>
   )
 }
 
 /**
- * How sure the engine is that the alert is real. The figures behind it (people counted, share taken) are in the
- * tooltip: the device card of the same stage is always open beside the full alert and already shows them, so
- * printing them here put the same number on the screen twice under a second name.
+ * How sure the engine is that the alert is real, with what the word rests on: how long the condition has held (the
+ * engine moves from likely to confident as it holds, src/sim/rules.ts). The count behind it is in the tooltip: the
+ * device card of the same stage is always open beside the full alert and already shows it.
  */
 function Confidence({ incident }: { incident: Incident }): ReactNode {
   const e = incident.evidence
   const chip = incident.confidence === 'high' ? 'of-pill--ink' : incident.confidence === 'likely' ? 'of-pill--line' : 'of-pill--uncertain'
-  const facts = incident.withheld ? '' : `. ${METRIC[incident.stage]} ${e.waiting}, sustained ${Math.round(e.sustainedS)} s`
+  const facts = incident.withheld ? '' : `. ${METRIC[incident.stage]} ${e.waiting}, held for ${Math.round(e.sustainedS)} s`
   return (
-    <span className={`of-pill ${chip}`} data-tip={`Rule: ${incident.rule.replace(/_/g, ' ')}${facts}`} data-tip-pos="right">
-      {confidenceWord[incident.confidence]}
+    <span className="of-conf" data-tip={`Rule: ${incident.rule.replace(/_/g, ' ')}${facts}`} data-tip-pos="right">
+      <span className={`of-pill ${chip}`}>{confidenceWord[incident.confidence]}</span>
+      {!incident.withheld && <span className="of-conf__basis of-label">held<span className="of-strong">{mmss(e.sustainedS)}</span></span>}
     </span>
   )
 }
@@ -118,14 +130,15 @@ function Follow({ incident }: { incident: Incident }): ReactNode {
           // The last step carries a tick only when the engine found the action improved its measure.
           const icon = s.status === 'verified' && i === at && worked !== true ? (worked === false ? Equal : Eye) : STEP_ICON[s.status] ?? Check
           return (
-            <li key={s.status} className={i < at ? 'is-done' : i === at ? 'is-current' : ''} data-tip={s.word} data-tip-pos="above">
+            <li key={s.status} className={i < at ? 'is-done' : i === at ? 'is-current' : ''}>
               <span className="of-steps__node"><Ico icon={icon} size={14} /></span>
-              {i === at && <span className="of-steps__word of-label">{word}</span>}
+              {/* Every step is named; the current one takes the engine's verdict once there is one. */}
+              <span className="of-steps__word of-label">{i === at ? word : s.word}</span>
             </li>
           )
         })}
       </ol>
-      {incident.receipt && <Receipt receipt={incident.receipt} stage={incident.stage} fromS={incident.decidedAtS} />}
+      {incident.receipt && <Receipt receipt={incident.receipt} stage={incident.stage} />}
       {incident.outcome && <Outcome outcome={incident.outcome} incident={incident} />}
     </>
   )
@@ -159,15 +172,12 @@ function Decide({ incident, nowS }: DecideProps): ReactNode {
           {resend ? 'Send to next' : 'Dispatch'}
         </button>
         {watching ? (
-          <span className="of-inc__watching of-label" role="timer" data-tip="Time until the alert returns, min:sec" data-tip-pos="above"><Ico icon={Eye} size={16} />{watchLeft === null ? 'Watching' : mmss(Math.ceil(watchLeft))}</span>
+          <span className="of-inc__watching of-label" role="timer" aria-label="Snoozed. Time until the alert asks again" data-tip="Asks again in min:sec" data-tip-pos="above"><Ico icon={AlarmClock} size={16} />{watchLeft === null ? SNOOZED_WORD : mmss(Math.ceil(watchLeft))}</span>
         ) : (
-          <button type="button" className="of-btn of-btn--secondary" data-testid="btn-watch" data-tip="Leave it for a minute, then ask again" data-tip-pos="above" onClick={() => decide(incident.id, 'watch')}>
-            Watch {mmss(WATCH_S)}
+          <button type="button" className="of-btn of-btn--secondary of-inc__snooze" data-testid="btn-watch" aria-label={`Snooze for ${WATCH_S} seconds, then ask again`} data-tip="Ask again in a minute" data-tip-pos="above" onClick={() => decide(incident.id, 'watch')}>
+            <Ico icon={AlarmClock} size={16} />Snooze {mmss(WATCH_S)}
           </button>
         )}
-        <button type="button" className="of-btn of-btn--text of-inc__dismiss" data-testid="btn-dismiss" onClick={() => decide(incident.id, 'dismiss')}>
-          Dismiss
-        </button>
       </div>
     </>
   )
@@ -200,6 +210,7 @@ export interface IncidentCardProps {
 
 /** The one incident card. It is mutated in place through its states; it never stacks. */
 export function IncidentCard({ incident, nowS, kind, more, onNext }: IncidentCardProps): ReactNode {
+  const decide = useApp((s) => s.decide)
   const waiting = incident.status === 'new' || incident.status === 'watching'
   const closedWord = CLOSED_WORD[incident.status]
   const uncertain = incident.withheld && waiting
@@ -214,11 +225,17 @@ export function IncidentCard({ incident, nowS, kind, more, onNext }: IncidentCar
         <StageDisc stage={incident.stage} kind={discKind(incident, kind)} />
         <div className="of-inc__text">
           <h2 className="of-inc__title">{incidentTitle(incident)}</h2>
-          {clocked && <Stopwatch incident={incident} nowS={nowS} />}
+          {clocked && <AlertAge incident={incident} nowS={nowS} />}
         </div>
         {more > 0 && (
           <button type="button" className="of-inc__stack" onClick={onNext} aria-label={`${more} more open. Show next`} data-tip="Next incident" data-tip-pos="left">
             <Ico icon={Layers} size={14} />{more}
+          </button>
+        )}
+        {/* Dismissing is closing the alert: the card's own close mark, not a third button under the two answers. */}
+        {waiting && !uncertain && (
+          <button type="button" className="of-iconbtn of-inc__dismiss" data-testid="btn-dismiss" aria-label="Dismiss this alert" data-tip="Dismiss" data-tip-pos="left" onClick={() => decide(incident.id, 'dismiss')}>
+            <Ico icon={X} size={16} />
           </button>
         )}
       </header>

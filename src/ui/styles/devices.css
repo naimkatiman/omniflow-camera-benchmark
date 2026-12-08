@@ -70,6 +70,15 @@
   align-self: auto;
   margin: 0;
 }
+/* The name of a duration and, at the other end of the line, its unit. */
+.of-stat__name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.of-stat__unit {
+  font-weight: 500;
+}
 .of-stat__row {
   display: flex;
   align-items: center;
@@ -86,27 +95,34 @@
   align-items: center;
   gap: 20px;
 }
+/* A small table: icon, name, figure. The unit is the heading of the figures' column, and the figures end under it. */
 .of-enter__rates {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 18px auto auto;
+  align-items: baseline;
+  gap: 6px 6px;
 }
 .of-enter__rate {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
+  display: contents;
   color: var(--ink-soft);
 }
 .of-enter__rate svg {
   align-self: center;
+  color: var(--ink-soft);
 }
 .of-enter__way {
-  width: 22px;
-}
-/* The heading of the two figures, in line with them: past the icon and the name. */
-.of-enter__unit {
-  margin: 0 0 -4px 52px;
   color: var(--ink-soft);
+}
+.of-enter__unit {
+  grid-column: 3;
+  justify-self: end;
+  margin-bottom: -4px;
+  color: var(--ink-soft);
+}
+.of-enter__rate .of-num {
+  justify-self: end;
+  min-width: 34px;
+  text-align: right;
 }
 .of-enter__rate .of-num {
   font-size: 26px;
@@ -136,8 +152,18 @@
   overflow: visible;
 }
 .of-spark__cap {
-  stroke: var(--ink-faint);
+  /* Solid: dashes on this screen mean a prediction, and the limit is a fact. */
+  stroke: var(--ink-soft);
   stroke-width: 1;
+}
+.of-spark__base {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.of-spark__tick {
+  fill: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
 }
 .of-spark__line {
   fill: none;
@@ -173,61 +199,53 @@
   stroke: var(--uncertain);
 }
 
-/* Browse: the customer sign as shoppers see it */
+/* Browse: where the customer sign points, and the stock left where it points. One flat row, in the card's own language. */
 .of-sign {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 14px 16px 16px;
+  gap: 10px;
+  height: 52px;
+  padding: 0 12px 0 10px;
   border-radius: 12px;
-  /* Off is an unlit sign, still readable at full contrast: it is a preview of the physical sign, not a disabled control. */
-  background: var(--card);
+  background: var(--paper);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--ink-faint);
-  transition: background-color 420ms var(--ease-out), color 420ms var(--ease-out), box-shadow 420ms var(--ease-out);
+  transition: background-color 420ms var(--ease-out);
 }
 .of-sign.is-on {
-  background: var(--festive);
-  color: var(--card);
-  box-shadow: inset 0 0 0 1.5px var(--festive), inset 0 0 0 3.5px var(--gold);
-}
-.of-sign__copy {
-  display: flex;
-  flex-direction: column;
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 24px;
-  letter-spacing: -0.02em;
-}
-.of-sign__to {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  background: var(--system-soft);
 }
 .of-sign__arrow {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--card);
+  color: var(--ink-soft);
   box-shadow: inset 0 0 0 1.5px var(--line);
-  transition: background-color 420ms var(--ease-out), color 420ms var(--ease-out);
+  transition: background-color 420ms var(--ease-out), color 420ms var(--ease-out), box-shadow 420ms var(--ease-out);
 }
 .of-sign.is-on .of-sign__arrow {
-  background: var(--gold);
-  color: var(--ink);
+  background: var(--system);
+  color: var(--card);
+  box-shadow: none;
 }
 .of-sign__zone {
-  font-size: 12px;
+  font-size: 17px;
   font-weight: 700;
+  letter-spacing: -0.015em;
   white-space: nowrap;
 }
-.of-sign.is-on .of-sign__zone {
-  color: var(--gold);
+.of-sign__stock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--ink-soft);
+}
+.of-sign__stock .of-num {
+  font-size: 20px;
+  color: var(--ink);
 }
 .of-sign__power {
   display: grid;
@@ -246,7 +264,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 6px 10px;
+  padding: 0 6px 2px;
 }
 .of-browse__flow {
   color: var(--ink-faint);
@@ -254,20 +272,6 @@
 }
 .of-browse__flow.is-on {
   color: var(--system);
-}
-.of-browse__stock {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: -2px calc(var(--pad) * -1) calc(var(--pad) * -1);
-  padding: 12px var(--pad);
-  border-top: 1px solid var(--line);
-  color: var(--ink-soft);
-}
-.of-browse__stock .of-num {
-  font-size: 20px;
-  color: var(--ink);
 }
 
 /* Fit: the fitting room display */
@@ -634,10 +638,22 @@
   letter-spacing: -0.025em;
 }
 .of-task__dist {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+}
+.of-task__age {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.of-task__age .of-strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .of-task--declined .of-task__icon {
   background: var(--ink-faint);
@@ -757,8 +773,13 @@
   background: var(--card);
   color: var(--ink-soft);
 }
-.of-pool li .of-num {
+.of-pool__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   margin-left: auto;
+}
+.of-pool li .of-num {
   font-size: 17px;
   color: var(--ink);
 }

@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
-import { Unplug, X } from 'lucide-react'
+import { Check, Eye, Pause, Smartphone, Unplug, X } from 'lucide-react'
 import { useApp } from '../../state/store'
 import { LINK_PROFILES } from '../../sim/layout'
-import type { LinkProfileId } from '../../sim/types'
+import type { LinkProfileId, Snapshot } from '../../sim/types'
+import { ACTIONS } from '../lib/copy'
+import { isOnHold, openIncidents } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
-import { DASH, byteSize } from '../lib/format'
+import { byteSize, mmss, type ByteSize } from '../lib/format'
 import { Ico, StateGlyph } from '../widgets/glyphs'
 
 const ORDER: readonly LinkProfileId[] = ['5g', '4g', 'poor4g', 'wifi']
@@ -14,12 +16,65 @@ const MIN_BAR_PCT = 1
 /** The longest delay among the profiles is the full bar, so the four bars are one scale. */
 const MAX_RTT_MS = Math.max(...ORDER.map((id) => LINK_PROFILES[id].rttMs))
 
+/** A total of the run so far as a rate, so the figure has a time base and does not grow with the clock. */
+function perMinute(bytes: number, elapsedS: number): ByteSize {
+  return byteSize((bytes / Math.max(1, elapsedS)) * 60)
+}
+
 /**
- * Opened from the link chip, which already carries the age of the newest count. Here: the simulated profiles as
- * one delay scale with where the selected one's figures come from, and what the link carried against what video
- * would have needed. The outage is a small switch in the header. While the link is down the delays are greyed and
- * the profile in use is hatched with no delay at all: nothing is arriving, so a selected, healthy 31 ms would
- * contradict the chip.
+ * The link is down. The comparison of profiles has nothing to say now, so the panel answers the three questions of
+ * the moment instead: what is known (the counts on screen, and how old they are), what that stops (alerts wait),
+ * what still works (the staff phones, which the engine reaches without the count link), and what to do, which is
+ * the one action the engine offers on old data: send someone to look.
+ */
+function Lost({ snap }: { snap: Snapshot }): ReactNode {
+  const decide = useApp((s) => s.decide)
+  const setPanel = useApp((s) => s.setPanel)
+  const held = openIncidents(snap).filter(isOnHold)
+  const first = held[0]
+  return (
+    <>
+      <header className="of-panel__head">
+        <StateGlyph kind="uncertain" size={18} />
+        <span className="of-link__title" role="timer" aria-label={`The counts on screen are ${Math.round(snap.link.ageS)} seconds old`}>
+          <span className="of-strong">Counts</span>
+          <span className="of-strong of-link__age">{mmss(snap.link.ageS)}</span>
+          <span className="of-label">old</span>
+        </span>
+        <button type="button" className="of-iconbtn of-panel__close" aria-label="Close link panel" onClick={() => setPanel(null)}>
+          <Ico icon={X} size={16} />
+        </button>
+      </header>
+      <ul className="of-link__facts">
+        <li data-tip="Alerts raised on old counts wait: no option is recommended" data-tip-pos="left">
+          <Ico icon={Pause} size={16} />
+          <span className="of-label">Alerts</span>
+          <span className="of-strong">{held.length > 0 ? `${held.length} on hold` : 'None'}</span>
+        </li>
+        <li data-tip="Tasks and replies reach the staff phones without the count link" data-tip-pos="left">
+          <Ico icon={Smartphone} size={16} />
+          <span className="of-label">Staff phones</span>
+          <span className="of-strong of-link__ok"><Ico icon={Check} size={16} />Connected</span>
+        </li>
+      </ul>
+      {first && (
+        <button
+          type="button" className="of-btn of-btn--primary of-btn--block" data-testid="link-verify"
+          onClick={() => decide(first.id, 'dispatch', 'verify_on_floor')}
+        >
+          <Ico icon={Eye} size={16} />
+          {ACTIONS.verify_on_floor.name}
+        </button>
+      )}
+    </>
+  )
+}
+
+/**
+ * Opened from the link chip, which already carries the age of the newest count. With the link up: the simulated
+ * profiles as one delay scale, the one in use selected, with where its figures come from, and what the link carries
+ * a minute against what video would need. The outage is a small switch in the header. With the link down the panel
+ * is the lost-link summary above; the comparison comes back with the link.
  */
 export function LinkPanel(): ReactNode {
   const snap = useSnap()
@@ -28,61 +83,62 @@ export function LinkPanel(): ReactNode {
   const dropLink = useApp((s) => s.dropLink)
   const setPanel = useApp((s) => s.setPanel)
   const link = snap.link
-  const sent = byteSize(link.bytesSent)
-  const video = byteSize(link.bytesVideoEquivalent)
+  const sent = perMinute(link.bytesSent, snap.timeS)
+  const video = perMinute(link.bytesVideoEquivalent, snap.timeS)
   const sentPct = Math.max(MIN_BAR_PCT, (link.bytesSent / Math.max(1, link.bytesVideoEquivalent)) * 100)
   const source = LINK_PROFILES[profile].provenance
-  // The profile in use has no delay to show while nothing arrives over it.
-  const lost = (selected: boolean): boolean => selected && link.down
 
   return (
     <section className={`of-panel of-card of-in${link.down ? ' is-down' : ''}`} data-testid="link-panel" data-panel="link" data-panel-grows="1" role="dialog" aria-label="Simulated link">
-      <header className="of-panel__head">
-        <span className="of-link__title" data-tip="Round trip time of each simulated profile" data-tip-pos="right">
-          <span className="of-strong">Delay</span>
-          <span className="of-label">ms</span>
-        </span>
-        {link.down && <StateGlyph kind="uncertain" size={18} />}
-        <button
-          type="button" className="of-iconbtn of-panel__tool" data-testid="drop-link" disabled={link.down} onClick={() => dropLink(DROP_S)}
-          aria-label={`Drop the simulated link for ${DROP_S} seconds`} data-tip={`Drop the link for ${DROP_S} s`} data-tip-pos="left"
-        >
-          <Ico icon={Unplug} size={16} />
-        </button>
-        <button type="button" className="of-iconbtn of-panel__close" aria-label="Close link panel" onClick={() => setPanel(null)}>
-          <Ico icon={X} size={16} />
-        </button>
-      </header>
-      <div className="of-link__profiles" role="radiogroup" aria-label="Simulated link profile">
-        {ORDER.map((id) => {
-          const p = LINK_PROFILES[id]
-          const selected = id === profile
-          return (
+      {link.down ? <Lost snap={snap} /> : (
+        <>
+          <header className="of-panel__head">
+            <span className="of-link__title" data-tip="Round trip time of each simulated profile" data-tip-pos="right">
+              <span className="of-strong">Delay</span>
+              <span className="of-label">ms</span>
+            </span>
             <button
-              key={id} type="button" role="radio" aria-checked={selected} className="of-link__row"
-              aria-label={`${p.label}, ${p.rttMs} milliseconds. Source: ${p.provenance}`}
-              data-tip={`Source: ${p.provenance}`} data-tip-pos="left" onClick={() => setLink(id)}
+              type="button" className="of-iconbtn of-panel__tool" data-testid="drop-link" onClick={() => dropLink(DROP_S)}
+              aria-label={`Drop the simulated link for ${DROP_S} seconds`} data-tip={`Drop the link for ${DROP_S} s`} data-tip-pos="left"
             >
-              <span className="of-radio" />
-              <span className="of-strong">{p.label}</span>
-              <span className="of-link__scale">{!lost(selected) && <i style={{ width: `${(p.rttMs / MAX_RTT_MS) * 100}%` }} />}</span>
-              <span className="of-link__rtt">{lost(selected) ? DASH : p.rttMs}</span>
+              <Ico icon={Unplug} size={16} />
             </button>
-          )
-        })}
-      </div>
-      {/* Where the selected profile's figures come from, in the panel itself and not only on hover. */}
-      <p className="of-link__source" data-tip="Where the delay of the profile in use comes from" data-tip-pos="above">{source.charAt(0).toUpperCase() + source.slice(1)}</p>
-      <div className="of-diet" aria-label={`Sent as counts: ${sent.value} ${sent.unit}. Continuous video would have needed ${video.value} ${video.unit}, and was never sent`}>
-        <span className="of-diet__track" data-tip="Video was never sent. Size assumes 2 Mbps" data-tip-pos="above">
-          <span className="of-diet__bar of-diet__bar--video" />
-          <span className="of-diet__bar of-diet__bar--sent" style={{ width: `${sentPct}%` }} />
-        </span>
-        <div className="of-diet__key">
-          <span><i className="of-diet__dot of-diet__dot--sent" />Counts <span className="of-strong">{sent.value}</span> {sent.unit}</span>
-          <span><i className="of-diet__dot of-diet__dot--video" />Video <span className="of-strong">{video.value}</span> {video.unit}</span>
-        </div>
-      </div>
+            <button type="button" className="of-iconbtn of-panel__close" aria-label="Close link panel" onClick={() => setPanel(null)}>
+              <Ico icon={X} size={16} />
+            </button>
+          </header>
+          <div className="of-link__profiles" role="radiogroup" aria-label="Simulated link profile">
+            {ORDER.map((id) => {
+              const p = LINK_PROFILES[id]
+              const selected = id === profile
+              return (
+                <button
+                  key={id} type="button" role="radio" aria-checked={selected} className="of-link__row"
+                  aria-label={`${p.label}, ${p.rttMs} milliseconds. Source: ${p.provenance}`}
+                  data-tip={`Source: ${p.provenance}`} data-tip-pos="left" onClick={() => setLink(id)}
+                >
+                  <span className="of-radio" />
+                  <span className="of-strong">{p.label}</span>
+                  <span className="of-link__scale"><i style={{ width: `${(p.rttMs / MAX_RTT_MS) * 100}%` }} /></span>
+                  <span className="of-link__rtt">{p.rttMs}</span>
+                </button>
+              )
+            })}
+          </div>
+          {/* Where the selected profile's figures come from, in the panel itself and not only on hover. */}
+          <p className="of-link__source" data-tip="Where the delay of the profile in use comes from" data-tip-pos="above">{source.charAt(0).toUpperCase() + source.slice(1)}</p>
+          <div className="of-diet" aria-label={`Sent as counts: ${sent.value} ${sent.unit} a minute. Continuous video would need ${video.value} ${video.unit} a minute, and is never sent`}>
+            <span className="of-diet__track" data-tip="Video is never sent. Size assumes 2 Mbps" data-tip-pos="above">
+              <span className="of-diet__bar of-diet__bar--video" />
+              <span className="of-diet__bar of-diet__bar--sent" style={{ width: `${sentPct}%` }} />
+            </span>
+            <div className="of-diet__key">
+              <span><i className="of-diet__dot of-diet__dot--sent" />Counts <span className="of-strong">{sent.value}</span> {sent.unit}/min</span>
+              <span><i className="of-diet__dot of-diet__dot--video" />Video <span className="of-strong">{video.value}</span> {video.unit}/min</span>
+            </div>
+          </div>
+        </>
+      )}
     </section>
   )
 }

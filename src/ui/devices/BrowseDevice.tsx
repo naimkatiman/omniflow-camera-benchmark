@@ -20,15 +20,15 @@ export function BrowseDevice(): ReactNode {
         </span>
       )}
     >
-      <div className={`of-sign${sign.active ? ' is-on' : ''}`} aria-label="Customer sign: More styles. Same sale. Zone B">
-        <div className="of-sign__copy">
-          <span>More styles.</span>
-          <span>Same sale.</span>
-        </div>
-        <div className="of-sign__to">
-          <span className="of-sign__arrow"><Ico icon={ArrowRight} size={22} /></span>
-          <span className="of-sign__zone">Zone B</span>
-        </div>
+      {/* What the sign does, not what it says to shoppers: where it points, and how much of the sale stock is left there. */}
+      <div className={`of-sign${sign.active ? ' is-on' : ''}`} aria-label={`Customer sign points to zone B, ${sign.active ? 'on' : 'off'}. Sale stock left in zone B: ${sign.stockB}`}>
+        <span className="of-sign__arrow"><Ico icon={ArrowRight} size={20} /></span>
+        <span className="of-sign__zone">Zone B</span>
+        <span className="of-sign__stock" data-tip="Same sale stock left in zone B" data-tip-pos="above">
+          <Ico icon={Package} size={16} />
+          <span className="of-label">Stock</span>
+          <span className="of-num">{sign.stockB}</span>
+        </span>
       </div>
       <div className="of-browse__zones">
         <CountRing count={A.count} capacity={A.capacity} look={look(A.state, A.quality)} size={92} tag="A" />
@@ -37,11 +37,6 @@ export function BrowseDevice(): ReactNode {
           <Ico icon={MoveRight} size={26} />
         </div>
         <CountRing count={B.count} capacity={B.capacity} look={look(B.state, B.quality)} size={92} tag="B" />
-      </div>
-      <div className="of-browse__stock" data-tip="Same sale stock left in zone B" data-tip-pos="above">
-        <Ico icon={Package} size={16} />
-        <span className="of-label">Stock</span>
-        <span className="of-num">{sign.stockB}</span>
       </div>
     </DeviceShell>
   )

@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { BadgeCheck, Check, Footprints, Undo2, Zap } from 'lucide-react'
+import { BadgeCheck, Check, Footprints, Send, Signal, Undo2, UserRound, Zap } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { ActionId, Incident, Snapshot, StaffView } from '../../sim/types'
 import { fallbackLeft, isOnSite } from '../lib/arrival'
@@ -65,44 +65,54 @@ function Countdown({ leftS, totalS }: CountdownProps): ReactNode {
   )
 }
 
-interface TaskProps { incident: Incident; walk: Walk; /** Everyone sent is at the place of the task. */ onSite: boolean; /** Seconds until the engine acts without a tap, and out of how many. */ auto: CountdownProps | null }
+interface TaskProps { incident: Incident; nowS: number; walk: Walk; /** Everyone sent is at the place of the task. */ onSite: boolean; /** Seconds until the engine acts without a tap, and out of how many. */ auto: CountdownProps | null }
 
 const PHASE_PILL: Record<Phase, string> = { new: 'of-pill--system', declined: 'of-pill--line', walking: 'of-pill--system', arrived: 'of-pill--system', done: 'of-pill--ink' }
 
 /**
- * The task as it lands on the staff phone: what to do, why, when it was sent, and the answer that moves it on. A new
- * task can be accepted or declined; a declined one stays here, without answers, until the manager sends it elsewhere.
+ * The task as it lands on the staff phone: what to do, why, how long ago it was sent, and the answer that moves it
+ * on. Every time on the phone is an age in min:sec, the same language as the alert's "Open": the run's elapsed
+ * clock is not a time of day and is not shown here. A new task can be accepted or declined; a declined one stays
+ * here, without answers, until the manager sends it elsewhere.
  */
-function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
+function Task({ incident, nowS, walk, onSite, auto }: TaskProps): ReactNode {
   const staffReply = useApp((s) => s.staffReply)
   const action = ACTIONS[incident.chosen ?? 'verify_on_floor']
   const verify = incident.chosen === 'verify_on_floor'
   const phase = phaseOf(incident, onSite)
   const walking = phase === 'walking' || phase === 'arrived'
+  const sentAgo = incident.decidedAtS === null ? null : mmss(Math.max(0, nowS - incident.decidedAtS))
 
   return (
     <div className={`of-task of-task--${phase} of-in`} key={`${incident.id}-${incident.status}-${incident.declined}`}>
       <div className="of-task__head">
         <span className="of-task__icon"><Ico icon={phase === 'done' ? Zap : action.icon} size={22} /></span>
-        <span className={`of-pill ${PHASE_PILL[phase]}`}>{PHASE_WORD[phase]}</span>
+        {/* A task nobody has answered yet is marked by its age, the way a notification is; after that by where it has got to. */}
+        {phase === 'new' && sentAgo !== null
+          ? <span className={`of-pill ${PHASE_PILL[phase]} of-task__age`} aria-label={`New. Sent ${sentAgo} ago`}><Ico icon={Send} size={14} />{sentAgo} ago</span>
+          : <span className={`of-pill ${PHASE_PILL[phase]}`}>{PHASE_WORD[phase]}</span>}
       </div>
       <span className="of-task__title">{action.name}</span>
-      {/* Why the task exists and when the manager sent it: the alert's own title and the scenario clock. */}
+      {/* Why the task exists and how long ago the manager sent it: the alert's own title and an age. */}
       <div className="of-task__why">
         <span className="of-body">{incidentTitle(incident)}</span>
-        {incident.decidedAtS !== null && <span className="of-label">Sent {mmss(incident.decidedAtS)}</span>}
+        {phase !== 'new' && sentAgo !== null && (
+          <span className="of-label of-task__age" data-tip="Since the manager sent the task, min:sec" data-tip-pos="right">
+            <Ico icon={Send} size={12} /><span className="of-strong">{sentAgo}</span> ago
+          </span>
+        )}
       </div>
-      {/* The walk still to do, in metres: the task name already says where. */}
+      {/* The walk still to do, in metres, with the word that says so: the same number the route on the floor carries. */}
       {!verify && phase !== 'done' && (
-        <div className={`of-task__walk${walking ? ' is-walking' : ''}`} role="progressbar" aria-label="Walk to the task" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(walk.progress * 100)}>
+        <div className={`of-task__walk${walking ? ' is-walking' : ''}`} role="progressbar" aria-label="Walk to the task" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(walk.progress * 100)} data-tip="Walk left to the task, metres" data-tip-pos="right">
           <Ico icon={Footprints} size={16} />
           <span className="of-task__route"><i style={{ width: `${(walking ? walk.progress : 0) * 100}%` }} /></span>
-          {walk.leftM >= 1 ? <span className="of-task__dist">{Math.round(walk.leftM)} m</span> : <Ico icon={action.icon} size={16} />}
+          {walk.leftM >= 1 ? <span className="of-task__dist">{Math.round(walk.leftM)} m<span className="of-label">left</span></span> : <Ico icon={action.icon} size={16} />}
         </div>
       )}
       {phase === 'done' && incident.actionedAtS !== null && (
-        <div className="of-task__done" aria-label={`In effect since ${mmss(incident.actionedAtS)}`}>
-          <span className="of-label">Since</span><span className="of-strong">{mmss(incident.actionedAtS)}</span>
+        <div className="of-task__done" aria-label={`In effect for ${mmss(Math.max(0, nowS - incident.actionedAtS))}`}>
+          <span className="of-label">For</span><span className="of-strong">{mmss(Math.max(0, nowS - incident.actionedAtS))}</span>
         </div>
       )}
       {phase === 'new' && (
@@ -141,7 +151,8 @@ function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
 interface PoolProps { snap: Snapshot; activeId: string | null; skill: 'cashier' | 'fitting' | null }
 
 /**
- * The shared pool of six, as a head count for each place people are working. Role ids are in the tooltip: six
+ * The shared pool of six, as a head count for each place people are working, each figure behind a head so it reads
+ * as people. Role ids are in the tooltip: six
  * bare ids on a phone read as codes. An outline marks the place the person holding this phone is in.
  */
 function Pool({ snap, activeId, skill }: PoolProps): ReactNode {
@@ -156,7 +167,8 @@ function Pool({ snap, activeId, skill }: PoolProps): ReactNode {
           <li key={g.key} className={members.some((s) => s.id === activeId) ? 'is-mine' : ''} data-tip={tip} data-tip-pos="right">
             <Ico icon={g.icon} size={16} />
             <span className="of-label">{g.label}</span>
-            <span className="of-num">{members.length}</span>
+            {/* The figure is a head count, and says so with a head. */}
+            <span className="of-pool__count"><Ico icon={UserRound} size={12} /><span className="of-num">{members.length}</span></span>
           </li>
         )
       })}
@@ -187,8 +199,9 @@ export function StaffPhone(): ReactNode {
   return (
     <section className="of-phone of-in of-in--left" aria-label="Staff phone" data-panel="device" data-panel-grows="1">
       <div className="of-phone__screen">
+        {/* No clock in the status bar: the run's elapsed time would read there as a time of day. */}
         <div className="of-phone__status">
-          <span className="of-strong">{mmss(snap.timeS)}</span>
+          <Ico icon={Signal} size={14} />
           <span className="of-phone__island" />
           <span className="of-phone__battery" aria-hidden><i /></span>
         </div>
@@ -198,7 +211,7 @@ export function StaffPhone(): ReactNode {
               <span className="of-phone__avatar" data-tip="Staff role id. Staff are never named" data-tip-pos="right">{staffId ?? ''}</span>
               {needs && <span className="of-phone__needs of-label"><Ico icon={BadgeCheck} size={16} />{needs}</span>}
             </div>
-            <Task incident={incident} walk={walk} onSite={onSite} auto={auto} />
+            <Task incident={incident} nowS={snap.timeS} walk={walk} onSite={onSite} auto={auto} />
           </>
         ) : (
           <div className="of-task of-task--idle">

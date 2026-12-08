@@ -5,6 +5,14 @@ import { stageLook } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
 import { Ico, StateGlyph } from '../widgets/glyphs'
 
+/**
+ * The five names stand under the icons at the overview, where they are the key to the rail. With a stage open they
+ * step back and return when the rail is hovered or holds the focus: the open stage is the filled disc, its card
+ * names the place beside it, and the word budgets of the stage shots (cook/SHOTS.md) have no room for five names.
+ * False keeps the names up at all times.
+ */
+const NAMES_AT_OVERVIEW_ONLY = true
+
 /** Left edge: the five journey stages. Each button carries the live state of its part of the store. */
 export function Rail(): ReactNode {
   const snap = useSnap()
@@ -12,7 +20,7 @@ export function Rail(): ReactNode {
   const setStage = useApp((s) => s.setStage)
 
   return (
-    <nav className="of-rail of-card" data-panel="rail" aria-label="Shopper journey">
+    <nav className={`of-rail of-card${NAMES_AT_OVERVIEW_ONLY && stage ? ' is-quiet' : ''}`} data-panel="rail" aria-label="Shopper journey">
       {STAGES.map((s) => {
         const selected = stage === s.id
         const state = stageLook(snap, s.id)

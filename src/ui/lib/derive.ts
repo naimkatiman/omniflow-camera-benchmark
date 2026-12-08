@@ -98,9 +98,18 @@ export function chasesDeclined(snap: Snapshot, alert: Incident): boolean {
   return snap.incidents.some((i) => i.stage !== 'staff' && i.declined && i.area === alert.area)
 }
 
-/** Seconds on the decision stopwatch: running until the decision, frozen after it. Engine time, not a client clock. */
-export function stopwatchS(incident: Incident, nowS: number): number {
-  const until = isDecided(incident) ? incident.decidedAtS ?? nowS : nowS
+/** An alert whose recommendation is held back for stale data and that the manager has not answered: its age is on hold. */
+export function isOnHold(incident: Incident): boolean {
+  return incident.withheld && !isDecided(incident)
+}
+
+/**
+ * How long an alert has been open: from the alert to now, or to the decision once the manager has answered. While
+ * it is on hold the age stops at the newest count that arrived (`dataAgeS` ago): everything on screen is then the
+ * last known state, this number included. Engine time, not a client clock.
+ */
+export function openForS(incident: Incident, nowS: number, dataAgeS = 0): number {
+  const until = isDecided(incident) ? incident.decidedAtS ?? nowS : isOnHold(incident) ? nowS - dataAgeS : nowS
   return Math.max(0, until - incident.raisedAtS)
 }
 

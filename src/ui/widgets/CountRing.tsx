@@ -9,8 +9,6 @@ interface CountRingProps {
   capacity: number
   look: Look
   size: number
-  /** Predicted count; drawn as one system-blue tick across the ring where the arc is predicted to end. */
-  forecast?: number
   /** Letter or word under the capacity, for example the zone id. */
   tag?: string
 }
@@ -20,7 +18,7 @@ interface CountRingProps {
  * ring that fills in the state colour. Past capacity the ring is full and a
  * second, thinner lap shows by how much.
  */
-export function CountRing({ count, capacity, look, size, forecast, tag }: CountRingProps): ReactNode {
+export function CountRing({ count, capacity, look, size, tag }: CountRingProps): ReactNode {
   const shown = Math.round(useTicked(count))
   const stroke = Math.max(5, Math.round(size * 0.085))
   const lap = Math.max(2.5, stroke * 0.42)
@@ -50,7 +48,6 @@ export function CountRing({ count, capacity, look, size, forecast, tag }: CountR
             />
           )}
         </g>
-        {!look.uncertain && forecast !== undefined && <ForecastTick size={size} r={r} at={clamp(forecast / capacity, 0, 1)} reach={stroke / 2 + 3} />}
       </svg>
       <div className="of-ring__text">
         <span className="of-num" style={{ fontSize: numeral }}>{look.uncertain ? DASH : shown}</span>
@@ -58,20 +55,5 @@ export function CountRing({ count, capacity, look, size, forecast, tag }: CountR
         {tag && <span className="of-ring__tag">{tag}</span>}
       </div>
     </div>
-  )
-}
-
-interface ForecastTickProps { size: number; r: number; /** Fraction of the ring, clockwise from the top. */ at: number; /** How far the tick reaches either side of the ring's centre line. */ reach: number }
-
-/** Where the count is predicted to be: a tick across the ring, edged in the card colour so it reads over the arc. */
-function ForecastTick({ size, r, at, reach }: ForecastTickProps): ReactNode {
-  const a = at * 2 * Math.PI - Math.PI / 2
-  const point = (radius: number): string => `${(size / 2 + radius * Math.cos(a)).toFixed(2)} ${(size / 2 + radius * Math.sin(a)).toFixed(2)}`
-  const d = `M${point(r - reach)}L${point(r + reach)}`
-  return (
-    <g fill="none" strokeLinecap="round">
-      <path d={d} stroke={color.card} strokeWidth="6" />
-      <path d={d} stroke={color.system} strokeWidth="3" />
-    </g>
   )
 }

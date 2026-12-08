@@ -23,13 +23,12 @@ const HORIZON_S = 300
 const HEADROOM = 1.15
 
 /**
- * Where the manager chooses. Each option is one row: what it is, the number
- * the alert is listed by if it is taken, and the difference to doing nothing.
- * One heading over the figures names that number and its unit. The bar's track
- * has a tick where doing nothing ends, so the gap is the gain. An action that
- * gains nothing says why in the place of the gain. Bars are segmented and
- * figures underlined with dashes because they are predictions, the same
- * language as dashed lines.
+ * Where the manager chooses. Each option is one row: what it is and, large, what it gains over doing nothing;
+ * under that a bar with the predicted number beside it. One heading over the figures names that number and its
+ * unit. Every bar is drawn on the same track at the same scale, and behind each one a paler bar reaches to where
+ * doing nothing ends, so the gap is the gain. An action that gains nothing says why in the place of the gain.
+ * Bars are segmented and figures underlined with dashes because they are predictions, the same language as
+ * dashed lines.
  */
 export function OptionList({ incident, selected, onSelect, scored = true, lead = null }: OptionListProps): ReactNode {
   const { options, compare } = incident
@@ -68,20 +67,22 @@ export function OptionList({ incident, selected, onSelect, scored = true, lead =
             {recommended && <span className="of-opt__badge">Recommended</span>}
             <span className="of-opt__icon"><Ico icon={copy.icon} size={18} /></span>
             <span className="of-opt__name">{copy.name}</span>
-            {!o.feasible && <span className="of-opt__reason of-label">{blockerWords(o.blocker)}</span>}
-            {o.feasible && scored && <span className="of-opt__value of-pred">{m.format(of(o))}</span>}
+            {/* Beside the name: the gain, the reason there is none, or why the option cannot be taken. */}
+            {!o.feasible && <span className="of-opt__gain of-label">{blockerWords(o.blocker)}</span>}
+            {scored && noGain && <span className="of-opt__gain of-label">{noGain.words}</span>}
+            {scored && !noGain && o.feasible && gain !== 0 && (
+              <span className={`of-opt__gain of-label${gain > 0 ? ' is-less' : ''}`}>
+                {m.gain(gain).map((part, i) => <span key={part} className={i === m.gainFigure ? 'of-num' : undefined}>{part}</span>)}
+              </span>
+            )}
+            {/* Under it: the bar, and the number the bar stands for at the bar's own height. */}
             {scored && (
               <span className="of-opt__track">
+                {o.feasible && none && <span className="of-opt__ghost" style={{ width: `${share(of(none))}%` }} />}
                 {o.feasible && <span className="of-opt__bar" style={{ width: `${Math.max(1.5, share(of(o)))}%` }} />}
-                {o.feasible && none && <span className="of-opt__ref" style={{ left: `${share(of(none))}%` }} />}
               </span>
             )}
-            {scored && noGain && <span className="of-opt__saved of-label">{noGain.words}</span>}
-            {scored && !noGain && o.feasible && gain !== 0 && (
-              <span className={`of-opt__saved of-label${gain > 0 ? ' is-less' : ''}`}>
-                {m.gain(gain).map((part, i) => <span key={part} className={i === m.gainFigure ? 'of-strong' : undefined}>{part}</span>)}
-              </span>
-            )}
+            {o.feasible && scored && <span className="of-opt__value of-pred">{m.format(of(o))}</span>}
           </button>
         )
       })}

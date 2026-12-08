@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
-import { LampCeiling, MoonStar, ShieldCheck, Thermometer } from 'lucide-react'
+import { LampCeiling, MoonStar, ShieldCheck, Thermometer, Timer } from 'lucide-react'
 import { useApp } from '../../state/store'
+import { PAGE_NAME } from '../lib/copy'
 import { useSnap } from '../lib/hooks'
 import { mmss } from '../lib/format'
 import { BrandMark, Ico, SimMark } from '../widgets/glyphs'
 
 /**
- * Top left: the mark, the name, the Simulation pill, the scenario clock, and three quiet icon switches. The pill
+ * Top left: the mark, the name, the page, the Simulation pill, the elapsed time, and three quiet icon switches. The pill
  * says once, for the whole screen, that every figure is simulated; its dashed ring appears nowhere without that word.
  */
 export function Brand(): ReactNode {
@@ -23,9 +24,12 @@ export function Brand(): ReactNode {
     <header className="of-brand of-card" data-panel="brand">
       <BrandMark size={32} />
       <span className="of-brand__name">OmniFlow</span>
-      <span className="of-pill of-pill--sim"><SimMark />Simulation</span>
       <span className="of-divider" />
-      <span className="of-brand__clock" role="timer" aria-label="Scenario time">
+      <h1 className="of-brand__page">{PAGE_NAME}</h1>
+      <span className="of-pill of-pill--sim"><SimMark />Simulation</span>
+      {/* Not a time of day: how far into the simulated half hour the run is, behind a stopwatch and right after the word Simulation. */}
+      <span className="of-brand__clock" role="timer" aria-label="Elapsed in the simulation, min:sec" data-tip="Elapsed of the run, min:sec">
+        <Ico icon={Timer} size={16} className="of-faint" />
         <span className="of-strong">{mmss(snap.timeS)}</span>
         <span className="of-faint"> / {mmss(snap.durationS)}</span>
       </span>

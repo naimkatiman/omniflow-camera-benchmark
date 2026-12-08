@@ -64,6 +64,25 @@
   right: 0;
   height: var(--veil-fade);
 }
+/* The side edges: no solid band, only the fade, as wide as the outer margin and the rail's shoulder. */
+.of-veil--left,
+.of-veil--right {
+  top: 0;
+  bottom: 0;
+  width: calc(var(--m) + var(--veil-fade) * 2);
+}
+.of-veil--left {
+  background: linear-gradient(to right, var(--paper), color-mix(in srgb, var(--paper) 62%, transparent) 35%, color-mix(in srgb, var(--paper) 18%, transparent) 72%, transparent);
+}
+.of-veil--right {
+  left: auto;
+  right: 0;
+  background: linear-gradient(to left, var(--paper), color-mix(in srgb, var(--paper) 62%, transparent) 35%, color-mix(in srgb, var(--paper) 18%, transparent) 72%, transparent);
+}
+.of-veil--left::after,
+.of-veil--right::after {
+  content: none;
+}
 .of-veil--top {
   top: 0;
   height: calc(var(--m) + var(--bar) + var(--veil-pad));
@@ -99,7 +118,17 @@
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+.of-brand__page {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
 .of-brand__clock {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 15px;
   white-space: nowrap;
 }
@@ -158,7 +187,15 @@
   font-weight: 600;
   line-height: 14px;
   color: var(--ink-soft);
-  transition: color 200ms var(--ease-out);
+  transition: color 200ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+/* A stage is open: the names step back until the rail is pointed at or holds the focus. */
+.of-rail.is-quiet .of-rail__label {
+  opacity: 0;
+}
+.of-rail.is-quiet:hover .of-rail__label,
+.of-rail.is-quiet:focus-within .of-rail__label {
+  opacity: 1;
 }
 .of-rail__btn[aria-pressed='true'] .of-rail__disc {
   background: var(--system);
@@ -396,14 +433,15 @@
   right: 0;
   top: calc(100% + 7px);
   height: 12px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 12px;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
   pointer-events: none;
 }
 .of-tl__axis span {
   position: absolute;
+  white-space: nowrap;
   transform: translateX(-50%);
 }
 .of-tl__axis span:first-child {
@@ -411,6 +449,23 @@
 }
 .of-tl__axis span:last-child {
   transform: translateX(-100%);
+}
+.of-tl__end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.of-tl__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 6px;
+  white-space: nowrap;
+}
+.of-tl__key svg + svg,
+.of-tl__key .of-glyph ~ .of-glyph {
+  margin-left: 8px;
 }
 .of-switch {
   display: flex;
@@ -474,13 +529,40 @@
 .of-headline__cells {
   flex: 1;
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+}
+/* The two durations share one rule under them, and the rule carries their unit once. */
+.of-headline__timed {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  column-gap: 16px;
+}
+.of-headline__unit {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--ink-soft);
+}
+.of-headline__unit::before,
+.of-headline__unit::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ink-faint);
 }
 .of-headline__cell {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 .of-headline__label {
   display: flex;
@@ -494,17 +576,20 @@
   border-color: var(--uncertain);
 }
 .of-headline.is-stale .of-headline__num,
+.of-headline.is-stale .of-headline__unit,
 .of-headline.is-stale .of-headline__label {
   color: var(--ink-faint);
 }
+/* Under the count of people, beside the unit of the two durations: the one free corner of the card. */
 .of-headline__stamp {
   position: absolute;
-  top: -12px;
-  right: 14px;
+  bottom: 4px;
+  right: 10px;
   background: var(--hatch), var(--card);
 }
 .of-headline__num {
   font-size: 34px;
+  line-height: 34px;
 }
 
 /* Scoreboard (compare mode) */
@@ -545,9 +630,36 @@
   color: var(--ink);
 }
 .of-score__swatch--run {
+  height: 10px;
+  border-radius: 3px;
+  background: var(--ink-soft);
+}
+/* The two stores, named over the model in the colours of their bars. Flat interface labels: no plate in the scene. */
+.of-arms {
+  position: absolute;
+  top: calc(var(--m) + var(--bar) + var(--gap) + 4px);
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+  pointer-events: none;
+}
+.of-arms__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.of-arms__name .of-score__swatch {
+  margin-left: 0;
+  width: 16px;
   height: 8px;
   border-radius: 4px;
-  background: var(--ink-soft);
 }
 .of-score__key {
   margin-left: 8px;
@@ -622,41 +734,36 @@
   color: var(--ink-soft);
   font-weight: 600;
 }
-/* Two rows on one scale: the bar of the run on screen, and under it the line of the other runs. */
+/* One line per arm: the bar of the run on screen, and over it, in ink, the error mark of the other runs. */
 .of-score__track {
   position: relative;
-  height: 20px;
+  height: 18px;
 }
 .of-score__bar {
   position: absolute;
   left: 0;
-  top: 1px;
-  height: 8px;
+  top: 3px;
+  height: 12px;
   min-width: 4px;
-  border-radius: 4px;
+  border-radius: 3px;
   background: var(--ink-faint);
   transition: width 420ms var(--ease-out);
 }
 .of-score__arm--omni .of-score__bar {
   background: var(--system);
 }
-/* The other 30 runs, under the bar and never on it: a line over their middle half with end stops, a dot at their median. */
+/* The other 30 runs: a line over their middle half with end stops and a taller tick at their median, edged in the card colour so it reads over the bar and off it. */
 .of-score__spread {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 11px;
-  height: 8px;
-  color: var(--ink-soft);
-}
-.of-score__arm--omni .of-score__spread {
-  color: var(--system);
+  inset: 0;
+  color: var(--ink);
 }
 .of-score__iqr {
   position: absolute;
-  top: 3px;
+  top: 8px;
   height: 2px;
   background: currentColor;
+  box-shadow: 0 0 0 1px var(--card);
 }
 .of-score__iqr::before,
 .of-score__iqr::after {
@@ -665,8 +772,8 @@
   top: -3px;
   width: 2px;
   height: 8px;
-  border-radius: 1px;
   background: currentColor;
+  box-shadow: 0 0 0 1px var(--card);
 }
 .of-score__iqr::before {
   left: 0;
@@ -676,13 +783,13 @@
 }
 .of-score__median {
   position: absolute;
-  top: 0;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  border-radius: 50%;
-  background: var(--card);
-  border: 2px solid currentColor;
+  top: 1px;
+  width: 3px;
+  height: 16px;
+  margin-left: -1.5px;
+  border-radius: 1.5px;
+  background: currentColor;
+  box-shadow: 0 0 0 1px var(--card);
 }
 .of-score__value {
   font-size: 15px;
@@ -816,6 +923,7 @@
   }
   .of-headline__num {
     font-size: 28px;
+    line-height: 28px;
   }
   /* The narrow column fits the three names or their icons, not both. */
   .of-headline__label svg {

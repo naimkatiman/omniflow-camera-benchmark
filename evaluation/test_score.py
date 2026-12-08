@@ -20,7 +20,8 @@ def ranges(control, states):
     start = 1
     for label, group in groupby(states):
         end = start + len(list(group)) - 1
-        yield {"from_name": control, "to_name": "video", "type": "timelinelabels", "origin": "manual",
+        yield {"from_name": control, "to_name": "video" if control == "queue" else "passage_video",
+               "type": "timelinelabels", "origin": "manual",
                "value": {"ranges": [{"start": start, "end": end}], "timelinelabels": [label]}}
         start = end + 1
 
@@ -56,7 +57,7 @@ class ScoreTests(unittest.TestCase):
         rows = [sample(0), sample(1), sample(2, raised, 200), sample(3, raised), sample(4)]
         rows.insert(4, {**rows[3], "kind": "decision", "action": "dismiss", "decisionAt": raised + 910, "elapsedMs": 910})
         report = self.run_case(task(["Clear", "Blocked", "Blocked", "Blocked", "Clear"],
-                                    ["No queue", "No queue", "Queue", "Queue", "No queue"]), rows)
+                                    ["No queue", "No queue", "Queue", "Queue", "No queue"]), rows, server_minus_sender_ms=0)
         p = report["physical_passage_blockage"]
         q = report["queue_associated_blockage"]
         self.assertEqual(p["episode_details"][0]["time_to_alert_ms"], 1200)
@@ -68,11 +69,36 @@ class ScoreTests(unittest.TestCase):
     def test_projected_alert_can_cross_a_label_boundary(self):
         raised = EPOCH + 1100
         rows = [sample(0, raised, 1100), sample(1, raised, 200), sample(2)]
-        report = self.run_case(task(["Clear", "Blocked", "Clear"]), rows)
+        t = task(["Clear", "Blocked", "Clear"])
+        default = self.run_case(t, rows)["physical_passage_blockage"]
+        self.assertEqual((default["false_alerts"], default["missed_episodes"]), (1, 1))
+        report = self.run_case(t, rows, server_minus_sender_ms=0)
         p = report["physical_passage_blockage"]
         self.assertEqual(p["matched_episodes"], 1)
         self.assertEqual(p["episode_details"][0]["time_to_alert_ms"], 100)
         self.assertIsNone(report["alerts"][0]["decision"])
+
+    def test_unsynchronised_device_keeps_clip_accuracy_and_relay_response(self):
+        raised = EPOCH + 372  # Sender clock reads 628 ms ahead on the triggering observation.
+        rows = [sample(0, lag=-628), sample(1, raised, -628), sample(2, lag=-628)]
+        rows.insert(2, {**rows[1], "kind": "decision", "action": "confirm", "decisionAt": raised + 310, "elapsedMs": 310})
+        t = task(["Clear", "Blocked", "Clear"])
+        default = self.run_case(t, rows)
+        d = default["physical_passage_blockage"]["episode_details"][0]
+        self.assertEqual(default["timing_basis"], "source_frame")
+        self.assertEqual(d["source_detection_delay_ms"], 0)
+        self.assertIsNone(d["network_inclusive_delay_ms"])
+        self.assertIsNone(default["alerts"][0]["observed_to_alert_ms"])
+        self.assertEqual(default["alerts"][0]["decision"]["response_ms"], 310)
+        calibrated = self.run_case(t, rows, server_minus_sender_ms=-680.5)
+        c = calibrated["physical_passage_blockage"]["episode_details"][0]
+        self.assertEqual(calibrated["timing_basis"], "calibrated_service_receipt")
+        self.assertIsNone(c["source_detection_delay_ms"])
+        self.assertEqual(c["network_inclusive_delay_ms"], 52.5)
+        with self.assertRaisesRegex(ValueError, "Negative calibrated"):
+            self.run_case(t, rows, server_minus_sender_ms=0)
+        with self.assertRaisesRegex(ValueError, "finite"):
+            self.run_case(t, rows, server_minus_sender_ms=float("nan"))
 
     def test_early_alert_is_false_even_if_still_open_during_episode(self):
         rows = [sample(0, EPOCH), sample(1, EPOCH), sample(2, EPOCH), sample(3)]
@@ -99,7 +125,7 @@ class ScoreTests(unittest.TestCase):
 
     def test_outside_clip_alert_reported_separately(self):
         rows = [sample(0), sample(1, EPOCH + 2000, 1000)]
-        p = self.run_case(task(["Clear", "Blocked"]), rows)["physical_passage_blockage"]
+        p = self.run_case(task(["Clear", "Blocked"]), rows, server_minus_sender_ms=0)["physical_passage_blockage"]
         self.assertEqual((p["missed_episodes"], p["excluded_alerts_outside_clip"], p["false_alerts"]), (1, 1, 0))
 
     def test_label_boundaries_and_identity_are_required(self):
@@ -110,6 +136,8 @@ class ScoreTests(unittest.TestCase):
             (lambda t: t["annotations"][0]["result"][0]["value"]["ranges"][0].update(start=2), "unlabelled"),
             (lambda t: t["annotations"][0]["result"].append(t["annotations"][0]["result"][0]), "overlapping"),
             (lambda t: t["annotations"][0]["result"][0].update(origin="prediction"), "manual"),
+            (lambda t: t["annotations"][0]["result"][0].update(to_name="passage_video"), "target"),
+            (lambda t: t["annotations"][0]["result"][-1].update(to_name="video"), "target"),
             (lambda t: t["annotations"][0]["result"].pop(), "Incomplete passage"),
         ]:
             with self.subTest(expected=expected):
@@ -139,7 +167,6 @@ class ScoreTests(unittest.TestCase):
             ([sample(0),{**sample(1),"mediaTimeMs":2000},sample(3) | {"seq":22}], "internal gap"),
             ([sample(0),sample(1) | {"clipId":"b"*64}], "one identified clip"),
             ([sample(0),sample(1, EPOCH + 500)], "originating alert"),
-            ([sample(0),sample(1, EPOCH+999, -1)], "Negative alert"),
             ([sample(0),sample(1) | {"kind":"decision"}], "latest active observation"),
         ]:
             with self.subTest(err=err), self.assertRaisesRegex(ValueError,err):

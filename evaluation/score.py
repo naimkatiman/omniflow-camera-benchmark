@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import math
 import re
 from fractions import Fraction
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 HEADER = "kind,clipId,source,seq,mediaTimeMs,observedAt,receivedAt,queueCount,passageCount,candidateAt,action,decisionAt,elapsedMs".split(",")
 LABELS = {"queue": {"Queue": True, "No queue": False, "Unknown": None},
           "passage": {"Blocked": True, "Clear": False, "Unknown": None}}
+VIDEO_TARGET = {"queue": "video", "passage": "passage_video"}
 SOURCE = {"recording", "benchmark-replay"}
 
 
@@ -24,7 +26,9 @@ def integer(row, key):
     return int(text)
 
 
-def read_log(path):
+def read_log(path, server_minus_sender_ms=None):
+    if server_minus_sender_ms is not None:
+        require(math.isfinite(server_minus_sender_ms), "Clock offset must be a finite number of milliseconds")
     with path.open(encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
         require(reader.fieldnames == HEADER, "Expected the full supervisor export CSV header")
@@ -59,10 +63,14 @@ def read_log(path):
         if candidate is not None and candidate != active:
             require(candidate not in alerts and candidate == e["receivedAt"],
                     f"Missing or repeated originating alert observation on row {line}")
-            lag = candidate - e["observedAt"]
-            require(lag >= 0, f"Negative alert transit time on row {line}; synchronise sender and service clocks")
+            when = e["mediaTimeMs"]
+            lag = None
+            if server_minus_sender_ms is not None:
+                lag = (candidate - e["observedAt"]) - server_minus_sender_ms
+                require(lag >= 0, f"Negative calibrated alert transit time on row {line}; check the measured clock offset")
+                when += lag
             alerts[candidate] = {"candidate_at_ms": candidate, "source_media_ms": e["mediaTimeMs"],
-                                 "observed_to_alert_ms": lag, "alert_media_ms": e["mediaTimeMs"] + lag}
+                                 "observed_to_alert_ms": lag, "alert_media_ms": when}
         active = candidate
         observations.append(e)
     require(observations, "Export has no observations")
@@ -104,7 +112,8 @@ def read_labels(path, clip, split, annotation_id):
     for result in results:
         require(isinstance(result, dict), "Invalid label result")
         control = result.get("from_name")
-        require(isinstance(control, str) and control in LABELS and result.get("type") == "timelinelabels" and result.get("to_name") == "video",
+        require(isinstance(control, str) and control in LABELS and result.get("type") == "timelinelabels"
+                and result.get("to_name") == VIDEO_TARGET[control],
                 "Unexpected result control or target; use the supplied labelling config")
         require(result.get("origin", "manual") == "manual", "Use independent manual annotations, not prediction results")
         value = result.get("value")
@@ -146,7 +155,7 @@ def check_coverage(obs, count, fps):
             "max_sample_gap_ms": max(gaps, default=0), "wall_media_drift_ms": drift}
 
 
-def score_reference(frames, fps, alerts):
+def score_reference(frames, fps, alerts, timing_basis):
     frame_ms = Fraction(1000, 1) / fps
     episodes, membership = [], {}
     current = None
@@ -156,7 +165,8 @@ def score_reference(frames, fps, alerts):
         elif state is True:
             if current is None:
                 current = {"first_positive_frame": i + 1, "onset_censored": i == 0 or frames[i - 1] is None,
-                           "matched_candidate_at_ms": None, "time_to_alert_ms": None}
+                           "matched_candidate_at_ms": None, "time_to_alert_ms": None,
+                           "source_detection_delay_ms": None, "network_inclusive_delay_ms": None}
                 episodes.append(current)
             current["last_positive_frame"] = i + 1
             membership[i] = current
@@ -164,7 +174,7 @@ def score_reference(frames, fps, alerts):
     counts = {"matched": 0, "false": 0, "duplicate": 0, "unknown": 0, "outside_clip": 0}
     for alert in alerts:
         when = alert["alert_media_ms"]
-        i = int(when // frame_ms)
+        i = int(Fraction(str(when)) // frame_ms)
         if not 0 <= i < len(frames):
             outcome = "outside_clip"
         elif frames[i] is None:
@@ -179,7 +189,10 @@ def score_reference(frames, fps, alerts):
                 outcome = "matched"
                 ep["matched_candidate_at_ms"] = alert["candidate_at_ms"]
                 if not ep["onset_censored"]:
-                    ep["time_to_alert_ms"] = round(float(when - (ep["first_positive_frame"] - 1) * frame_ms), 3)
+                    delay = round(float(when - (ep["first_positive_frame"] - 1) * frame_ms), 3)
+                    ep["time_to_alert_ms"] = delay
+                    field = "source_detection_delay_ms" if timing_basis == "source_frame" else "network_inclusive_delay_ms"
+                    ep[field] = delay
         counts[outcome] += 1
         outcomes.append({"candidate_at_ms": alert["candidate_at_ms"], "outcome": outcome})
     return {"labelled_frames": len(frames) - frames.count(None), "unknown_frames": frames.count(None),
@@ -189,16 +202,18 @@ def score_reference(frames, fps, alerts):
             "episode_details": episodes, "alert_outcomes": outcomes}
 
 
-def evaluate(labels_path, log_path, split="held-out", annotation_id=None):
-    clip, source, observations, alerts = read_log(log_path)
+def evaluate(labels_path, log_path, split="held-out", annotation_id=None, server_minus_sender_ms=None):
+    clip, source, observations, alerts = read_log(log_path, server_minus_sender_ms)
     labels, fps, selected = read_labels(labels_path, clip, split, annotation_id)
     passage = labels["passage"]
     associated = [False if q is False or p is False else None if q is None or p is None else True
                   for q, p in zip(labels["queue"], passage)]
+    timing_basis = "source_frame" if server_minus_sender_ms is None else "calibrated_service_receipt"
     return {"clip_id": clip, "split": split, "source": source, "annotation_id": selected, "fps": float(fps),
+            "timing_basis": timing_basis, "server_minus_sender_ms": server_minus_sender_ms,
             "coverage": check_coverage(observations, len(passage), fps), "alerts": alerts,
-            "physical_passage_blockage": score_reference(passage, fps, alerts),
-            "queue_associated_blockage": score_reference(associated, fps, alerts)}
+            "physical_passage_blockage": score_reference(passage, fps, alerts, timing_basis),
+            "queue_associated_blockage": score_reference(associated, fps, alerts, timing_basis)}
 
 
 def main():
@@ -207,9 +222,11 @@ def main():
     parser.add_argument("supervisor_csv", type=Path, help="Complete supervisor observations and decisions CSV")
     parser.add_argument("--split", choices=("held-out", "development"), default="held-out")
     parser.add_argument("--annotation-id", help="Explicitly select a reviewed Label Studio annotation")
+    parser.add_argument("--server-minus-sender-ms", type=float, help="Measured service clock minus sender clock in ms; enables receipt-time scoring (0 for verified synchronised clocks)")
     args = parser.parse_args()
     try:
-        print(json.dumps(evaluate(args.labels, args.supervisor_csv, args.split, args.annotation_id), ensure_ascii=False, indent=2))
+        report = evaluate(args.labels, args.supervisor_csv, args.split, args.annotation_id, args.server_minus_sender_ms)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
     except (OSError, ValueError, csv.Error) as exc:
         parser.exit(2, f"Cannot score: {exc}\n")
 

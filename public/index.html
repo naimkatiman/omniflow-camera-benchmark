@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102b24">
 <meta name="description" content="Step into a simulated Kuala Lumpur concourse, spot a checkout spill and open a staffed lane.">
-<meta name="omniflow-version" content="14">
+<meta name="omniflow-version" content="15">
 <title>Raya Concourse · OmniFlow</title>
 <link rel="stylesheet" href="./landing.css">
 <link rel="stylesheet" href="./scene-tools.css">
@@ -25,6 +25,7 @@
   <section class="scene" aria-label="Interactive simulated concourse">
     <div class="scene-caption"><span class="onair" aria-hidden="true"></span>Floor model <span class="sim">Simulation</span></div>
     <div class="scene-tools" id="scene-tools" hidden>
+      <button type="button" id="drawing" aria-label="Show floor plan" aria-pressed="false" title="Show floor plan">Plan</button>
       <button type="button" id="theatre" aria-label="Expand floor view" aria-pressed="false" title="Expand floor view"><span aria-hidden="true" class="expand-icon"></span></button>
     </div>
     <div id="fallback" aria-hidden="true">

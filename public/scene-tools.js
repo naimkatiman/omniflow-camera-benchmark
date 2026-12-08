@@ -31,3 +31,20 @@ document.addEventListener("fullscreenchange", () => {
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && page.classList.contains("theatre")) setTheatre(false);
 });
+const drawing = document.getElementById("drawing");
+function updateDrawing() {
+  const supportsModel = page.dataset.render === "ready";
+  drawing.hidden = !supportsModel;
+  if (!supportsModel) page.classList.remove("drawing");
+  const active = page.classList.contains("drawing");
+  drawing.setAttribute("aria-pressed", String(active));
+  drawing.setAttribute("aria-label", active ? "Return to 3D model" : "Show floor plan");
+  drawing.title = drawing.getAttribute("aria-label");
+  drawing.textContent = active ? "3D" : "Plan";
+}
+drawing.addEventListener("click", () => {
+  page.classList.toggle("drawing");
+  updateDrawing();
+});
+new MutationObserver(updateDrawing).observe(page, { attributes: true, attributeFilter: ["data-render"] });
+updateDrawing();

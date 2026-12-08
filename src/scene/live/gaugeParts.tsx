@@ -105,21 +105,30 @@ function Ring({ sink, mark }: RingProps): ReactNode {
   )
 }
 
-export interface GaugeCardProps { sink: GaugeSink; compact: boolean; mark: GaugeMark }
+export interface GaugeCardProps {
+  sink: GaugeSink
+  mark: GaugeMark
+  /** Written after the limit, for a marker that measures something other than people ("m"). */
+  unit?: string
+}
 
 const GLYPH_PX = 13
 
-/** The pill, its ring and the line that ties it to its place. */
-export function GaugeCard({ sink, compact, mark }: GaugeCardProps): ReactNode {
+/**
+ * The pill, its ring and the line that ties it to its place. It is laid out in the small form; the frame loop
+ * decides its form from its first values on (gaugeWrite.ts).
+ */
+export function GaugeCard({ sink, mark, unit }: GaugeCardProps): ReactNode {
   return (
     <div className="ofl-seat">
-      <div className="ofl-gauge" data-compact={compact ? '1' : '0'} data-blind="0" ref={(el) => { sink.root = el }}>
+      <div className="ofl-gauge" data-compact="1" data-blind="0" ref={(el) => { sink.root = el }}>
         <div className="ofl-lead" ref={(el) => { sink.lead = el }} />
         <Ring sink={sink} mark={mark} />
         <div className="ofl-body">
           <div className="ofl-row">
             <span className="ofl-num" ref={(el) => { sink.num = el }} />
             <span className="ofl-cap" ref={(el) => { sink.cap = el }} />
+            {unit !== undefined && <span className="ofl-unit">{unit}</span>}
           </div>
           <div className="ofl-state">
             <span className="ofl-glyphs">

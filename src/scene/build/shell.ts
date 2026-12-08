@@ -3,8 +3,11 @@ import { ExtrudeGeometry, Shape } from 'three'
 import { ENTRANCE, EXIT, STORE } from '../../sim/layout'
 import { SLAB, SLAB_RECT, WALL } from '../dims'
 import type { LightAtlas } from '../bake/atlas'
+import { color } from '../../theme/tokens'
+import { unlit } from '../lighting'
 import { tone } from '../materials'
 import { GeoBatch } from './GeoBatch'
+import { LineBatch } from './hairlines'
 
 /**
  * The two paint finishes every builder writes into. A local frame opened here
@@ -15,6 +18,8 @@ export class Batches {
   readonly matte: GeoBatch
   /** Powder coat, lacquer and glass. */
   readonly satin: GeoBatch
+  /** Ink lines on cut wall tops and cords, in store coordinates: these ignore the local frame of `at`. */
+  readonly lines = new LineBatch()
 
   /** Both finishes unwrap into the one lightmap atlas, so a single baked texture serves the whole model. */
   constructor(atlas: LightAtlas | null = null) {
@@ -29,6 +34,18 @@ export class Batches {
 
 /** Where the side walls start sloping down to the low shopfront. */
 export const WALL_SLOPE_START_Z = 4.4
+
+/** The ink line down the middle of every cut wall top: a hairline, since a box this thin broke into dashes. */
+const capInk = unlit(color.ink)
+/** Height of the line above the cut it lies on. */
+const CAP_LIFT = 0.002
+/** A quarter wider than the box it replaces: a hairline is feathered, and at the old width it read paler than the print. */
+const CAP_WIDTH = WALL.capWidth * 1.25
+
+/** One ink line along a level wall top at `height`, from (ax, az) to (bx, bz). */
+export function capLine(b: Batches, ax: number, az: number, bx: number, bz: number, height: number): void {
+  b.lines.flat(ax, height + CAP_LIFT, az, bx, height + CAP_LIFT, bz, CAP_WIDTH, capInk)
+}
 
 function roundedRect(x0: number, y0: number, x1: number, y1: number, r: number): Shape {
   const s = new Shape()
@@ -83,21 +100,20 @@ function sideWall(b: Batches, xInner: number, outward: 1 | -1): void {
 
   // The ink line runs down the middle of the cut. It starts where the back wall's line ends, so the two meet in a
   // square corner without sharing a face.
-  const cap = WALL.cap
   const line = WALL.capWidth
   const zStart = zBack - t / 2 + line / 2
-  b.satin.box(line, cap, WALL_SLOPE_START_Z - zStart, xMid, WALL.height + cap / 2, (zStart + WALL_SLOPE_START_Z) / 2, tone.inkTop)
+  capLine(b, xMid, zStart, xMid, WALL_SLOPE_START_Z, WALL.height)
   const zEnd = STORE.z1 + t / 2 + line / 2
   const fall = (WALL.height - WALL.frontHeight) / (zFront - WALL_SLOPE_START_Z)
   const run = zEnd - WALL_SLOPE_START_Z
   const drop = run * fall
-  const length = Math.hypot(run, drop)
   const pitch = Math.atan2(drop, run)
   // Lifted along the slope normal so the line sits on the cut, not in it.
-  b.satin.box(
-    line, cap, length,
-    xMid, WALL.height - drop / 2 + (cap / 2) * Math.cos(pitch), (WALL_SLOPE_START_Z + zEnd) / 2 + (cap / 2) * Math.sin(pitch),
-    tone.inkTop, { rx: pitch },
+  const up = CAP_LIFT * Math.cos(pitch)
+  const out = CAP_LIFT * Math.sin(pitch)
+  b.lines.flat(
+    xMid, WALL.height + up, WALL_SLOPE_START_Z + out, xMid, WALL.height - drop + up, zEnd + out,
+    CAP_WIDTH, capInk, 1, [0, Math.cos(pitch), Math.sin(pitch)],
   )
 }
 
@@ -105,7 +121,7 @@ function sideWall(b: Batches, xInner: number, outward: 1 | -1): void {
 function straightWall(b: Batches, x0: number, x1: number, z0: number, z1: number, height: number, lineX0 = x0, lineX1 = x1): void {
   const h = height - SLAB.top
   b.matte.box(x1 - x0, h, z1 - z0, (x0 + x1) / 2, SLAB.top + h / 2, (z0 + z1) / 2, tone.white)
-  b.satin.box(lineX1 - lineX0, WALL.cap, WALL.capWidth, (lineX0 + lineX1) / 2, height + WALL.cap / 2, (z0 + z1) / 2, tone.inkTop)
+  capLine(b, lineX0, (z0 + z1) / 2, lineX1, (z0 + z1) / 2, height)
 }
 
 function threshold(b: Batches, x0: number, x1: number): void {

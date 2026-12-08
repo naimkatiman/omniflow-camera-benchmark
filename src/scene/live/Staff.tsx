@@ -37,6 +37,8 @@ interface Rig {
   walked: Float32Array
   /** Drawn pace in metres per simulated second, eased: sets the length of the step. */
   pace: Float32Array
+  /** 0 to 1, eased: serving a customer at a till. */
+  activity: Float32Array
   known: Uint8Array
   held: Uint8Array
   dispose: () => void
@@ -59,6 +61,7 @@ function createRig(): Rig {
     walk: new Float32Array(MAX_STAFF),
     walked: new Float32Array(MAX_STAFF),
     pace: new Float32Array(MAX_STAFF),
+    activity: new Float32Array(MAX_STAFF),
     known: new Uint8Array(MAX_STAFF),
     held: new Uint8Array(MAX_STAFF),
     dispose: () => {
@@ -107,6 +110,7 @@ export function Staff({ arm }: StaffProps): ReactNode {
         figure.heading = rig.heading[i]
         figure.walk = 0
         figure.walkedM = rig.walked[i]
+        figure.activity = 0
         figure.variant = i
         rig.ghosts.write(i, figure)
         pose.x[i] = rig.x[i]
@@ -155,6 +159,12 @@ export function Staff({ arm }: StaffProps): ReactNode {
       figure.walk = rig.walk[i]
       figure.walkedM = rig.walked[i]
       figure.speed = rig.pace[i]
+      // A cashier with a customer at the till looks down and reaches across the counter now and then: the sale
+      // is the one thing at the checkout that is always happening, and it is drawn.
+      let serving = false
+      if (s.taskState === 'working') for (const k of snap.checkout.counters) if (k.busy && k.staffId === s.id) serving = true
+      rig.activity[i] = damp(rig.activity[i], serving ? 1 - rig.walk[i] : 0, 3, dt)
+      figure.activity = rig.activity[i]
       // Alternates the two staff bodies (apron, vest).
       figure.variant = i
       rig.figures.write(i, figure)

@@ -61,8 +61,13 @@ export interface FigureInstance {
   bag?: boolean | number
   /** 0 to 1. Shifts the clothes towards the blocked tone, for a figure standing in the walkway. Default 0. */
   emphasis?: number
-  /** Size multiplier for easing a figure in and out, 0 to 1. Default 1. */
+  /** Size multiplier, 0 to 1. Default 1. Not for people coming and going: a person does not grow, use `fade`. */
   scale?: number
+  /**
+   * How much of the figure is there, 0 to 1, for easing a person in and out at full size: the body thins to
+   * nothing as a screen-door pattern, and its shadows with it. Default 1.
+   */
+  fade?: number
   /**
    * Metres this figure has walked so far, if the caller tracks it. Without it
    * the crowd measures the distance between successive writes to the same
@@ -197,6 +202,7 @@ interface Batch {
   gait: InstancedBufferAttribute
   look: InstancedBufferAttribute
   state: InstancedBufferAttribute
+  fade: InstancedBufferAttribute
   count: number
   /** Metres covered by one full gait cycle at scale 1. */
   cycleM: number
@@ -249,10 +255,12 @@ class Crowd implements FigureCrowd {
       const gait = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
       const look = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
       const state = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
-      for (const attribute of [gait, look, state]) attribute.setUsage(DynamicDrawUsage)
+      const fade = new InstancedBufferAttribute(new Float32Array(capacity).fill(1), 1)
+      for (const attribute of [gait, look, state, fade]) attribute.setUsage(DynamicDrawUsage)
       geometry.setAttribute('aGait', gait)
       geometry.setAttribute('aLook', look)
       geometry.setAttribute('aState', state)
+      geometry.setAttribute('aFade', fade)
       const materials = materialsFor(variant, this.ghost)
       const mesh = new InstancedMesh(geometry, materials.lit, capacity)
       mesh.customDepthMaterial = materials.depth
@@ -265,7 +273,7 @@ class Crowd implements FigureCrowd {
       mesh.renderOrder = this.renderOrder
       mesh.name = variant.mesh
       this.object.add(mesh)
-      return { variant, mesh, gait, look, state, count: 0, cycleM: variant.gait.halfStep * 4 }
+      return { variant, mesh, gait, look, state, fade, count: 0, cycleM: variant.gait.halfStep * 4 }
     })
     this.shopperBatches = assets.manifest.shoppers.map((i) => this.batches[i])
     this.staffBatches = assets.manifest.staff.map((i) => this.batches[i])
@@ -295,8 +303,9 @@ class Crowd implements FigureCrowd {
     const { variant } = batch
 
     // Each person is a little taller or shorter, broader or slighter than the body they share with others.
-    const fade = figure.scale ?? 1
-    const size = fade * (1 + (hash(who, 1) - 0.5) * 2 * HEIGHT_SPREAD)
+    const fade = Math.min(1, Math.max(0, figure.fade ?? 1))
+    const scale = figure.scale ?? 1
+    const size = scale * (1 + (hash(who, 1) - 0.5) * 2 * HEIGHT_SPREAD)
     const girth = size * (1 + (hash(who, 6) - 0.5) * 2 * GIRTH_SPREAD)
     const m = batch.mesh.instanceMatrix.array
     const o = k * 16
@@ -351,9 +360,10 @@ class Crowd implements FigureCrowd {
     st[q + 1] = figure.emphasis ?? 0
     st[q + 2] = stride
     st[q + 3] = Math.min(1, Math.max(-1, figure.activity ?? 0))
+    batch.fade.array[k] = fade
 
     const heightScale = variant.height / REFERENCE_HEIGHT_M
-    this.shadows?.add(figure.x, figure.z, figure.heading, heightScale * size, g[q], walk, (variant.gait.halfStep * stride) / heightScale, Math.min(1, fade))
+    this.shadows?.add(figure.x, figure.z, figure.heading, heightScale * size, g[q], walk, (variant.gait.halfStep * stride) / heightScale, Math.min(1, scale) * fade)
   }
 
   commit(timeS: number): void {
@@ -371,6 +381,9 @@ class Crowd implements FigureCrowd {
         attribute.addUpdateRange(0, n * 4)
         attribute.needsUpdate = true
       }
+      batch.fade.clearUpdateRanges()
+      batch.fade.addUpdateRange(0, n)
+      batch.fade.needsUpdate = true
     }
     this.shadows?.end()
     this.frame++

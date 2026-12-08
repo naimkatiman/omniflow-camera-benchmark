@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FITTING_QUEUE_PATH, QUEUE_PATH_LINE, QUEUE_SPACING_M, type Pt } from '../../sim/layout'
 import { DT_S } from '../../sim/params'
 import { SHOPPER_PHASES, type ShopperView } from '../../sim/types'
 import { Crowd } from './crowd'
@@ -7,6 +8,8 @@ const FPS = 60
 const WALK_MPS = 1.25
 const TO_CHECKOUT = SHOPPER_PHASES.indexOf('toCheckout')
 const BROWSING = SHOPPER_PHASES.indexOf('browsing')
+const FIT_QUEUE = SHOPPER_PHASES.indexOf('fitQueue')
+const PAY_QUEUE = SHOPPER_PHASES.indexOf('payQueue')
 
 function view(count: number): ShopperView {
   return {
@@ -45,6 +48,25 @@ function walkAndHalt(stopAtS: number, seconds: number): { drawn: number[]; endX:
     drawn.push(crowd.x[0])
   }
   return { drawn, endX }
+}
+
+/** A line of people standing a queue pitch apart on a queue's path, facing up it, head first. */
+function waitingLine(n: number, phase: number, path: readonly Pt[]): ShopperView {
+  const v = view(n)
+  const [hx, hz] = path[0]
+  const [tx, tz] = path[1]
+  const len = Math.hypot(tx - hx, tz - hz)
+  const ux = (tx - hx) / len
+  const uz = (tz - hz) / len
+  for (let i = 0; i < n; i++) {
+    v.id[i] = 300 + i * 7
+    v.x[i] = hx + ux * QUEUE_SPACING_M * i
+    v.z[i] = hz + uz * QUEUE_SPACING_M * i
+    v.phase[i] = phase
+    // Heading 0 faces +z: everyone faces the head of the line.
+    v.heading[i] = Math.atan2(-ux, -uz)
+  }
+  return v
 }
 
 function paceAt(drawn: number[], f: number): number {
@@ -100,6 +122,82 @@ describe('crowd', () => {
     expect(crowd.activity[1]).toBe(0)
     expect(crowd.walk[2]).toBe(0)
     expect(crowd.activity[2]).toBe(1)
+  })
+
+  it('lets someone new fade in where they stand, and never reports them smaller than they are', () => {
+    const crowd = new Crowd()
+    const v = view(2)
+    v.id[0] = 7
+    v.count = 1
+    for (let f = 0; f < 30; f++) crowd.update(v, new Uint8Array(6), 1 / FPS, 100 + f / FPS, 1, 'line')
+    // Whoever is there when the page opens is simply there.
+    expect(crowd.shown[0]).toBe(1)
+    v.count = 2
+    v.id[1] = 8
+    v.x[1] = 5
+    crowd.update(v, new Uint8Array(6), 1 / FPS, 100.5, 1, 'line')
+    const first = crowd.shown[1]
+    expect(first).toBeLessThan(0.25)
+    for (let f = 1; f < 0.6 * FPS; f++) crowd.update(v, new Uint8Array(6), 1 / FPS, 100.5 + f / FPS, 1, 'line')
+    expect(crowd.shown[1]).toBeGreaterThan(0.95)
+    // The crowd no longer has a size to ease: figures are full size from the first frame.
+    expect('scale' in crowd).toBe(false)
+  })
+
+  it('a queue in a frozen moment is people, not a ruled row: spacing, side and facing differ by person', () => {
+    const crowd = new Crowd()
+    const n = 11
+    const v = waitingLine(n, FIT_QUEUE, FITTING_QUEUE_PATH)
+    for (let f = 0; f < 2 * FPS; f++) crowd.update(v, new Uint8Array(6), 1 / FPS, 1500, 10, 'line', false)
+    const gaps: number[] = []
+    const sides: number[] = []
+    const turns: number[] = []
+    for (let i = 0; i < n; i++) {
+      // The fitting queue runs along x: z is to the side of it.
+      sides.push(crowd.z[i] - v.z[i])
+      turns.push(crowd.heading[i] - v.heading[i])
+      if (i > 0) gaps.push(Math.hypot(crowd.x[i] - crowd.x[i - 1], crowd.z[i] - crowd.z[i - 1]))
+      expect(Math.hypot(crowd.x[i] - v.x[i], crowd.z[i] - v.z[i])).toBeLessThanOrEqual(0.25)
+    }
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThanOrEqual(0.1)
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(0.55)
+    expect(Math.max(...sides) - Math.min(...sides)).toBeGreaterThanOrEqual(0.1)
+    expect(Math.max(...turns) - Math.min(...turns)).toBeGreaterThanOrEqual(0.6)
+  })
+
+  it('people kept waiting shift where they stand: within any 5 s at 1x most of a line has moved or turned', () => {
+    const crowd = new Crowd()
+    const n = 10
+    const v = waitingLine(n, PAY_QUEUE, QUEUE_PATH_LINE)
+    const run = (fromS: number, seconds: number): void => {
+      for (let f = 0; f < seconds * FPS; f++) {
+        const reportS = fromS + Math.floor(f / FPS / DT_S) * DT_S
+        crowd.update(v, new Uint8Array(6), 1 / FPS, reportS, 1, 'line')
+      }
+    }
+    run(1000, 8)
+    for (let window = 0; window < 3; window++) {
+      const x0 = Array.from(crowd.x.subarray(0, n))
+      const z0 = Array.from(crowd.z.subarray(0, n))
+      const h0 = Array.from(crowd.heading.subarray(0, n))
+      let changed = 0
+      let furthest = 0
+      const moved = new Float32Array(n)
+      const turned = new Float32Array(n)
+      for (let f = 0; f < 5 * FPS; f++) {
+        const reportS = 1008 + window * 5 + Math.floor(f / FPS / DT_S) * DT_S
+        crowd.update(v, new Uint8Array(6), 1 / FPS, reportS, 1, 'line')
+        for (let i = 0; i < n; i++) {
+          moved[i] = Math.max(moved[i], Math.hypot(crowd.x[i] - x0[i], crowd.z[i] - z0[i]))
+          turned[i] = Math.max(turned[i], Math.abs(crowd.heading[i] - h0[i]))
+          furthest = Math.max(furthest, Math.hypot(crowd.x[i] - v.x[i], crowd.z[i] - v.z[i]))
+          if (i > 0) expect(Math.hypot(crowd.x[i] - crowd.x[i - 1], crowd.z[i] - crowd.z[i - 1])).toBeGreaterThanOrEqual(0.55)
+        }
+      }
+      for (let i = 0; i < n; i++) if (moved[i] > 0.03 || turned[i] > 0.2) changed++
+      expect(changed).toBeGreaterThanOrEqual(6)
+      expect(furthest).toBeLessThanOrEqual(0.25)
+    }
   })
 
   it('gives the same person the same number in whichever slot, and different people different ones', () => {

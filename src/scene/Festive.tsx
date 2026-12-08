@@ -1,15 +1,19 @@
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Text } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { BoxGeometry, MeshStandardMaterial, Object3D, type BufferGeometry, type InstancedMesh } from 'three'
+import {
+  BoxGeometry, MathUtils, MeshStandardMaterial, Object3D, Vector3, type BufferGeometry, type InstancedMesh, type Mesh, type PerspectiveCamera,
+} from 'three'
 import { liveSnapshot, useApp, type Arm } from '../state/store'
 import { FESTIVE_SATURATION_UNSEEN, color, type Theme } from '../theme/tokens'
+import { storeGeometry } from './build'
 import { BANNER, threadY } from './build/fixtures'
 import { ornamentGeometry } from './build/ornaments'
 import { FESTIVE } from './dims'
 import { FONT } from './font'
+import { publishDiag } from './live/diag'
 import { paint } from './lighting'
-import { festiveLook, printGold, withFestiveSaturation } from './materials'
+import { createFrameLook, festiveLook, printGold, withFestiveSaturation } from './materials'
 import { mulberry32 } from './rand'
 
 interface Hang { x: number; z: number; scale: number; yaw: number; phase: number; phase2: number }
@@ -88,6 +92,49 @@ function Swinging({ geometry, hangs }: SwingingProps): ReactNode {
 }
 
 /**
+ * When a goal frame steps back. Measured in screen pixels per metre at the frame: from the overview and the mid
+ * shots a post is a thin line beside the walkway (40 to 55), in the close shots on the checkout and the entrance it
+ * is the tallest thing in the frame and stands in front of the queue or the gate (95 and up).
+ */
+const FRAME_GHOST = { from: 62, to: 80, solid: 0.2 }
+/** Per second: a frame steps back or returns during the camera's glide, not after it. */
+const FRAME_RATE = 6
+const FRAME_ENDS = [FESTIVE.x0, FESTIVE.x1] as const
+const frameCentre = new Vector3()
+
+/** The two goal frames. Each is let down to a ghost of itself while the camera is close enough for it to be in the way. */
+function Frames(): ReactNode {
+  const mesh = useRef<Mesh>(null)
+  const look = useMemo(createFrameLook, [])
+  const primed = useRef(false)
+  const scales = useMemo(() => [0, 0], [])
+  useEffect(() => {
+    publishDiag('__frames', { scales, solid: look.solid })
+    return () => look.material.dispose()
+  }, [look, scales])
+  useFrame((state, dt) => {
+    const m = mesh.current
+    if (!m) return
+    const camera = state.camera as PerspectiveCamera
+    const perMetreAtOne = state.size.height / (2 * Math.tan((camera.fov * Math.PI) / 360))
+    // A capture shot shows the settled state; so does the first frame.
+    const ease = primed.current && useApp.getState().shot === null ? 1 - Math.exp(-FRAME_RATE * Math.min(dt, 0.1)) : 1
+    primed.current = true
+    FRAME_ENDS.forEach((x, end) => {
+      frameCentre.set(x, FESTIVE.postHeight / 2, (FESTIVE.zNorth + FESTIVE.zSouth) / 2).applyMatrix4(m.matrixWorld)
+      const scale = perMetreAtOne / Math.max(camera.position.distanceTo(frameCentre), 0.01)
+      scales[end] = scale
+      const goal = 1 - (1 - FRAME_GHOST.solid) * MathUtils.smoothstep(scale, FRAME_GHOST.from, FRAME_GHOST.to)
+      const now = look.solid.getComponent(end)
+      look.solid.setComponent(end, now + (goal - now) * ease)
+    })
+    // Standing, a frame hides what is behind it like any solid. As a ghost it must not: the floor marks behind it show through.
+    look.material.depthWrite = Math.min(look.solid.x, look.solid.y) > 0.98
+  })
+  return <mesh ref={mesh} geometry={storeGeometry().fine} material={look.material} receiveShadow renderOrder={30} />
+}
+
+/**
  * The festive layer. Chinese New Year hangs maroon lanterns with gold caps
  * and tassels; Raya hangs green and gold ketupat between gold crescents. Both
  * share the threads over the walkway and the sale banner on the back wall.
@@ -113,6 +160,7 @@ export function Festive({ arm }: FestiveProps): ReactNode {
   const [ketupatHangs, crescentHangs] = useMemo(() => [HANGS.filter((_, i) => i % 2 === 0), HANGS.filter((_, i) => i % 2 === 1)], [])
   return (
     <>
+      <Frames />
       {theme === 'cny' ? (
         <Swinging key="lantern" geometry={geo.lantern} hangs={HANGS} />
       ) : (

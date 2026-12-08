@@ -5,12 +5,11 @@
  * so nobody is ever routed through it.
  */
 import { ENTRANCE, FITTING_ROOM, FITTING_ROOM_COUNT, STORE } from '../../sim/layout'
-import { WALL } from '../dims'
 import { tone } from '../materials'
 import { between, chance, mulberry32, pick, seedFrom, type Rand } from '../rand'
 import { foldedStack, hangAlongRail, hangFaceOut } from './garments'
 import { RAIL_R, endFrame, topper } from './racks'
-import type { Batches } from './shell'
+import { capLine, type Batches } from './shell'
 
 /** A taped delivery carton with its base centred on (x, y, z). Returns its height so the next one can sit on it. */
 function carton(b: Batches, rand: Rand, x: number, y: number, z: number, w: number, d: number, h: number): number {
@@ -55,7 +54,7 @@ function featureWall(b: Batches): void {
   b.satin.box(width - 0.08, 0.06, 0.4, cx, 0.03, zWall + 0.25, tone.ink)
   b.matte.rbox(width, plinth - 0.06, 0.5, 0.014, cx, 0.06 + (plinth - 0.06) / 2, zWall + 0.25, tone.white, undefined, 1)
   b.matte.box(width, height - plinth, 0.08, cx, plinth + (height - plinth) / 2, zWall + 0.04, tone.white)
-  b.satin.box(width, WALL.cap, WALL.capWidth, cx, height + WALL.cap / 2, zWall + 0.04, tone.inkTop)
+  capLine(b, cx - width / 2, zWall + 0.04, cx + width / 2, zWall + 0.04, height)
 
   // Three waterfall arms off the panel, each showing its pieces face out to the aisle.
   const railY = 1.68

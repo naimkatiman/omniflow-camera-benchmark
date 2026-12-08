@@ -11,10 +11,11 @@ import {
   CHECKOUT_SCREEN, ENTRANCE, ENTRANCE_SENSOR, FITTING_DISPLAY, PRIVACY_NOTICE, SALE_SIGN, STORE, type Pt,
 } from '../../sim/layout'
 import { COUNTER_BAR_Y, FESTIVE, STAND, WALL } from '../dims'
-import { blend, paint } from '../lighting'
+import { blend, paint, unlit } from '../lighting'
 import { color } from '../../theme/tokens'
 import { tone } from '../materials'
 import type { GeoBatch } from './GeoBatch'
+import { LineBatch } from './hairlines'
 import type { Batches } from './shell'
 
 /** The notice board face, for the text that is laid over it. Local frame: origin at board centre, +z out of the face. */
@@ -133,14 +134,20 @@ function staffCorner(b: Batches): void {
 }
 
 /** Pale brass of the festive frames and the cord between them: the gold token let down with white, then a touch of ink. */
-const brass = paint(blend(blend(color.gold, color.model, 0.42), color.ink, 0.14))
+const BRASS = blend(blend(color.gold, color.model, 0.42), color.ink, 0.14)
+const brass = paint(BRASS)
+/**
+ * The cord between the frames: a faint unbroken thread. A hairline, so it is given as the colour it shows, and
+ * strung a little under full strength: across the whole walkway it must stay quieter than the route and the hatch.
+ */
+const CORD = { width: 0.02, tint: unlit(blend(BRASS, color.ink, 0.2)), alpha: 0.9, steps: 30 }
 
 /**
  * The frames are brass, not ink: four metres of black rod over a pale floor read as stray lines drawn across the
  * walkway. Everything above the weighted feet goes into `fine` and casts no shadow: a post this tall throws a
  * stripe two metres long, a step away from its own foot.
  */
-function festiveRigging(b: Batches, fine: GeoBatch): void {
+function festiveRigging(b: Batches, fine: GeoBatch, lines: LineBatch): void {
   const { x0, x1, zNorth, zSouth, postHeight, rows } = FESTIVE
   const barY = postHeight - 0.03
   const brace = 0.42
@@ -158,13 +165,13 @@ function festiveRigging(b: Batches, fine: GeoBatch): void {
     // A gold eye on the bar where each thread is tied off.
     for (const z of rows) fine.ball(0.042, x, barY, z, tone.gold)
   }
-  const steps = 30
   for (const z of rows) {
-    for (let i = 0; i < steps; i++) {
-      const ax = x0 + ((x1 - x0) * i) / steps
-      const bx = x0 + ((x1 - x0) * (i + 1)) / steps
-      fine.rod(ax, threadY(ax), z, bx, threadY(bx), z, 0.012, brass, 5)
+    const points: [number, number, number][] = []
+    for (let i = 0; i <= CORD.steps; i++) {
+      const x = x0 + ((x1 - x0) * i) / CORD.steps
+      points.push([x, threadY(x), z])
     }
+    lines.thread(points, CORD.width, CORD.tint, CORD.alpha, true)
   }
 }
 
@@ -180,8 +187,12 @@ function bannerFrame(b: Batches): void {
   b.satin.rod(BANNER.x - BANNER.width / 2 - 0.07, top - 0.05, BANNER.z, BANNER.x + BANNER.width / 2 + 0.07, top - 0.05, BANNER.z, 0.013, tone.ink)
 }
 
-/** `fine` takes the tall thin parts: drawn like the rest, but their shadow would read as nothing but a stripe on the floor. */
-export function buildFixtures(b: Batches, fine: GeoBatch): void {
+/**
+ * `fine` takes the tall thin parts: drawn like the rest, but their shadow would read as nothing but a stripe on the
+ * floor. `lines` takes what is thinner than a pixel from the overview; a caller that only wants the solid parts
+ * (the kit cuts single fixtures out of this) may leave it out.
+ */
+export function buildFixtures(b: Batches, fine: GeoBatch, lines: LineBatch = new LineBatch()): void {
   stand(b, SALE_SIGN)
   stand(b, FITTING_DISPLAY)
   stand(b, CHECKOUT_SCREEN)
@@ -189,6 +200,6 @@ export function buildFixtures(b: Batches, fine: GeoBatch): void {
   entranceCounter(b)
   mast(b)
   staffCorner(b)
-  festiveRigging(b, fine)
+  festiveRigging(b, fine, lines)
   bannerFrame(b)
 }

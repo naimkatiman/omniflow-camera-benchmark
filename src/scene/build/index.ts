@@ -18,8 +18,13 @@ export interface StoreGeometry {
   matte: BufferGeometry
   /** Powder coat, lacquer and glass. */
   satin: BufferGeometry
-  /** Hairline parts (ornament threads and their cross bars): satin, but they cast no shadow. */
+  /**
+   * The two festive goal frames above their feet: lacquer, but they cast no shadow. Attribute `aEnd` is 0 on the
+   * west frame and 1 on the east one, so each can step back on its own when the camera closes in (Festive.tsx).
+   */
   fine: BufferGeometry
+  /** Wall-top ink lines and ornament cords, for `hairlineMaterial` (see hairlines.ts). */
+  lines: BufferGeometry
   /** The store floor: one flat sheet, patterned by its material. */
   floor: BufferGeometry
   triangles: number
@@ -42,6 +47,15 @@ function buildFloor(atlas: LightAtlas, chart: number): BufferGeometry {
   return geo
 }
 
+/** Marks every vertex of the festive frames with the end of the walkway it stands at. */
+function withEnd(frames: BufferGeometry): BufferGeometry {
+  const position = frames.getAttribute('position')
+  const end = new Float32Array(position.count)
+  for (let i = 0; i < position.count; i++) end[i] = position.getX(i) > 0 ? 1 : 0
+  frames.setAttribute('aEnd', new BufferAttribute(end, 1))
+  return frames
+}
+
 let built: StoreGeometry | null = null
 
 export function storeGeometry(): StoreGeometry {
@@ -51,16 +65,17 @@ export function storeGeometry(): StoreGeometry {
   const floorChart = atlas.addAnchor(STORE.x1 - STORE.x0, STORE.z1 - STORE.z0)
   const b = new Batches(atlas)
   const fine = new GeoBatch()
+  const lines = b.lines
   buildShell(b)
   buildRacks(b)
   buildFitting(b)
   buildCheckout(b)
   buildProps(b)
-  buildFixtures(b, fine)
+  buildFixtures(b, fine, lines)
   const triangles = b.matte.triangles + b.satin.triangles + fine.triangles
   atlas.pack()
   built = {
-    matte: b.matte.build(), satin: b.satin.build(), fine: fine.build(), floor: buildFloor(atlas, floorChart),
+    matte: b.matte.build(), satin: b.satin.build(), fine: withEnd(fine.build()), lines: lines.build(), floor: buildFloor(atlas, floorChart),
     triangles, lightmapDensity: atlas.density,
   }
   return built

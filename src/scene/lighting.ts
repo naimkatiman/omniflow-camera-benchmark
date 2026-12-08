@@ -30,8 +30,13 @@ export const FILL_COLOR = new Color('#ffffff').lerp(new Color(color.system), 0.1
 
 export const SKY_INTENSITY = 1.75
 export const SKY_COLOR = new Color('#ffffff').lerp(new Color(color.system), 0.045)
-/** Bounce from the pale table. */
-export const GROUND_COLOR = new Color(color.paper).multiplyScalar(0.9)
+/**
+ * What comes up from below onto every upright face and underside: the light the sunlit floor and table throw back.
+ * It is warm, having been off a warm-lit surface, and stronger than the sky term it is paired with (a pale floor in
+ * full key light is brighter than the sky above it). At the plain paper colour, upright whites came out ten to
+ * twenty levels darker than the offline targets and every shade in the model was neutral grey.
+ */
+export const GROUND_COLOR = new Color(color.paper).lerp(new Color(color.gold), 0.1).multiplyScalar(1.5)
 
 function luma(c: Color): number {
   return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
@@ -111,18 +116,34 @@ export function unlit(hex: string): Color {
  * the fill casts no shadow, so on its own it leaves the floor under a rack or along a wall base almost as bright as
  * open floor. Open surfaces bake to 1 and are untouched, which keeps the paint calibration above true.
  */
-export const CONTACT_SHADE = 0.4
+export const CONTACT_SHADE = 0.5
 
 /**
- * Share of the baked occlusion that an upright face or an underside keeps; a face that looks straight up keeps all
- * of it. The bake knows only the sky. In the offline targets the sunlit floor throws its light back onto every wall,
- * counter side and shelf front that stands on it, which more than makes up for the sky those faces cannot see: a wall
- * behind the counters renders white there, and came out mid grey here at the full share.
+ * Share of the baked occlusion that an upright face or an underside keeps where it is open; a face that looks
+ * straight up keeps all of it. The bake knows only the sky. In the offline targets the sunlit floor throws its light
+ * back onto every wall, counter side and shelf front that stands on it, which more than makes up for the sky those
+ * faces cannot see: a wall behind the counters renders white there, and came out mid grey here at the full share.
  */
 export const UPRIGHT_SHADE = 0.3
 
 /**
- * Replaces the renderer's use of the baked map in a standard material's program with the two rules above.
+ * Where an upright face is shut in (inside a fitting cubicle, between shelves, behind hanging stock) there is no
+ * sunlit floor in front of it to make up the difference, and it keeps this share instead. The step runs over the
+ * baked value itself: from DEEP_FROM of the sky lost to DEEP_TO. Without it every cubicle was one flat tone inside.
+ */
+export const DEEP_SHADE = 0.7
+const DEEP_FROM = 0.3
+const DEEP_TO = 0.75
+
+/**
+ * How shade is coloured, as exponents on the occlusion per channel: red falls off slower and blue faster than green,
+ * so a half-occluded surface comes out about a sixth warmer. What still reaches an occluded corner has been off the
+ * warm-lit floor and the fittings; the cool sky is the part it has lost.
+ */
+const SHADE_WARMTH = 0.1
+
+/**
+ * Replaces the renderer's use of the baked map in a standard material's program with the rules above.
  * Call from onBeforeCompile.
  */
 export function addContactShade(shader: { fragmentShader: string }): void {
@@ -130,9 +151,12 @@ export function addContactShade(shader: { fragmentShader: string }): void {
     '#include <aomap_fragment>',
     `#ifdef USE_AOMAP
   float faceUp = saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
-  float ambientOcclusion = ( texture2D( aoMap, vAoMapUv ).r - 1.0 ) * aoMapIntensity * mix( ${UPRIGHT_SHADE.toFixed(3)}, 1.0, faceUp ) + 1.0;
-  reflectedLight.indirectDiffuse *= ambientOcclusion;
-  reflectedLight.directDiffuse *= mix( 1.0, ambientOcclusion, ${CONTACT_SHADE.toFixed(3)} );
+  float skyLost = ( 1.0 - texture2D( aoMap, vAoMapUv ).r ) * aoMapIntensity;
+  float uprightShare = mix( ${UPRIGHT_SHADE.toFixed(3)}, ${DEEP_SHADE.toFixed(3)}, smoothstep( ${DEEP_FROM.toFixed(3)}, ${DEEP_TO.toFixed(3)}, skyLost ) );
+  float ambientOcclusion = 1.0 - skyLost * mix( uprightShare, 1.0, faceUp );
+  vec3 shade = pow( vec3( ambientOcclusion ), vec3( ${(1 - SHADE_WARMTH).toFixed(3)}, 1.0, ${(1 + SHADE_WARMTH * 1.4).toFixed(3)} ) );
+  reflectedLight.indirectDiffuse *= shade;
+  reflectedLight.directDiffuse *= mix( vec3( 1.0 ), shade, ${CONTACT_SHADE.toFixed(3)} );
 #endif`,
   )
 }

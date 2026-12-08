@@ -8,8 +8,8 @@ import { FITTING_ROOM, FITTING_ROOM_COUNT, fittingRoomCentre } from '../../sim/l
 import { CUBICLE, SLAB, WALL } from '../dims'
 import { tone } from '../materials'
 import { between, chance, mulberry32, seedFrom } from '../rand'
-import { hangOnPeg } from './garments'
-import type { Batches } from './shell'
+import { foldedStack, hangOnPeg } from './garments'
+import { capLine, type Batches } from './shell'
 
 export function buildFitting(b: Batches): void {
   const { height, panel, jamb, headerHeight, doorZ, doorHeight } = CUBICLE
@@ -22,14 +22,13 @@ export function buildFitting(b: Batches): void {
   // Partitions are built panels with real thickness. Their cut edge stays white and carries a fine ink line down
   // the middle, as the store walls do: a lid of ink on every edge made the rooms the darkest thing in the model.
   const wall = 0.1
-  const cap = WALL.cap
   const line = WALL.capWidth
   const zBackLine = zBack - wall / 2
   const zFrontLine = doorZ - panel / 2
 
   // Back panel, in front of the lower store wall.
   b.matte.box(x1 - x0 + wall, wallH, wall, (x0 + x1) / 2, SLAB.top + wallH / 2, zBack - wall / 2, tone.white)
-  b.satin.box(x1 - x0 + line, cap, line, (x0 + x1) / 2, height + cap / 2, zBackLine, tone.inkTop)
+  capLine(b, x0 - line / 2, zBackLine, x1 + line / 2, zBackLine, height)
 
   for (let i = 0; i <= FITTING_ROOM_COUNT; i++) {
     const x = x0 + i * FITTING_ROOM.w
@@ -37,7 +36,7 @@ export function buildFitting(b: Batches): void {
     // The partition's line runs from the back line to the header line and touches both without overlapping them.
     const lz0 = zBackLine + line / 2
     const lz1 = zFrontLine - line / 2
-    b.satin.box(line, cap, lz1 - lz0, x, height + cap / 2, (lz0 + lz1) / 2, tone.inkTop)
+    capLine(b, x, lz0, x, lz1, height)
     // Door returns: one wide pier between rooms, a half pier at each end.
     const left = i === 0 ? 0 : jamb
     const right = i === FITTING_ROOM_COUNT ? 0 : jamb
@@ -47,10 +46,12 @@ export function buildFitting(b: Batches): void {
   }
   // One continuous header over all eight doors.
   b.matte.box(x1 - x0 + wall, headerHeight, panel, (x0 + x1) / 2, doorHeight + headerHeight / 2, doorZ - panel / 2, tone.white)
-  b.satin.box(x1 - x0 + line, cap, line, (x0 + x1) / 2, height + cap / 2, zFrontLine, tone.inkTop)
+  capLine(b, x0 - line / 2, zFrontLine, x1 + line / 2, zFrontLine, height)
 
   for (let i = 0; i < FITTING_ROOM_COUNT; i++) {
     const rand = mulberry32(seedFrom(`fit-${i}`))
+    // A second stream for what was added later, so the first keeps laying out the room as it always has.
+    const extra = mulberry32(seedFrom(`fit-extra-${i}`))
     const [cx] = fittingRoomCentre(i)
     const inner = FITTING_ROOM.w - wall
     const side = i % 2 === 0 ? 1 : -1
@@ -82,5 +83,34 @@ export function buildFitting(b: Batches): void {
     b.satin.cyl(0.125, 0.125, 0.01, sx, 0.16, sz, tone.ink, undefined, 16)
     // Something left on a peg in most rooms: a tried piece, in the stock's own tones.
     if (chance(rand, 0.75)) hangOnPeg(b, rand, cx - side * (inner / 2 - 0.05), 1.53, zBack + 0.75, (side * Math.PI) / 2, 1.0)
+
+    // No two rooms are left the same. A wainscot of stone card behind the bench gives the back of each box a second
+    // tone, so the room reads as deep and not as a white slot.
+    b.matte.box(inner - 0.02, 0.62, 0.012, cx, 0.48 + 0.31, zBack + 0.006, tone.stone)
+    // Pieces brought in and left folded on the bench, to one side.
+    if (chance(extra, 0.6)) {
+      foldedStack(b, extra, cx + side * between(extra, 0.12, benchW / 2 - 0.2), 0.48, zBack + 0.2, 1 + Math.floor(extra() * 3), undefined, 0.3, 0.24)
+    }
+    // A second piece on the next peg along.
+    if (chance(extra, 0.4)) hangOnPeg(b, extra, cx - side * (inner / 2 - 0.05), 1.53, zBack + 0.95, (side * Math.PI) / 2, 1.0)
+    // Empty hangers waiting on the return hook by the door, on the mirror side.
+    if (chance(extra, 0.55)) {
+      const hx = cx + side * (inner / 2 - 0.03)
+      const hz = zBack + 1.62 + between(extra, -0.04, 0.04)
+      b.satin.cyl(0.009, 0.009, 0.08, hx, 1.62, hz, tone.ink, { rz: Math.PI / 2 }, 6)
+      const hangers = 1 + Math.floor(extra() * 3)
+      for (let h = 0; h < hangers; h++) {
+        const off = side * -(0.012 + h * 0.016)
+        b.satin.rod(hx + off, 1.6, hz, hx + off, 1.5, hz - 0.19, 0.006, tone.stone, 5)
+        b.satin.rod(hx + off, 1.6, hz, hx + off, 1.5, hz + 0.19, 0.006, tone.stone, 5)
+        b.satin.rod(hx + off, 1.5, hz - 0.19, hx + off, 1.5, hz + 0.19, 0.006, tone.stone, 5)
+      }
+    }
+    // A waste-paper sized basket for tags and tissue in the back corner of some rooms.
+    if (chance(extra, 0.35)) {
+      const bx = cx - side * (inner / 2 - 0.2)
+      b.matte.cyl(0.12, 0.095, 0.26, bx, 0.13, zBack + 0.62, tone.stone, undefined, 14)
+      b.satin.cyl(0.124, 0.124, 0.012, bx, 0.262, zBack + 0.62, tone.ink, undefined, 14)
+    }
   }
 }

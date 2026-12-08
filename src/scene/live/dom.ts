@@ -28,6 +28,7 @@ const STYLE_ID = 'omniflow-live-layers'
 const css = `
 .ofl-anchor { position: absolute; left: 0; bottom: 0; width: 0; display: flex; justify-content: center; pointer-events: none; }
 .ofl-anchor[data-side='right'], .ofl-anchor[data-side='left'] { bottom: auto; top: 0; align-items: center; height: 0; }
+.ofl-anchor[data-side='on'] { bottom: auto; top: 0; align-items: center; height: 0; }
 .ofl-anchor[data-side='right'] { justify-content: flex-start; }
 .ofl-anchor[data-side='left'] { justify-content: flex-end; }
 
@@ -44,15 +45,13 @@ const css = `
 /* The camera is gliding to another view: gone quickly, back gently once it rests. */
 .ofl-gauge[data-travel='1'] { opacity: 0; transition: opacity 110ms linear; }
 .ofl-gauge[data-blind='1'] { border-style: dashed; border-color: ${color.inkFaint}; }
-/* The place the open alert is about: the pill takes the state colour on its edge and a breath of it inside. */
+/* A place that is not clear carries its state colour on its edge, whatever stage is selected. */
+.ofl-gauge[data-warn='1'] { border-color: color-mix(in srgb, var(--ofl-state, ${color.line}) 62%, ${color.card}); }
+/* The place the open alert is about: one step heavier, a full edge in the state colour and a breath of it inside. */
 .ofl-gauge[data-alert='1'] {
   border-color: var(--ofl-state, ${color.line}); background: color-mix(in srgb, var(--ofl-state, ${color.card}) 9%, ${color.card});
   box-shadow: ${shadow.card}, 0 0 0 2px var(--ofl-state, transparent);
 }
-/* A place outside the selected stage: still a solid card, but flat, grey and without its word. */
-.ofl-gauge[data-dim='1'] { background: color-mix(in srgb, ${color.card} 86%, ${color.line}); box-shadow: none; padding-right: 12px; }
-.ofl-gauge[data-dim='1'] .ofl-ring, .ofl-gauge[data-dim='1'] .ofl-body { opacity: 0.56; }
-.ofl-gauge[data-dim='1'] .ofl-word { display: none; }
 .ofl-lead { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
 .ofl-lead::before {
   content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px;
@@ -64,7 +63,6 @@ const css = `
   box-shadow: 0 0 0 1px rgba(255,255,255,0.8);
   transition: border-color 300ms ${ease.out};
 }
-.ofl-gauge[data-dim='1'] .ofl-lead { opacity: 0.6; }
 .ofl-ring { display: block; flex: none; width: 52px; height: 52px; overflow: visible; }
 .ofl-arc { transition: stroke-dashoffset 420ms ${ease.out}, stroke-dasharray 420ms ${ease.out}, stroke 300ms ${ease.out}, opacity 300ms ${ease.out}; }
 .ofl-fade { transition: opacity 300ms ${ease.out}; }
@@ -75,6 +73,8 @@ const css = `
 .ofl-num { font-size: 24px; line-height: 0.92; font-weight: 700; letter-spacing: -0.035em; }
 .ofl-gauge[data-blind='1'] .ofl-num { color: ${color.uncertain}; }
 .ofl-cap { margin-left: 3px; font-size: 12px; line-height: 1; font-weight: 600; color: ${color.inkSoft}; }
+.ofl-gauge[data-blind='1'] .ofl-cap { color: ${color.uncertain}; }
+.ofl-unit { margin-left: 3px; font-size: 12px; line-height: 1; font-weight: 600; color: ${color.inkSoft}; }
 .ofl-state { display: flex; align-items: center; gap: 4px; }
 .ofl-glyphs { flex: none; display: flex; }
 .ofl-glyphs span { display: flex; }
@@ -94,12 +94,17 @@ const css = `
   .ofl-gauge[data-pulse], .ofl-gauge[data-pulse] .ofl-ring { animation: none; }
 }
 
-/* Two stores side by side: the ring with its mark, the count over its limit and the state's glyph, no word. */
+/*
+ * The small form, the same wherever it appears: the ring with its mark, the count over its limit and the state's
+ * glyph, no word. Every pill but the alert's own takes it, and all of them when two stores are side by side.
+ * The one thing written in the word's place is the age of a number the store can no longer see.
+ */
 .ofl-gauge[data-compact='1'] { gap: 5px; padding: 3px 9px 3px 3px; }
 .ofl-gauge[data-compact='1'] .ofl-ring { width: 32px; height: 32px; }
 .ofl-gauge[data-compact='1'] .ofl-track { stroke-width: 6.5px; }
 .ofl-gauge[data-compact='1'] .ofl-mark { transform: scale(1.22); transform-origin: 26px 26px; }
 .ofl-gauge[data-compact='1'] .ofl-word { display: none; }
+.ofl-gauge[data-compact='1'][data-blind='1'] .ofl-word { display: block; font-variant-numeric: tabular-nums; }
 .ofl-gauge[data-compact='1'] .ofl-body { flex-direction: row; align-items: center; gap: 5px; min-width: 0; }
 .ofl-gauge[data-compact='1'] .ofl-num { font-size: 17px; line-height: 1; }
 .ofl-gauge[data-compact='1'] .ofl-cap { font-size: 12px; margin-left: 2px; }
@@ -128,16 +133,17 @@ const css = `
 .ofl-tag[data-show='0'] { opacity: 0; transform: translateY(4px) scale(0.9); }
 .ofl-tag[data-tone='asked'] { color: ${color.system}; background: ${color.card}; border-color: ${color.system}; }
 
-.ofl-measure {
-  flex: none; display: flex; align-items: center; gap: 4px; margin: 0 9px; padding: 3px 8px 3px 6px; border-radius: 999px;
-  background: ${color.card}; border: 1px solid ${color.line}; box-shadow: 0 1px 3px rgba(20,23,28,0.16);
+/* The length of a dispatch route, written on its line: the line's own blue, solid once somebody is on the way. */
+.ofl-length {
+  flex: none; display: flex; align-items: baseline; gap: 2px; padding: 3px 7px; border-radius: 999px;
+  background: ${color.system}; color: ${color.card}; border: 2px solid ${color.card};
   font-family: ${font.family}; font-variant-numeric: tabular-nums; font-size: 13px; line-height: 1; font-weight: 700;
-  letter-spacing: -0.01em; white-space: nowrap;
-  transition: opacity 280ms ${ease.out}, color 280ms ${ease.out};
+  letter-spacing: -0.01em; white-space: nowrap; box-shadow: 0 1px 4px rgba(20,23,28,0.24);
+  transition: opacity 200ms ${ease.out}, background 260ms ${ease.out}, color 260ms ${ease.out};
 }
-.ofl-measure i { font-style: normal; font-weight: 600; margin-left: -2px; opacity: 0.78; }
-.ofl-measure svg { flex: none; display: block; }
-.ofl-measure[data-show='0'] { opacity: 0; }
+.ofl-length i { font-style: normal; font-weight: 600; font-size: 12px; }
+.ofl-length[data-show='0'] { opacity: 0; }
+.ofl-length[data-tone='asked'] { color: ${color.system}; background: ${color.card}; border-color: ${color.system}; }
 
 .ofl-rate {
   flex: none; display: flex; align-items: center; gap: 5px; margin-bottom: 6px; padding: 4px 10px 4px 7px; border-radius: 999px;

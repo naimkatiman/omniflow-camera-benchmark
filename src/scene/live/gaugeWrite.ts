@@ -5,16 +5,13 @@
  */
 import type { DataQuality, ZoneState } from '../../sim/types'
 import { color, zoneLook } from '../../theme/tokens'
+import { mmss } from '../../ui/lib/format'
 import { inkedText } from './dom'
 import { OVER_LEN, RING, RING_LEN, type GaugeSink } from './gaugeParts'
 import { createHeld, flushHeld, hold, type Held } from './held'
 import { STATE_ORDER } from './icons'
 import { damp } from './shared'
 
-/** Shown instead of a number when the store cannot see. */
-const NO_VALUE = '–'
-/** One word for stale and for lost data: the pill says the zone is not known, the link chip says why and for how long. */
-const UNCERTAIN_WORD = 'Uncertain'
 const TICK_LAMBDA = 9
 /** A head count that wobbles by this much around the shown number is not redrawn (see held.ts). */
 const COUNT_BAND = 1
@@ -39,15 +36,17 @@ export interface GaugeMemo {
   arc: number
   tick: number
   hide: number
-  dim: number
+  compact: number
   alert: number
   travel: number
+  /** Age of the last delivered count in whole seconds, as written; -1 while the store can see. */
+  age: number
 }
 
 export function createMemo(): GaugeMemo {
   return {
     primed: false, look: '', pulse: false, held: createHeld(), shown: 0, num: NaN, cap: NaN, arc: NaN, tick: NaN,
-    hide: -1, dim: -1, alert: -1, travel: -1,
+    hide: -1, compact: -1, alert: -1, travel: -1, age: -1,
   }
 }
 
@@ -55,7 +54,9 @@ export function createMemo(): GaugeMemo {
  * Colour, glyph and word for the state, or the uncertain look when data is
  * stale or lost. Ring, glyph and word always change together. A change of
  * state after the first frame gives the pill one short pulse. Returns true
- * when blind.
+ * when blind. A blind pill does not say "uncertain": the link chip says that
+ * once for the whole store, and the pill keeps its last number with its age
+ * (writeAge).
  */
 export function writeLook(sink: GaugeSink, memo: GaugeMemo, state: ZoneState, quality: DataQuality): boolean {
   const blind = quality !== 'good'
@@ -65,6 +66,8 @@ export function writeLook(sink: GaugeSink, memo: GaugeMemo, state: ZoneState, qu
   memo.look = key
   const look = zoneLook(state, quality)
   sink.root.dataset.blind = blind ? '1' : '0'
+  // Anything but clear puts the state colour on the pill's edge, so a place over its limit is never a plain grey pill.
+  sink.root.dataset.warn = !blind && state !== 'clear' ? '1' : '0'
   sink.root.style.setProperty('--ofl-state', look.color)
   if (changed) {
     memo.pulse = !memo.pulse
@@ -81,14 +84,23 @@ export function writeLook(sink: GaugeSink, memo: GaugeMemo, state: ZoneState, qu
   }
   if (sink.blind) sink.blind.style.display = blind ? '' : 'none'
   if (sink.word) {
-    sink.word.textContent = blind ? UNCERTAIN_WORD : look.word
+    if (!blind) sink.word.textContent = look.word
     sink.word.style.color = blind ? color.uncertain : WORD_COLOR[state]
   }
   // Values written below depend on blind, so make them write again.
-  memo.num = NaN
   memo.arc = NaN
   memo.tick = NaN
+  memo.age = -1
   return blind
+}
+
+/** While the store cannot see, the place of the state word carries the age of the number beside it, as m:ss. */
+export function writeAge(sink: GaugeSink, memo: GaugeMemo, ageS: number, blind: boolean): void {
+  if (!blind || !sink.word) return
+  const whole = Math.max(0, Math.round(ageS))
+  if (whole === memo.age) return
+  memo.age = whole
+  sink.word.textContent = mmss(whole)
 }
 
 /** The count to draw: the observed count, held steady against flicker. nowS is real time in seconds. */
@@ -96,13 +108,16 @@ export function heldCount(memo: GaugeMemo, count: number, nowS: number): number 
   return memo.primed ? hold(memo.held, count, nowS, COUNT_BAND) : flushHeld(memo.held, count)
 }
 
-/** Main number. It ticks toward the target instead of jumping, and becomes a dash when blind. */
-export function writeCount(sink: GaugeSink, memo: GaugeMemo, target: number, blind: boolean, dt: number): void {
+/**
+ * Main number. It ticks toward the target instead of jumping. While the store cannot see, the target is the last
+ * count that was delivered, so the number stays and the stylesheet greys it.
+ */
+export function writeCount(sink: GaugeSink, memo: GaugeMemo, target: number, dt: number): void {
   memo.shown = memo.primed ? damp(memo.shown, target, TICK_LAMBDA, dt) : target
-  const n = blind ? -1 : Math.round(memo.shown)
+  const n = Math.round(memo.shown)
   if (n === memo.num || !sink.num) return
   memo.num = n
-  sink.num.textContent = blind ? NO_VALUE : String(n)
+  sink.num.textContent = String(n)
 }
 
 export function writeCapacity(sink: GaugeSink, memo: GaugeMemo, capacity: number): void {
@@ -181,14 +196,15 @@ export function writeHide(sink: GaugeSink, memo: GaugeMemo, hide: boolean): void
 
 /**
  * Where the pill stands in the picture. alert: its place has the open alert the alert card shows, so it is the one
- * pill drawn with a full edge in its state colour. dim: another stage is selected, so it steps back.
+ * pill drawn a step heavier, with a full edge in its state colour. compact: the one small form every other pill
+ * takes (ring, count over limit, state glyph, no word). A pill never goes grey for standing outside the selected stage.
  */
-export function writeRank(sink: GaugeSink, memo: GaugeMemo, alert: boolean, dim: boolean): void {
+export function writeRank(sink: GaugeSink, memo: GaugeMemo, alert: boolean, compact: boolean): void {
   if (!sink.root) return
   const a = alert ? 1 : 0
-  const d = dim ? 1 : 0
+  const c = compact ? 1 : 0
   if (a !== memo.alert) { memo.alert = a; sink.root.dataset.alert = alert ? '1' : '0' }
-  if (d !== memo.dim) { memo.dim = d; sink.root.dataset.dim = dim ? '1' : '0' }
+  if (c !== memo.compact) { memo.compact = c; sink.root.dataset.compact = compact ? '1' : '0' }
 }
 
 /** Fades the pill out while the camera travels, so it never slides across the model or a card, and back in at rest. */

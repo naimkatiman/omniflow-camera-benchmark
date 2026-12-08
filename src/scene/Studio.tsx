@@ -33,6 +33,12 @@ const CASTER_HEADROOM = 0.5
 // `?off=softshadow` keeps the renderer's own filter, to measure what this one costs.
 if (!isOff('softshadow')) installShadowFilter(BOUNCE)
 const SINGLE_SPAN = SLAB_RECT.x1 - SLAB_RECT.x0
+/**
+ * The shade the slab lays on the table round its foot: how much of the table's tone it takes at the edge, the two
+ * distances it falls off over in metres, and its tint (red is taken least, so the shade leans warm like the rest).
+ * At the old single falloff of 0.3 over half a metre the slab's lit sides ran into the page in the overview.
+ */
+const SLAB_SHADE = { depth: 0.36, core: 0.16, skirt: 1.1, warm: [0.9, 1.0, 1.12] as const }
 /** x of the main slab, x of the baseline slab, and whether the baseline is on the table. Written every frame. */
 const slabUniform = { value: new Vector3() }
 
@@ -40,19 +46,21 @@ const TABLE_HEAD = /* glsl */ `
 varying vec2 vTable;
 uniform vec3 uBackdrop;
 uniform vec3 uSlabs;
-// How closely the table is covered by a slab standing at x = cx: 1 at its edge, falling off over about a metre.
+// How closely the table is covered by a slab standing at x = cx: 1 at its edge. A tight core that draws the slab's
+// outline on the table, inside a wide skirt that lifts the whole model off the page.
 float slabContact(vec2 p, float cx) {
   vec2 inner = vec2(${((SLAB_RECT.x1 - SLAB_RECT.x0) / 2 - SLAB.cornerRadius).toFixed(3)}, ${((SLAB_RECT.z1 - SLAB_RECT.z0) / 2 - SLAB.cornerRadius).toFixed(3)});
   vec2 d = abs(p - vec2(cx, 0.0)) - inner;
   float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - ${SLAB.cornerRadius.toFixed(3)};
-  return exp(-max(sd, 0.0) / 0.5);
+  float away = max(sd, 0.0);
+  return 0.4 * exp(-away / ${SLAB_SHADE.core.toFixed(2)}) + 0.6 * exp(-away / ${SLAB_SHADE.skirt.toFixed(2)});
 }
 `
 
 const TABLE_TAIL = /* glsl */ `
 // Contact darkening where a heavy slab meets the table: too broad for the screen-space pass to find.
 float contact = max(slabContact(vTable, uSlabs.x), slabContact(vTable, uSlabs.y) * uSlabs.z);
-gl_FragColor.rgb *= 1.0 - 0.3 * contact;
+gl_FragColor.rgb *= 1.0 - ${SLAB_SHADE.depth.toFixed(2)} * contact * vec3(${SLAB_SHADE.warm.map((v) => v.toFixed(2)).join(', ')});
 // No horizon: the lit table eases into the flat backdrop colour well before its edge.
 gl_FragColor.rgb = mix(gl_FragColor.rgb, uBackdrop, smoothstep(${FADE_INNER.toFixed(1)}, ${FADE_OUTER.toFixed(1)}, length(vTable)));
 `

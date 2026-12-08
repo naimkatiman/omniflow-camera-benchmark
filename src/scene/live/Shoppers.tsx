@@ -17,8 +17,11 @@ import { gaitStrength, standingTime, tickStandingClock } from './stepClock'
 
 export interface ShoppersProps { arm: Arm }
 
-/** Wide enough to clear the feet, so the ring reads as drawn around the person and not under them. */
-const BLOCK_RING_M = 0.46
+/**
+ * A ring at the feet. People in a line stand 0.75 m apart: at this radius two neighbours' rings stay apart, so a
+ * line across the walkway is still a row of people that can be counted, on top of the hatch that marks the spill.
+ */
+const BLOCK_RING_M = 0.28
 /** The ring is there at full strength or not at all: it grows into place and is never drawn half faded. */
 const BLOCK_RING_FROM = 0.3
 /** The ring under someone held at their last seen place. */
@@ -89,7 +92,7 @@ export function Shoppers({ arm }: ShoppersProps): ReactNode {
       figure.walkedM = crowd.walked[s]
       figure.speed = crowd.pace[s]
       figure.activity = crowd.activity[s]
-      figure.scale = crowd.scale[s]
+      figure.fade = crowd.shown[s]
       figure.emphasis = blocking
       figure.bag = crowd.bag[s]
       ;(isGhost ? ghost : solid).write(s, figure)

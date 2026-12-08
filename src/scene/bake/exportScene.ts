@@ -16,7 +16,7 @@
 import {
   AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, HalfFloatType, InstancedMesh,
   LinearSRGBColorSpace, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, RGBAFormat, SRGBColorSpace, Scene,
-  UnsignedByteType, Vector3, WebGLRenderTarget, type Material, type Object3D, type PerspectiveCamera, type WebGLRenderer,
+  UnsignedByteType, Vector3, WebGLRenderTarget, type Material, type Object3D, type PerspectiveCamera, type Vector2, type WebGLRenderer,
 } from 'three'
 import { EXRExporter } from 'three/examples/jsm/exporters/EXRExporter.js'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
@@ -30,7 +30,7 @@ import { SLAB, SLAB_RECT, TABLE_Y } from '../dims'
 import {
   E_SIDE, E_UP, FILL_COLOR, FILL_DIR, FILL_INTENSITY, GROUND_COLOR, KEY_COLOR, KEY_DIR, KEY_INTENSITY, SKY_COLOR, SKY_INTENSITY, paint, unlit,
 } from '../lighting'
-import { festiveLook, floorLetterPaint } from '../materials'
+import { festiveLook } from '../materials'
 import { ATLAS_SIZE } from './atlas'
 import { isFigureMesh, poseFigures } from './exportFigures'
 
@@ -150,7 +150,7 @@ async function exportStatic(): Promise<Record<string, unknown>> {
   }
 }
 
-interface Parts { solids: Mesh[]; figures: InstancedMesh[]; overlay: Mesh[]; floorPaint: Mesh[]; floors: Mesh[]; lights: Object3D[] }
+interface Parts { solids: Mesh[]; figures: InstancedMesh[]; overlay: Mesh[]; floors: Mesh[]; lights: Object3D[] }
 
 function isTable(material: Material): boolean {
   return material.customProgramCacheKey() === 'omniflow-table'
@@ -158,7 +158,7 @@ function isTable(material: Material): boolean {
 
 /** Sorts every visible mesh of the frame by how it can reach Blender. */
 function collect(scene: Scene): Parts {
-  const parts: Parts = { solids: [], figures: [], overlay: [], floorPaint: [], floors: [], lights: [] }
+  const parts: Parts = { solids: [], figures: [], overlay: [], floors: [], lights: [] }
   scene.updateMatrixWorld(true)
   scene.traverseVisible((object) => {
     if ((object as { isLight?: boolean }).isLight) parts.lights.push(object)
@@ -168,7 +168,6 @@ function collect(scene: Scene): Parts {
     if (!material || !material.visible || material.colorWrite === false) return
     if (mesh instanceof InstancedMesh && mesh.count === 0) return
     if (material === floorMaterial) parts.floors.push(mesh)
-    else if (isFloorPaint(material)) parts.floorPaint.push(mesh)
     else if (isTable(material) || isContactShadow(mesh)) return
     else if (isFigureMesh(mesh)) parts.figures.push(mesh as InstancedMesh)
     else if (isShaderDrawn(mesh, material)) parts.overlay.push(mesh)
@@ -180,12 +179,6 @@ function collect(scene: Scene): Parts {
 /** The painted patch under each figure stands in for a shadow the offline renderer casts for real. */
 function isContactShadow(mesh: Mesh): boolean {
   return mesh.geometry.getAttribute('aBase') !== undefined && mesh.geometry.getAttribute('aStep') !== undefined
-}
-
-/** Text is drawn with a material derived from the one it was given; the original is kept on `baseMaterial`. */
-function isFloorPaint(material: Material): boolean {
-  const base = (material as { baseMaterial?: Material }).baseMaterial ?? material
-  return base === floorLetterPaint
 }
 
 /** Custom shaders and text glyph quads: drawn by programs a glTF material cannot describe. */
@@ -229,9 +222,9 @@ function restoreState(gl: WebGLRenderer, scene: Scene, s: Saved): void {
 }
 
 /**
- * The floor as paint: its tiles, joints, zone inlays, chevrons and the letters
- * and words painted on it, rendered straight down under a light that returns
- * the albedo unchanged. West is left and north is up, as in the plan.
+ * The floor as paint: its tiles, joints, zone inlays and chevrons, rendered
+ * straight down under a light that returns the albedo unchanged. West is left
+ * and north is up, as in the plan.
  */
 function floorAlbedo(gl: WebGLRenderer, scene: Scene, parts: Parts): CanvasTexture {
   const floor = parts.floors[0]
@@ -247,10 +240,6 @@ function floorAlbedo(gl: WebGLRenderer, scene: Scene, parts: Parts): CanvasTextu
   // Lambert under an ambient light of pi returns the albedo itself.
   const flat = new AmbientLight(0xffffff, Math.PI)
   const keep = new Set<Object3D>([floor])
-  for (const paintMesh of parts.floorPaint) {
-    // Only the main store's paint: both stores carry the same marks.
-    if (Math.abs(new Vector3().setFromMatrixPosition(paintMesh.matrixWorld).x - origin.x) < 20) keep.add(paintMesh)
-  }
   const state = saveState(gl, scene)
   const shadows = gl.shadowMap.enabled
   // The baked sky light scales ambient light, and this is ambient light: without this the paint would carry the bake.
@@ -299,7 +288,11 @@ function floorAlbedo(gl: WebGLRenderer, scene: Scene, parts: Parts): CanvasTextu
 async function overlayExr(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, parts: Parts, width: number, height: number): Promise<Uint8Array> {
   const target = new WebGLRenderTarget(width, height, { type: HalfFloatType, format: RGBAFormat, samples: OVERLAY_SAMPLES, colorSpace: LinearSRGBColorSpace })
   const depthOnly = new MeshBasicMaterial({ colorWrite: false })
-  const occluders = new Set<Object3D>(parts.solids.filter((m) => !(Array.isArray(m.material) ? m.material[0] : m.material).transparent))
+  // What writes depth hides what is behind it. (The festive frames are always in the see-through pass, and write depth while they stand.)
+  const occluders = new Set<Object3D>(parts.solids.filter((m) => {
+    const material = Array.isArray(m.material) ? m.material[0] : m.material
+    return material.depthWrite && material.opacity > 0.98
+  }))
   for (const floor of parts.floors) occluders.add(floor)
   const state = saveState(gl, scene)
   try {
@@ -421,12 +414,15 @@ interface MaterialNote {
 interface MaterialBook { byKey: Map<string, Material>; notes: Record<string, MaterialNote> }
 
 /** A glTF-safe copy of a material: colour, finish, texture and transparency, without shader patches or baked maps. */
-function plainMaterial(source: Material, tint: Color | null, book: MaterialBook): Material {
-  const key = `${source.uuid}:${tint ? tint.getHexString() : ''}`
+function plainMaterial(source: Material, tint: Color | null, book: MaterialBook, solid: number | null = null): Material {
+  const key = `${source.uuid}:${tint ? tint.getHexString() : ''}:${solid ?? ''}`
   const known = book.byKey.get(key)
   if (known) return known
   const from = source as MeshStandardMaterial
-  const base = { transparent: source.transparent, opacity: source.opacity, side: source.side, vertexColors: source.vertexColors }
+  // `solid` stands for an opacity the page applies in its shader: such a material is only see-through below 1.
+  const opacity = solid ?? source.opacity
+  const transparent = solid === null ? source.transparent : solid < 0.999
+  const base = { transparent, opacity, side: source.side, vertexColors: source.vertexColors }
   const tone = from.color ? from.color.clone() : new Color(1, 1, 1)
   if (tint) tone.multiply(tint)
   const unlitSource = (source as { isMeshBasicMaterial?: boolean }).isMeshBasicMaterial === true
@@ -435,12 +431,27 @@ function plainMaterial(source: Material, tint: Color | null, book: MaterialBook)
     : new MeshStandardMaterial({ ...base, color: tone, map: from.map ?? null, roughness: from.roughness ?? 0.8, metalness: from.metalness ?? 0 })
   made.name = `m${book.byKey.size}`
   book.notes[made.name] = {
-    kind: unlitSource ? 'unlit' : 'lit', color: rgb(tone), opacity: source.opacity, transparent: source.transparent,
+    kind: unlitSource ? 'unlit' : 'lit', color: rgb(tone), opacity, transparent,
     roughness: unlitSource ? 1 : from.roughness ?? 0.8, vertexColors: source.vertexColors, map: Boolean(from.map),
     saturation: source.userData.festive === true ? festiveLook.saturation : 1,
   }
   book.byKey.set(key, made)
   return made
+}
+
+/** The triangles of an unindexed geometry whose `aEnd` mark is `end`, with position, normal and colour. */
+function oneEnd(source: BufferGeometry, end: number): BufferGeometry {
+  const mark = source.getAttribute('aEnd')
+  const keep: number[] = []
+  for (let i = 0; i < mark.count; i++) if (Math.round(mark.getX(i)) === end) keep.push(i)
+  const geo = new BufferGeometry()
+  for (const name of ['position', 'normal', 'color'] as const) {
+    const from = source.getAttribute(name)
+    const values = new Float32Array(keep.length * 3)
+    keep.forEach((i, k) => values.set([from.getX(i), from.getY(i), from.getZ(i)], k * 3))
+    geo.setAttribute(name, new BufferAttribute(values, 3))
+  }
+  return geo
 }
 
 function exportScene(parts: Parts, floorTexture: CanvasTexture): { scene: Scene; materials: Record<string, MaterialNote> } {
@@ -470,12 +481,18 @@ function exportScene(parts: Parts, floorTexture: CanvasTexture): { scene: Scene;
     const geometry = isCloth(mesh, source) ? relaxPleats(mesh.geometry) : plain(mesh.geometry)
     // What casts no shadow on the page casts none in the offline render: the prefix is read by render_targets.py.
     const name = `${mesh.castShadow ? '' : NO_SHADOW_PREFIX}${mesh.name || source.name || mesh.geometry.type}_${serial++}`
+    const frameSolid = source.userData.solid as Vector2 | undefined
     if (mesh instanceof InstancedMesh) {
       for (let i = 0; i < mesh.count; i++) {
         mesh.getMatrixAt(i, world)
         world.premultiply(mesh.matrixWorld)
         if (mesh.instanceColor) mesh.getColorAt(i, tint)
         place(geometry, plainMaterial(source, mesh.instanceColor ? tint : null, materials), world, `${name}_${i}`)
+      }
+    } else if (frameSolid && mesh.geometry.getAttribute('aEnd')) {
+      // The two festive frames are one mesh on the page and fade one by one in its shader: one mesh each here.
+      for (const end of [0, 1]) {
+        place(oneEnd(mesh.geometry, end), plainMaterial(source, null, materials, frameSolid.getComponent(end)), mesh.matrixWorld, `${name}_${end}`)
       }
     } else {
       place(geometry, plainMaterial(source, null, materials), mesh.matrixWorld, name)
@@ -525,7 +542,7 @@ async function exportShot(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCa
     width, height,
     materials: built.materials,
     stores: compareState.baselineMounted ? [compareState.mainX, compareState.baselineX] : [compareState.mainX],
-    counts: { solids: parts.solids.length, figures: parts.figures.reduce((n, m) => n + m.count, 0), overlay: parts.overlay.length, floorPaint: parts.floorPaint.length, floors: parts.floors.length },
+    counts: { solids: parts.solids.length, figures: parts.figures.reduce((n, m) => n + m.count, 0), overlay: parts.overlay.length, floors: parts.floors.length },
     bytes: glb.length,
   }
 }

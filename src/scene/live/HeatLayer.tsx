@@ -112,7 +112,10 @@ const fragmentShader = /* glsl */ `
     float b2 = smoothstep(T2 - max(aa, STEP_FEATHER), T2 + max(aa, STEP_FEATHER), h);
     float b3 = smoothstep(T3 - max(aa, STEP_FEATHER), T3 + max(aa, STEP_FEATHER), h);
     vec3 col = mix(mix(uLow, uMid, b2), uHigh, b3);
-    float alpha = b1 * 0.17 + b2 * 0.1 + b3 * 0.1;
+    // Weighed against the offline targets, where the glow under a packed queue covers four tenths of the floor's
+    // tone. The core goes a shade deeper as well as denser: a crowd also keeps the light off the floor it stands on.
+    float alpha = b1 * 0.23 + b2 * 0.13 + b3 * 0.14;
+    col *= 1.0 - 0.1 * b2 - 0.1 * b3;
 
     // No heat where the store cannot see: the hatch speaks there instead.
     float inAny = 0.0;

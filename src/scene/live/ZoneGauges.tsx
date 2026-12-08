@@ -1,11 +1,17 @@
 /**
  * The count-over-limit gauges: one pill beside each zone, joined to it by a
  * short line, and one for the whole store at the entrance gate. They are the
- * only marker a place carries, they all speak the same way (mark of the
- * place, count over limit, state), and the one whose alert is on the alert
- * card is drawn first and strongest. They are screen-space DOM so the
- * numerals stay sharp, and they are updated by writing to elements directly
- * from the frame loop.
+ * only marker a place carries and they all speak the same way (mark of the
+ * place, count over limit, state). The one whose alert is on the alert card
+ * is on the page in every view, in the full form with its state word; every
+ * other pill takes the one small form and keeps its state colour, whatever
+ * stage is selected. They are screen-space DOM so the numerals stay sharp,
+ * and they are updated by writing to elements directly from the frame loop.
+ *
+ * Also here, because this layer owns the projected obstacles: the check that
+ * no marker lies on a person, a staff tag, a route, a sign or another marker
+ * (overlayAudit.ts). It runs on pages opened by the capture harness and
+ * fails a frozen still that breaks it.
  */
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -16,14 +22,16 @@ import type { DataQuality, Snapshot, StageId, ZoneState } from '../../sim/types'
 import { liveSnapshot, useApp, type Arm } from '../../state/store'
 import { stageIcon } from '../../ui/lib/copy'
 import { phoneIncident, pickIncident } from '../../ui/lib/derive'
+import { pushPageError } from '../../harness/globals'
 import { COUNTER_BAR_Y, CUBICLE } from '../dims'
 import { obstaclesOf, updateObstacles } from './gaugeObstacles'
-import { createGaugePlacer, type GaugePlacer, type GaugeSubject } from './gaugePlace'
+import { createGaugePlacer, markerBoxes, type GaugePlacer, type GaugeSubject } from './gaugePlace'
 import { CUT_STORE_S } from './held'
+import { auditMarkers, type AuditHit, type MarkerBox } from './overlayAudit'
 import { shownState, type StateSubject } from './shownState'
 import { GaugeCard, createSink, type GaugeMark, type GaugeSink } from './gaugeParts'
 import {
-  createMemo, heldCount, writeArc, writeCapacity, writeCount, writeHide, writeLook, writeRank, writeTick, writeTravel,
+  createMemo, heldCount, writeAge, writeArc, writeCapacity, writeCount, writeHide, writeLook, writeRank, writeTick, writeTravel,
   type GaugeMemo,
 } from './gaugeWrite'
 import { staffPose } from './staffPose'
@@ -36,7 +44,7 @@ const NO_POINTER = { pointerEvents: 'none' } as const
 const LEAD_PX = 22
 const LEAD_COMPACT_PX = 12
 
-interface Gauge { sink: GaugeSink; memo: GaugeMemo; place: GaugePlacer; priority: number; guarded: boolean }
+interface Gauge { sink: GaugeSink; memo: GaugeMemo; place: GaugePlacer; priority: number; guarded: boolean; alert: boolean; compact: boolean }
 
 interface Place extends GaugeSubject {
   mark: GaugeMark
@@ -75,8 +83,8 @@ const PLACES: Record<StateSubject, Place> = {
 
 const ORIGIN: [number, number, number] = [0, 0, 0]
 
-/** One place's numbers, read from the snapshot into a reused object. */
-const reading = { count: 0, capacity: 0, forecast: 0, state: 'clear' as ZoneState, quality: 'good' as DataQuality }
+/** One place's numbers, read from the snapshot into a reused object. The count is the last one delivered, ageS seconds ago. */
+const reading = { count: 0, capacity: 0, forecast: 0, state: 'clear' as ZoneState, quality: 'good' as DataQuality, ageS: 0 }
 function read(snap: Snapshot, id: StateSubject): void {
   if (id === 'store') {
     reading.count = snap.store.inside
@@ -84,6 +92,7 @@ function read(snap: Snapshot, id: StateSubject): void {
     reading.forecast = snap.store.forecast5
     reading.state = snap.store.state
     reading.quality = snap.store.quality
+    reading.ageS = snap.store.ageS
     return
   }
   const zone = snap.zones[id]
@@ -92,26 +101,96 @@ function read(snap: Snapshot, id: StateSubject): void {
   reading.forecast = zone.forecast.h5
   reading.state = zone.state
   reading.quality = zone.quality
+  reading.ageS = zone.ageS
+}
+
+/** What the overlay check has seen on this page. Read by the capture probes. */
+export interface OverlayReport {
+  /** Frames checked. */
+  frames: number
+  /** Frames in which at least one marker lay on something. */
+  bad: number
+  /** Frames per finding ("Pay on person"), and the longest unbroken run of each. */
+  hits: Record<string, number>
+  longest: Record<string, number>
+  /** The findings of the last frame checked. */
+  now: string[]
+}
+
+declare global {
+  interface Window { __overlay?: OverlayReport }
+}
+
+/** Only pages the capture harness opened are checked: a visitor's page does no work for it. */
+const AUDITED = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('shot')
+/** A finding that stands for this many frames of a frozen shot fails the still. */
+const FROZEN_FRAMES = 20
+const MARKER_NAME: Record<StateSubject, string> = { A: 'zone A', B: 'zone B', C: 'fitting', D: 'checkout', store: 'store' }
+const auditBoxes: MarkerBox[] = []
+const auditHits: AuditHit[] = []
+
+interface AuditRun { runs: Map<string, number>; timeS: number; reported: Set<string> }
+
+/** Checks the markers of one store model as they were drawn last frame, against what was projected for that frame. */
+function audit(arm: Arm, run: AuditRun, now: number, timeS: number, frozen: boolean, shot: string | null): void {
+  const report = window.__overlay ?? (window.__overlay = { frames: 0, bad: 0, hits: {}, longest: {}, now: [] })
+  const o = obstaclesOf(arm)
+  auditBoxes.length = 0
+  markerBoxes(o, now, auditBoxes)
+  const lengthTag = o.lengthTag ?? -1
+  if (lengthTag >= 0 && lengthTag < o.tagN) {
+    const at = lengthTag * 4
+    auditBoxes.push({ name: 'route length', left: o.tags[at], top: o.tags[at + 1], right: o.tags[at + 2], bottom: o.tags[at + 3], tag: lengthTag })
+  }
+  auditHits.length = 0
+  auditMarkers(auditBoxes, o, auditHits)
+  if (arm === 'main') {
+    report.frames++
+    report.now.length = 0
+  }
+  if (auditHits.length > 0) report.bad++
+  const still = frozen && timeS === run.timeS
+  run.timeS = timeS
+  const seen = new Set<string>()
+  for (const hit of auditHits) {
+    const key = `${arm === 'shadow' ? 'baseline ' : ''}${hit.marker} on ${hit.on}`
+    seen.add(key)
+    report.now.push(key)
+    report.hits[key] = (report.hits[key] ?? 0) + 1
+    const length = (run.runs.get(key) ?? 0) + 1
+    run.runs.set(key, length)
+    if (length > (report.longest[key] ?? 0)) report.longest[key] = length
+    if (still && length >= FROZEN_FRAMES && !run.reported.has(key)) {
+      run.reported.add(key)
+      pushPageError(`overlay: marker ${key}${shot === null ? '' : ` in ${shot}`}`)
+    }
+  }
+  for (const key of run.runs.keys()) {
+    if (!seen.has(key)) run.runs.delete(key)
+  }
 }
 
 interface ControlsLike { addEventListener: (type: 'start', fn: () => void) => void; removeEventListener: (type: 'start', fn: () => void) => void }
 
 export function ZoneGauges({ arm }: ZoneGaugesProps): ReactNode {
-  const compact = useApp((s) => s.compare)
   const controls = useThree((s) => s.controls) as unknown as ControlsLike | null
   const root = useRef<Group>(null)
   const view = useMemo(() => ({
     motion: 'rest' as CameraMotion, timeS: 0, fresh: true,
     uiSnap: null as Snapshot | null, uiStage: null as StageId | null, alertStage: null as StageId | null, focus: null as StageId | null,
   }), [])
+  const auditRun = useMemo<AuditRun>(() => ({ runs: new Map(), timeS: -1, reported: new Set() }), [])
   const gauges = useMemo(() => {
-    const lead = (): number => (useApp.getState().compare ? LEAD_COMPACT_PX : LEAD_PX)
     const gauge = (id: StateSubject): Gauge => {
       const sink = createSink()
-      const g: Gauge = { sink, memo: createMemo(), priority: 1, guarded: false, place: null as unknown as GaugePlacer }
+      const g: Gauge = { sink, memo: createMemo(), priority: 1, guarded: false, alert: false, compact: true, place: null as unknown as GaugePlacer }
       g.place = createGaugePlacer(sink, PLACES[id], {
-        leadPx: lead, obstacles: () => obstaclesOf(arm), priority: () => g.priority, motion: () => view.motion, guarded: () => g.guarded,
+        name: MARKER_NAME[id],
+        leadPx: () => (g.compact ? LEAD_COMPACT_PX : LEAD_PX),
+        obstacles: () => obstaclesOf(arm), priority: () => g.priority, motion: () => view.motion, guarded: () => g.guarded,
         neighbour: () => (useApp.getState().compare ? obstaclesOf(arm === 'main' ? 'shadow' : 'main') : null),
+        // The alert's own marker is on the page in every view.
+        insists: () => g.alert,
       })
       return g
     }
@@ -128,7 +207,9 @@ export function ZoneGauges({ arm }: ZoneGaugesProps): ReactNode {
   useEffect(() => useApp.subscribe((s, prev) => {
     if (s.stage === prev.stage && s.compare === prev.compare && s.panel === prev.panel && s.shot === prev.shot) return
     noteViewChange()
-    view.fresh = true
+    // A change of view the camera glides through keeps every marker's seat for when it rests. Where the picture
+    // cuts instead (a capture shot, the split into two stores), the seats are chosen afresh.
+    if (s.shot !== null || s.shot !== prev.shot || s.compare !== prev.compare) view.fresh = true
   }), [view])
 
   useFrame((state, rawDt) => {
@@ -140,6 +221,7 @@ export function ZoneGauges({ arm }: ZoneGaugesProps): ReactNode {
     const stage = app.stage
     // A capture shot cuts the camera into place: nothing travels, so nothing hides.
     view.motion = app.shot !== null ? 'rest' : cameraMotion(state.camera, state.gl.info.render.frame, now)
+    if (AUDITED && view.motion === 'rest') audit(arm, auditRun, now, snap.timeS, !app.playing, app.shot)
     if (root.current) updateObstacles(arm, state.camera, state.size, root.current.matrixWorld, snap, staffPose(arm))
 
     // Which place the alert card is about, and which place the selected stage is about. Read from the interface's
@@ -166,18 +248,22 @@ export function ZoneGauges({ arm }: ZoneGaugesProps): ReactNode {
       read(snap, id)
       const blind = writeLook(sink, memo, shownState(arm, id, reading.state, snap.timeS), reading.quality)
       const count = heldCount(memo, reading.count, nowS)
-      writeCount(sink, memo, count, blind, dt)
+      writeCount(sink, memo, count, dt)
       writeCapacity(sink, memo, reading.capacity)
+      writeAge(sink, memo, reading.ageS, blind)
       writeArc(sink, memo, count, reading.capacity, blind)
       writeTick(sink, memo, count, reading.forecast, reading.capacity, blind)
-      // A gauge leaves the model while the card that shows the same numbers in full is open.
-      writeHide(sink, memo, place.owns !== null && place.owns === stage)
       const alert = place.owns !== null && place.owns === view.alertStage
-      const dim = view.focus !== null && place.stage !== view.focus
-      writeRank(sink, memo, alert, dim)
+      // A gauge leaves the model while the card that shows the same numbers in full is open, unless the open alert is
+      // about its place: that one stays in every view.
+      writeHide(sink, memo, place.owns !== null && place.owns === stage && !alert)
+      const focused = view.focus !== null && place.stage === view.focus
+      g.alert = alert
+      g.compact = app.compare || !alert
+      writeRank(sink, memo, alert, g.compact)
       writeTravel(sink, memo, view.motion === 'travel')
-      g.priority = alert ? 0 : dim ? 2 : 1
-      g.guarded = view.focus !== null && place.stage === view.focus
+      g.priority = alert ? 0 : focused ? 2 : 3
+      g.guarded = focused
       memo.primed = true
     }
   })
@@ -186,7 +272,7 @@ export function ZoneGauges({ arm }: ZoneGaugesProps): ReactNode {
     <group ref={root}>
       {ORDER.map((id) => (
         <Html key={id} position={ORIGIN} zIndexRange={[0, 0]} calculatePosition={gauges[id].place.place} style={NO_POINTER}>
-          <GaugeCard sink={gauges[id].sink} compact={compact} mark={PLACES[id].mark} />
+          <GaugeCard sink={gauges[id].sink} mark={PLACES[id].mark} />
         </Html>
       ))}
     </group>

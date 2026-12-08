@@ -6,6 +6,7 @@
  * Four things are added to what the engine reports, all in the drawing only:
  * a queue steps forward as a ripple instead of as a block (queueRipple.ts),
  * people standing at a rack now and then take a half step or turn a little,
+ * people waiting in a line stand each in their own way and shift about,
  * someone the engine has stopped slows over their last half metre instead of
  * halting between two frames, and each slot says what its figure is doing
  * (browsing, queueing) so the figure can be posed for it.
@@ -26,6 +27,17 @@ export const MAX_SHOPPERS = 256
 
 const GONE_BELOW = 0.04
 /**
+ * Appearing and leaving, per real second. Someone new fades in over about a third of a second where the engine
+ * puts them, just outside the door line, and is whole after their first step; someone gone fades out a little
+ * quicker. Nobody is ever drawn smaller than they are.
+ */
+const APPEAR_RATE = 9
+const LEAVE_RATE = 14
+/** Played fast, someone leaving walks on at no more than this many times real time while they fade. */
+const LEAVE_ON_RATE = 3
+/** Seen again far from where they were held: they reappear from this much, not from nothing. */
+const REAPPEAR_FROM = 0.3
+/**
  * Drawn pace, in metres per simulated second, above which a figure is walking.
  * Taken from what is drawn, not from the engine's own flag: a queue member
  * stepping forward is not "walking" to the engine, and would slide.
@@ -34,6 +46,7 @@ const WALKING_ABOVE_MPS = 0.12
 const PHASE_BROWSING = SHOPPER_PHASES.indexOf('browsing')
 const PHASE_FIT_QUEUE = SHOPPER_PHASES.indexOf('fitQueue')
 const PHASE_PAY_QUEUE = SHOPPER_PHASES.indexOf('payQueue')
+const PHASE_PAYING = SHOPPER_PHASES.indexOf('paying')
 const PHASE_EXITING = SHOPPER_PHASES.indexOf('exiting')
 
 /** Engine speed below which a shopper is standing, m/s. */
@@ -47,10 +60,35 @@ const STANDING_BELOW_MPS = 0.05
 const FIDGET_SIDE_M = 0.11
 const FIDGET_FORE_M = 0.05
 const FIDGET_TURN_RAD = 0.5
-const FIDGET_FIRST_S = 1
-const FIDGET_EVERY_S = 4
-const FIDGET_SPREAD_S = 7
+const FIDGET_FIRST_S = 0.5
+const FIDGET_EVERY_S = 2.5
+const FIDGET_SPREAD_S = 5
 const FIDGET_MPS = 0.42
+/**
+ * Waiting in a line. Nobody stands on the exact pitch or square to the back ahead: each person has their own
+ * place a little to one side and a little forward or back of it, and their own way of standing turned (about one
+ * in five stands half turned to the side, as people who came together do). That much is there in a frozen moment
+ * too. While the store runs they also shift: every few seconds a small step, a turn of the body, a look back down
+ * the line. Lanes are 1.4 m wide with the rope 0.7 m from the line, and the engine keeps 0.75 m between places
+ * with a floor of 0.62 m (QUEUE.minGapM): two neighbours both at the end of their range are still 0.59 m apart.
+ */
+const QUEUE_SIDE_M = 0.09
+const QUEUE_FORE_M = 0.07
+const QUEUE_STEP_SIDE_M = 0.05
+const QUEUE_STEP_FORE_M = 0.03
+/** After a look back people face forward again soon: the next shift comes within these seconds. */
+const QUEUE_LOOK_HOLD_S = 1.2
+const QUEUE_LOOK_SPREAD_S = 1.6
+/** A small change of facing, radians either way. */
+const QUEUE_REAIM_RAD = 0.35
+const QUEUE_EVERY_S = 1.5
+const QUEUE_SPREAD_S = 3.5
+/** Share of the people in a line who stand half turned, and how far, radians. */
+const QUEUE_SIDEWAYS_SHARE = 0.2
+const QUEUE_SIDEWAYS_RAD = 0.75
+/** A look back down the line, or across the store: how far the body turns, radians, and how often of all shifts. */
+const QUEUE_LOOK_RAD = 1.15
+const QUEUE_LOOK_SHARE = 0.22
 /** Walking away, the offset is given back at this pace. */
 const FIDGET_RETURN_MPS = 0.9
 /** Faster than this, a half step would be over in a frame and read as jitter: people stand still at their racks. */
@@ -80,9 +118,13 @@ function personOf(key: number): number {
   return (h ^ (h >>> 16)) >>> 0
 }
 
-/** What someone standing in this phase is doing: 1 browsing, -1 queueing, 0 neither. */
+/**
+ * What someone standing in this phase is doing: 1 busy with their hands in front of them (browsing at a rack, or
+ * at the counter handing over what they are buying), -1 queueing, 0 neither.
+ */
 function doingIn(phase: number): number {
-  return phase === PHASE_BROWSING ? 1 : phase === PHASE_PAY_QUEUE || phase === PHASE_FIT_QUEUE ? -1 : 0
+  if (phase === PHASE_BROWSING || phase === PHASE_PAYING) return 1
+  return phase === PHASE_PAY_QUEUE || phase === PHASE_FIT_QUEUE ? -1 : 0
 }
 
 /** Stable pseudo-random number in [0, 1) for a slot and a count. */
@@ -96,8 +138,8 @@ export class Crowd {
   readonly x = new Float32Array(MAX_SHOPPERS)
   readonly z = new Float32Array(MAX_SHOPPERS)
   readonly heading = new Float32Array(MAX_SHOPPERS)
-  /** 0 to 1, eases in when a figure appears and out when it leaves. */
-  readonly scale = new Float32Array(MAX_SHOPPERS)
+  /** 0 to 1: how much of the figure is there. Eases in when it appears and out when it leaves; it is drawn full size throughout. */
+  readonly shown = new Float32Array(MAX_SHOPPERS)
   /** 0 standing to 1 walking, eased. */
   readonly walk = new Float32Array(MAX_SHOPPERS)
   /** Metres that count toward the walk cycle (see gaitShare). */
@@ -142,11 +184,15 @@ export class Crowd {
   private readonly motion = new Uint8Array(MAX_SHOPPERS)
   private readonly zone = new Uint8Array(MAX_SHOPPERS)
   private readonly paid = new Uint8Array(MAX_SHOPPERS)
-  /** The half step at a rack: where it is now, where it is going, the turn that goes with it, when the next one is due and how many there have been. */
+  /**
+   * The half step at a rack or in a line: where it is now (world metres from the engine's place), where it is
+   * going (to the figure's left and forward of its own place), the turn that goes with it, when the next one is
+   * due and how many there have been.
+   */
   private readonly ox = new Float32Array(MAX_SHOPPERS)
   private readonly oz = new Float32Array(MAX_SHOPPERS)
-  private readonly gx = new Float32Array(MAX_SHOPPERS)
-  private readonly gz = new Float32Array(MAX_SHOPPERS)
+  private readonly gSide = new Float32Array(MAX_SHOPPERS)
+  private readonly gFore = new Float32Array(MAX_SHOPPERS)
   private readonly turned = new Float32Array(MAX_SHOPPERS)
   private readonly fidgetAtS = new Float32Array(MAX_SHOPPERS)
   private readonly fidgets = new Uint16Array(MAX_SHOPPERS)
@@ -204,48 +250,87 @@ export class Crowd {
       if (phase === PHASE_FIT_QUEUE) this.fitMembers[fit++] = s
       else this.fitLine.leave(s)
 
-      const standing = phase === PHASE_BROWSING && this.espeed[s] < STANDING_BELOW_MPS
-      if (standing && unhurried) {
-        if (this.fidgetAtS[s] === 0) this.fidgetAtS[s] = timeS + FIDGET_FIRST_S + FIDGET_SPREAD_S * hash(s, 0)
+      const still = this.espeed[s] < STANDING_BELOW_MPS
+      const browsing = phase === PHASE_BROWSING && still
+      const waiting = (phase === PHASE_PAY_QUEUE || phase === PHASE_FIT_QUEUE) && still
+      // Heading 0 faces +z: forward is (sin, cos), the figure's left is (cos, -sin).
+      const sin = Math.sin(this.eh[s])
+      const cos = Math.cos(this.eh[s])
+      // Someone's own place and way of standing in a line: there in a frozen moment too.
+      let homeSide = 0
+      let homeFore = 0
+      let homeTurn = 0
+      if (waiting) {
+        const p = this.person[s] % 9973
+        homeSide = (hash(p, 2) * 2 - 1) * QUEUE_SIDE_M
+        homeFore = (hash(p, 3) * 2 - 1) * QUEUE_FORE_M
+        homeTurn = hash(p, 4) < QUEUE_SIDEWAYS_SHARE
+          ? (hash(p, 5) < 0.5 ? -1 : 1) * QUEUE_SIDEWAYS_RAD * (0.7 + 0.6 * hash(p, 6))
+          : (hash(p, 1) * 2 - 1) * QUEUE_TURN_RAD
+      }
+      if ((browsing || waiting) && unhurried) {
+        if (this.fidgetAtS[s] === 0) {
+          this.fidgetAtS[s] = timeS + FIDGET_FIRST_S + (waiting ? QUEUE_SPREAD_S : FIDGET_SPREAD_S) * hash(s, 0)
+        }
         if (timeS >= this.fidgetAtS[s]) {
           const n = ++this.fidgets[s]
-          // One time in three they come back to where they stood.
-          const back = hash(s, n * 4 + 1) < 0.33
-          const side = back ? 0 : (hash(s, n * 4 + 2) * 2 - 1) * FIDGET_SIDE_M
-          const fore = back ? 0 : (hash(s, n * 4 + 3) * 2 - 1) * FIDGET_FORE_M
-          // Heading 0 faces +z: forward is (sin, cos), the figure's left is (cos, -sin).
-          const sin = Math.sin(this.eh[s])
-          const cos = Math.cos(this.eh[s])
-          this.gx[s] = cos * side + sin * fore
-          this.gz[s] = -sin * side + cos * fore
-          this.turned[s] = back ? 0 : (hash(s, n * 4 + 4) * 2 - 1) * FIDGET_TURN_RAD
-          this.fidgetAtS[s] = timeS + FIDGET_EVERY_S + FIDGET_SPREAD_S * hash(s, n * 4 + 5)
+          const kind = hash(s, n * 4 + 1)
+          let side = 0
+          let fore = 0
+          if (browsing) {
+            // One time in three they come back to where they stood.
+            const back = kind < 0.33
+            side = back ? 0 : (hash(s, n * 4 + 2) * 2 - 1) * FIDGET_SIDE_M
+            fore = back ? 0 : (hash(s, n * 4 + 3) * 2 - 1) * FIDGET_FORE_M
+            this.turned[s] = back ? 0 : (hash(s, n * 4 + 4) * 2 - 1) * FIDGET_TURN_RAD
+            this.fidgetAtS[s] = timeS + FIDGET_EVERY_S + FIDGET_SPREAD_S * hash(s, n * 4 + 5)
+          } else if (kind < QUEUE_LOOK_SHARE) {
+            // A look back down the line or across the store, feet where they are. They face forward again soon.
+            const way = hash(s, n * 4 + 2) < 0.5 ? -1 : 1
+            this.turned[s] = way * QUEUE_LOOK_RAD * (0.7 + 0.6 * hash(s, n * 4 + 3)) - homeTurn
+            side = this.gSide[s]
+            fore = this.gFore[s]
+            this.fidgetAtS[s] = timeS + QUEUE_LOOK_HOLD_S + QUEUE_LOOK_SPREAD_S * hash(s, n * 4 + 5)
+          } else {
+            // A small step and a change of facing; one time in three back to their own place and stance.
+            const back = kind > 0.74
+            side = back ? 0 : (hash(s, n * 4 + 2) * 2 - 1) * QUEUE_STEP_SIDE_M
+            fore = back ? 0 : (hash(s, n * 4 + 3) * 2 - 1) * QUEUE_STEP_FORE_M
+            this.turned[s] = back ? 0 : (hash(s, n * 4 + 4) * 2 - 1) * QUEUE_REAIM_RAD
+            this.fidgetAtS[s] = timeS + QUEUE_EVERY_S + QUEUE_SPREAD_S * hash(s, n * 4 + 5)
+          }
+          this.gSide[s] = side
+          this.gFore[s] = fore
         }
       } else {
-        this.gx[s] = 0
-        this.gz[s] = 0
+        this.gSide[s] = 0
+        this.gFore[s] = 0
         this.turned[s] = 0
         this.fidgetAtS[s] = 0
       }
-      const dx = this.gx[s] - this.ox[s]
-      const dz = this.gz[s] - this.oz[s]
+      const side = homeSide + this.gSide[s]
+      const fore = homeFore + this.gFore[s]
+      const dx = cos * side + sin * fore - this.ox[s]
+      const dz = -sin * side + cos * fore - this.oz[s]
       const d = Math.hypot(dx, dz)
       if (d > 1e-4) {
-        const step = cut ? d : Math.min(d, (standing ? FIDGET_MPS : FIDGET_RETURN_MPS) * simDtS)
+        const step = cut ? d : Math.min(d, (browsing || waiting ? FIDGET_MPS : FIDGET_RETURN_MPS) * simDtS)
         this.ox[s] += (dx / d) * step
         this.oz[s] += (dz / d) * step
       }
       this.px[s] = this.tx[s]
       this.pz[s] = this.tz[s]
-      this.tx[s] = this.ex[s] + this.ox[s]
-      this.tz[s] = this.ez[s] + this.oz[s]
-      const waiting = (phase === PHASE_PAY_QUEUE || phase === PHASE_FIT_QUEUE) && this.espeed[s] < STANDING_BELOW_MPS
-      this.th[s] = this.eh[s] + this.turned[s] + (waiting ? (hash(this.person[s] % 9973, 1) * 2 - 1) * QUEUE_TURN_RAD : 0)
+      this.tx[s] = this.ex[s]
+      this.tz[s] = this.ez[s]
+      this.th[s] = this.eh[s] + this.turned[s] + homeTurn
     }
+    // The lines place their members along the queue; everyone's own offset goes on top of that place.
     this.payLine.step(payPath(layout), this.payMembers, pay, this.ex, this.ez, this.tx, this.tz, simDtS)
     this.fitLine.step(FITTING_QUEUE_PATH, this.fitMembers, fit, this.ex, this.ez, this.tx, this.tz, simDtS)
     for (let s = 0; s < MAX_SHOPPERS; s++) {
       if (!this.alive[s] || this.seen[s] !== stamp) continue
+      this.tx[s] += this.ox[s]
+      this.tz[s] += this.oz[s]
       if (!unhurried) this.arriving[s] = 0
       else if (this.arriving[s] > 0) {
         if (Math.hypot(this.tx[s] - this.px[s], this.tz[s] - this.pz[s]) >= STOPPED_M) this.arriving[s] = 0
@@ -279,7 +364,7 @@ export class Crowd {
         this.key[s] = key
         this.alive[s] = 1
         // The crowd that is already there when the page opens does not animate in.
-        this.scale[s] = this.primed ? 0 : 1
+        this.shown[s] = this.primed ? 0 : 1
         this.walked[s] = 0
         this.blocking[s] = 0
         // Someone who is already leaving when first seen carries the bag from the start.
@@ -290,8 +375,8 @@ export class Crowd {
         this.arriving[s] = 0
         this.ox[s] = 0
         this.oz[s] = 0
-        this.gx[s] = 0
-        this.gz[s] = 0
+        this.gSide[s] = 0
+        this.gFore[s] = 0
         this.turned[s] = 0
         this.fidgetAtS[s] = 0
         this.fidgets[s] = 0
@@ -330,9 +415,14 @@ export class Crowd {
     for (let s = 0; s < MAX_SHOPPERS; s++) {
       if (!this.alive[s]) continue
       if (this.seen[s] !== stamp) {
-        this.scale[s] = damp(this.scale[s], 0, 16, dt)
+        // Gone from the store: they walk on out through the door as they fade, they do not stop on the threshold.
+        const onM = this.pace[s] * Math.min(simFrameS, dt * LEAVE_ON_RATE)
+        this.x[s] += Math.sin(this.heading[s]) * onM
+        this.z[s] += Math.cos(this.heading[s]) * onM
+        this.walked[s] += onM * share
+        this.shown[s] = damp(this.shown[s], 0, LEAVE_RATE, dt)
         this.blocking[s] = damp(this.blocking[s], 0, 16, dt)
-        if (this.scale[s] < GONE_BELOW) {
+        if (this.shown[s] < GONE_BELOW) {
           this.alive[s] = 0
           this.slotOf.delete(this.key[s])
           this.free[this.freeTop++] = s
@@ -345,7 +435,7 @@ export class Crowd {
         this.walk[s] = damp(this.walk[s], 0, 10, dt)
         this.pace[s] = 0
         this.blocking[s] = damp(this.blocking[s], 0, 10, dt)
-        this.scale[s] = damp(this.scale[s], 1, 12, dt)
+        this.shown[s] = damp(this.shown[s], 1, APPEAR_RATE, dt)
         continue
       }
       const dx = this.tx[s] - this.ix[s]
@@ -355,16 +445,17 @@ export class Crowd {
         this.ghost[s] = 0
         if (dx * dx + dz * dz > 1) {
           this.place(s)
-          this.scale[s] = 0.5
+          this.shown[s] = REAPPEAR_FROM
         } else {
           this.fx[s] = this.ix[s]
           this.fz[s] = this.iz[s]
         }
       } else if (clock.stepped) {
         if (clock.cut || dx * dx + dz * dz > cutSq) {
-          // A jump in time (seek or reset), not walking: cut instead of sliding across the store.
+          // A jump in time (seek or reset), not walking: cut instead of sliding across the store. A cut is a
+          // cut: the figure is simply there, whole, the way a still is taken.
           this.place(s)
-          if (!snapNow) this.scale[s] = 0.5
+          this.shown[s] = 1
         } else {
           this.fx[s] = this.ix[s]
           this.fz[s] = this.iz[s]
@@ -402,7 +493,7 @@ export class Crowd {
       }
       this.walked[s] += stepM * share
       this.heading[s] = dampAngle(this.heading[s], this.th[s], turn, dt)
-      this.scale[s] = damp(this.scale[s], 1, 12, dt)
+      this.shown[s] = damp(this.shown[s], 1, APPEAR_RATE, dt)
       if (playing) {
         this.pace[s] = damp(this.pace[s], simFrameS > 0 ? stepM / simFrameS : 0, 7, dt)
         this.walk[s] = damp(this.walk[s], stepM > walkingStepM ? 1 : 0, 8, dt)

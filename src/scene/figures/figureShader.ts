@@ -53,6 +53,8 @@ const POSE = /* glsl */ `
 attribute vec4 _fig;
 attribute vec4 aGait;
 attribute vec4 aState;
+attribute float aFade;
+varying float vFigFade;
 uniform vec4 uLegs;
 uniform vec4 uArms;
 uniform vec4 uHand;
@@ -77,6 +79,8 @@ const float LEAN = 0.05;
 const float SWAY = 0.012;
 // Standing. Metres are for the 1.7 m figure, angles are radians.
 const float IDLE_SWAY = 0.042;
+// How much further the hips travel when someone waiting in a line changes legs.
+const float QUEUE_SWAY = 0.6;
 const float IDLE_TWIST = 0.07;
 const float IDLE_KNEE = 0.3;
 const float HEAD_TURN = 0.6;
@@ -150,6 +154,7 @@ void figYaw(inout vec3 p, inout vec3 n, float pivotZ, float angle) {
 }
 
 void figPose(inout vec3 p, inout vec3 n) {
+  vFigFade = aFade;
   float limb = _fig.x;
   float region = _fig.w;
   float walk = aGait.y * uFigMotion * uFigGait;
@@ -167,11 +172,18 @@ void figPose(inout vec3 p, inout vec3 n) {
   vec4 r = fract(sin(seed * vec4(12.9898, 78.233, 37.719, 94.673)) * 43758.5453);
   float browse = clamp(aState.w, 0.0, 1.0);
   float queue = clamp(-aState.w, 0.0, 1.0);
-  // Weight on one leg, then the other. Positive is onto the left leg.
-  float shift = figHold(t * (0.4 + 0.3 * r.x) + seed) * (0.55 + 0.45 * r.z);
-  float look = 0.62 * figHold(t * (0.29 + 0.26 * r.y) + seed * 2.3) + 0.38 * sin(t * (0.71 + 0.3 * r.w) + seed * 5.1);
+  // Weight on one leg, then the other. Positive is onto the left leg. Someone kept waiting in a line shifts about
+  // twice as often as someone at a rack, and further, and looks about more: a queue seen from across the store
+  // has to read as people waiting, not as a row of posts. The two rhythms are blended by what the person is doing,
+  // never sped up or slowed down, so easing into the queue pose does not run the clock forward.
+  float shiftRest = figHold(t * (0.4 + 0.3 * r.x) + seed);
+  float shiftWait = figHold(t * (0.95 + 0.55 * r.x) + seed * 1.9);
+  float shift = mix(shiftRest, shiftWait, queue) * (0.55 + 0.45 * r.z);
+  float lookRest = 0.62 * figHold(t * (0.29 + 0.26 * r.y) + seed * 2.3) + 0.38 * sin(t * (0.71 + 0.3 * r.w) + seed * 5.1);
+  float lookWait = 0.7 * figHold(t * (0.62 + 0.4 * r.y) + seed * 2.3) + 0.3 * sin(t * (1.3 + 0.4 * r.w) + seed * 5.1);
+  float look = mix(lookRest, lookWait, queue);
   // Some of the people waiting in a queue take out a phone for a while. Nobody does anywhere else: at a rack they reach for a garment.
-  float phone = step(r.y, PHONE_SHARE) * smoothstep(-0.25, 0.15, sin(t * 0.12 + seed * 3.7)) * queue;
+  float phone = step(r.y, PHONE_SHARE) * smoothstep(-0.25, 0.15, sin(t * 0.21 + seed * 3.7)) * queue;
   float reach = browse * smoothstep(0.76, 0.94, sin(t * (0.52 + 0.3 * r.z) + seed * 4.3));
   // At a rack about half the people, some of the time, hold a garment in both hands in front of them.
   float hold = browse * step(0.45, r.w) * smoothstep(0.5, 0.8, sin(t * (0.23 + 0.12 * r.x) + seed * 6.1)) * (1.0 - reach);
@@ -182,7 +194,7 @@ void figPose(inout vec3 p, inout vec3 n) {
   float resting = smoothstep(-0.5, -0.1, sin(t * 0.07 + seed * 2.9));
   float clasp = step(PHONE_SHARE, r.y) * step(r.y, 0.66) * settled * resting * (1.0 - uSide.z);
   float behind = max(step(0.84, r.y) * settled * resting, uSide.z);
-  float headYaw = still * HEAD_TURN * look * (0.55 + 0.45 * r.w) * (1.0 - 0.3 * queue) * (1.0 - 0.75 * phone) * (1.0 - 0.6 * reach);
+  float headYaw = still * HEAD_TURN * look * (0.55 + 0.45 * r.w) * (1.0 - 0.75 * phone) * (1.0 - 0.6 * reach);
   float headNod = still * (HEAD_NOD * (r.z + 0.5 * sin(t * 0.47 + seed * 1.3)) + BROWSE_NOD * browse + PHONE_NOD * phone);
   // The hand that is free: the one without the bag, otherwise this person's own.
   float freeSide = aState.x > 0.5 ? uHand.z : (r.x < 0.5 ? 1.0 : -1.0);
@@ -190,7 +202,7 @@ void figPose(inout vec3 p, inout vec3 n) {
   // The bag folds away into the hand until the figure has paid: to a single point, so nothing of it is left to draw.
   if (isBag) p = mix(vec3(uHand.w, uHand.xy), p, aState.x);
   float restY = p.y;
-  float idleSway = IDLE_SWAY * still * shift;
+  float idleSway = IDLE_SWAY * (1.0 + QUEUE_SWAY * queue) * still * shift;
   float walkSway = SWAY * walk * stride * sin(FIG_TAU * u);
 
   if (limb > 0.5 && limb < 2.5) {
@@ -259,6 +271,21 @@ void figPose(inout vec3 p, inout vec3 n) {
   // The hips drop as the legs spread, exactly enough to keep the planted foot on the floor.
   float planted = halfStep * (1.0 - 2.0 * fract(2.0 * u));
   p.y -= leg - sqrt(leg * leg - planted * planted);
+}
+`
+
+/**
+ * Appearing and leaving. A figure is always drawn at its full size: someone coming in at the door fades in where
+ * they stand, they do not grow out of the floor. The fade is a screen-door pattern, so the figure stays an opaque
+ * body that writes depth and casts its (thinning) shadow, and nothing has to be sorted.
+ */
+const FADE_DECLARE = /* glsl */ `
+varying float vFigFade;
+`
+const FADE_DISCARD = /* glsl */ `
+if (vFigFade < 0.995) {
+  float figScreen = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (figScreen >= vFigFade) discard;
 }
 `
 
@@ -371,7 +398,8 @@ export function createFigureMaterial(variant: FigureVariant, options: FigureMate
       .replace('#include <begin_vertex>', 'vec3 transformed = figP;')
       .replace('#include <shadowmap_vertex>', `${SHADOW_SKIP}\n#include <shadowmap_vertex>`)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vFigTone;\nuniform float uFigRim;')
+      .replace('#include <common>', `#include <common>\nvarying vec3 vFigTone;\nuniform float uFigRim;\n${FADE_DECLARE}`)
+      .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n#include <clipping_planes_fragment>`)
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFigTone;')
       // A held figure gets a paler edge, so one grey body in front of another, or of a rack, keeps its outline.
       .replace(
@@ -395,6 +423,9 @@ export function createFigureDepthMaterial(variant: FigureVariant): MeshDepthMate
         '#include <begin_vertex>',
         'vec3 figP = position;\nvec3 figN = vec3(0.0, 1.0, 0.0);\nfigPose(figP, figN);\nvec3 transformed = figP;',
       )
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${FADE_DECLARE}`)
+      .replace('#include <clipping_planes_fragment>', `${FADE_DISCARD}\n#include <clipping_planes_fragment>`)
   }
   material.customProgramCacheKey = () => 'omniflow-figure-depth'
   return material

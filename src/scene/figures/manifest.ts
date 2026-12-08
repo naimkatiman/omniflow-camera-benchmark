@@ -153,8 +153,11 @@ export function parseFigureManifest(raw: unknown): FigureManifest {
   return { variants, shoppers: indices(raw, 'shoppers', variants.length), staff: indices(raw, 'staff', variants.length) }
 }
 
+/** Address of the folder both files are fetched from, with its closing slash. The app's own models folder unless a caller names another. */
+let directory = `${BASE}models/`
+
 async function load(): Promise<FigureAssets> {
-  const [response, gltf] = await Promise.all([fetch(FIGURES_JSON_URL), new GLTFLoader().loadAsync(FIGURES_GLB_URL)])
+  const [response, gltf] = await Promise.all([fetch(`${directory}figures.json`), new GLTFLoader().loadAsync(`${directory}figures.glb`)])
   if (!response.ok) throw new Error(`figures.json: HTTP ${response.status}`)
   const manifest = parseFigureManifest(await response.json())
   const byName = new Map<string, BufferGeometry>()
@@ -172,8 +175,14 @@ async function load(): Promise<FigureAssets> {
 
 let pending: Promise<FigureAssets> | null = null
 
-/** The figure meshes and manifest. The first call starts the download; every later call shares it. */
-export function loadFigureAssets(): Promise<FigureAssets> {
+/**
+ * The figure meshes and manifest. The first call starts the download; every later call shares it.
+ * `base` is for a host that is not the app (the world kit in src/kit, which ships both files beside its own module):
+ * the address of the folder that holds figures.glb and figures.json, with its closing slash. It applies to this
+ * download and any later retry.
+ */
+export function loadFigureAssets(base?: string): Promise<FigureAssets> {
+  if (base !== undefined && pending === null) directory = base
   pending ??= load().catch((error: unknown) => {
     // Let a later mount try again instead of caching the failure for the life of the page.
     pending = null

@@ -28,6 +28,11 @@ export interface Rect { left: number; top: number; right: number; bottom: number
 export interface Framing {
   /** What must be seen. Each box is kept whole on screen and clear of every interface piece. */
   subject: readonly Box[]
+  /**
+   * What stands beside the subject and should not end up half under a card: the camera does not pull back for it,
+   * but of the places it may stand at its distance it prefers the one where a card covers the least of these.
+   */
+  spare?: readonly Box[]
   /** Side the camera stands on, in degrees east of due south. */
   azimuthDeg: number
   /** Degrees above the floor. */
@@ -38,7 +43,10 @@ export interface Framing {
   tiltShift: number
   /** Size the subject is drawn at, as a share of the largest clear fit. The rest is breathing room. */
   fill: number
-  /** Where the subject rests when there is room to spare: 0 is the left or top of the window, 1 the right or bottom. */
+  /**
+   * Where the subject rests in the room it has, which runs to the window edge or to the nearest panel beside, above or
+   * below it: 0.5 is the middle of that room, 0 its left or top, 1 its right or bottom.
+   */
   anchor: readonly [number, number]
 }
 
@@ -92,11 +100,12 @@ const STORE_BOXES: readonly Box[] = [
 
 const SUBJECTS: Record<'overview' | StageId | 'compare', readonly Box[]> = {
   overview: STORE_BOXES,
-  // The doorway with its people counter, the privacy notice beside it, and the stretch of walkway people step into.
+  // The doorway with its people counter, the privacy notice beside it, and the first steps of walkway inside the door.
+  // No more of the walkway than that: the view is about the gate, and every metre of floor asked for pulls the camera back.
   enter: [
     box(ENTRANCE.x0 - 0.8, TABLE_Y, WALKWAY.z1 - 0.6, ENTRANCE.x1 + 0.6, 2.7, SLAB_RECT.z1),
     box(PRIVACY_NOTICE[0] - 0.7, 0, PRIVACY_NOTICE[1] - 0.6, PRIVACY_NOTICE[0] + 0.7, 2.0, PRIVACY_NOTICE[1] + 0.6),
-    box(ENTRANCE.x0 - 0.8, 0, WALKWAY.z0 + 0.4, PRIVACY_NOTICE[0] + 2.6, PEOPLE_Y, WALKWAY.z1 - 0.6),
+    box(ENTRANCE.x0 - 0.8, 0, WALKWAY.z1 - 2.0, PRIVACY_NOTICE[0] + 0.7, PEOPLE_Y, WALKWAY.z1 - 0.6),
   ],
   // The crowded zone, the sign at its corner, the zone the sign points to, and the shopfront edge below them.
   browse: [
@@ -126,21 +135,27 @@ const SUBJECTS: Record<'overview' | StageId | 'compare', readonly Box[]> = {
     ...tiles(SLAB_RECT.x0, SLAB_RECT.z0, B.x0, A.z0, TABLE_Y, CUBICLE.height + 0.2, 3, 2),
     box(FESTIVE.x0, 0, FESTIVE.zNorth, FESTIVE.x1, FESTIVE.postHeight, FESTIVE.zSouth),
   ],
-  // Both models and the name plates leaning in front of them.
+  // Both models. Their names are interface labels over them (ArmNames), which the solver keeps them clear of.
   compare: [
     ...STORE_BOXES.map((b) => shifted(b, -COMPARE_HALF_GAP)),
     ...STORE_BOXES.map((b) => shifted(b, COMPARE_HALF_GAP)),
-    box(-COMPARE_HALF_GAP + SLAB_RECT.x0, TABLE_Y, SLAB_RECT.z1, COMPARE_HALF_GAP + SLAB_RECT.x1, TABLE_Y + 0.9, SLAB_RECT.z1 + 2.5),
   ],
 }
 
 const CENTRE = [0.5, 0.5] as const
 
-const overview: Framing = { subject: SUBJECTS.overview, azimuthDeg: 24, elevationDeg: 32, fov: 24, tiltShift: 1, fill: 0.95, anchor: CENTRE }
+/** What stands beside a view's subject, where the alert card opens: kept out from under it where the view has the room. */
+const SPARE: Partial<Record<StageId, readonly Box[]>> = {
+  // The checkout and the east wall behind it.
+  browse: [box(D.x0, 0, D.z0, SLAB_RECT.x1, FIXTURE_Y, D.z1)],
+}
+
+const overview: Framing = { subject: SUBJECTS.overview, azimuthDeg: 24, elevationDeg: 32, fov: 24, tiltShift: 1, fill: 1, anchor: CENTRE }
 const enter: Framing = { subject: SUBJECTS.enter, azimuthDeg: 16, elevationDeg: 44, fov: 22, tiltShift: 0, fill: 0.92, anchor: [0.5, 1] }
-const browse: Framing = { subject: SUBJECTS.browse, azimuthDeg: -12, elevationDeg: 52, fov: 22, tiltShift: 0.3, fill: 0.9, anchor: CENTRE }
-const fit: Framing = { subject: SUBJECTS.fit, azimuthDeg: 14, elevationDeg: 44, fov: 22, tiltShift: 0, fill: 0.94, anchor: [0, 0] }
-const pay: Framing = { subject: SUBJECTS.pay, azimuthDeg: -24, elevationDeg: 46, fov: 22, tiltShift: 0, fill: 0.94, anchor: CENTRE }
+const browse: Framing = { subject: SUBJECTS.browse, spare: SPARE.browse, azimuthDeg: -12, elevationDeg: 52, fov: 22, tiltShift: 0.3, fill: 0.9, anchor: CENTRE }
+const fit: Framing = { subject: SUBJECTS.fit, azimuthDeg: 14, elevationDeg: 44, fov: 22, tiltShift: 0, fill: 0.88, anchor: CENTRE }
+// 36 degrees round from the overview, not 48: the fly to the checkout is one second long and a wider turn swings the far wall through the frame.
+const pay: Framing = { subject: SUBJECTS.pay, azimuthDeg: -12, elevationDeg: 46, fov: 22, tiltShift: 0, fill: 0.94, anchor: CENTRE }
 const staff: Framing = { subject: SUBJECTS.staff, azimuthDeg: 14, elevationDeg: 46, fov: 22, tiltShift: 0.2, fill: 0.97, anchor: CENTRE }
 const compare: Framing = { subject: SUBJECTS.compare, azimuthDeg: 0, elevationDeg: 62, fov: 24, tiltShift: 0.6, fill: 0.98, anchor: CENTRE }
 
@@ -227,6 +242,8 @@ const COARSE_PX = 12
 const FINE_PX = 4
 /** Perspective makes a sideways move shift near points more than far ones, so the positions tried run this far past the plain estimate. */
 const RANGE_PAD_PX = 24
+/** A pixel of card over a spare box weighs this much against a pixel of uneven margin: uncovering comes first. */
+const SPARE_WEIGHT = 4
 
 /** The part of the window the subject may use, and the interface pieces inside it that it must stay clear of. */
 export interface ClearSpace { bounds: Rect; blocks: readonly Rect[] }
@@ -248,8 +265,7 @@ export function frame(framing: Framing, width: number, height: number, clear: Cl
   /** Pixels per unit of image-plane distance. */
   const focal = height / 2 / Math.tan((framing.fov * RAD) / 2)
   const { bounds } = clear
-  const wantX = bounds.left + (bounds.right - bounds.left) * framing.anchor[0]
-  const wantY = bounds.top + (bounds.bottom - bounds.top) * framing.anchor[1]
+  const [ax, ay] = framing.anchor
 
   // Each corner in the camera's own axes, about the subject's centre.
   const across = new Float64Array(n)
@@ -263,12 +279,52 @@ export function frame(framing: Framing, width: number, height: number, clear: Cl
   })
   const scale = new Float64Array(n)
 
+  // The same for what should not end up under a card.
+  const sparePoints = corners(framing.spare ?? [])
+  const spares = sparePoints.length / CORNERS_PER_BOX
+  const spareAcross = new Float64Array(sparePoints.length)
+  const spareUpward = new Float64Array(sparePoints.length)
+  const spareToward = new Float64Array(sparePoints.length)
+  const spareScale = new Float64Array(sparePoints.length)
+  sparePoints.forEach((p, i) => {
+    const q: Vec3 = [p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]]
+    spareAcross[i] = dot(q, basis.right)
+    spareUpward[i] = dot(q, basis.up)
+    spareToward[i] = dot(q, basis.back)
+  })
+
+  /** How deep the cards reach into the spare boxes with the camera moved by `side` and `lift`, squared pixels summed. */
+  const covered = (side: number, lift: number, blocks: readonly Rect[]): number => {
+    let total = 0
+    for (let b = 0; b < spares; b++) {
+      let bL = Infinity
+      let bR = -Infinity
+      let bT = Infinity
+      let bB = -Infinity
+      for (let i = b * CORNERS_PER_BOX; i < (b + 1) * CORNERS_PER_BOX; i++) {
+        const x = (spareAcross[i] - side) * spareScale[i] + width / 2
+        const y = -(spareUpward[i] - lift) * spareScale[i] + height / 2
+        if (x < bL) bL = x
+        if (x > bR) bR = x
+        if (y < bT) bT = y
+        if (y > bB) bB = y
+      }
+      for (let k = 0; k < blocks.length; k++) {
+        const o = blocks[k]
+        const deep = Math.min(Math.min(bR, o.right) - Math.max(bL, o.left), Math.min(bB, o.bottom) - Math.max(bT, o.top))
+        if (deep > 0) total += deep * deep
+      }
+    }
+    return total
+  }
+
   /** The best place for the camera at this distance, or null when the subject cannot be kept clear from there. */
   const place = (distance: number, blocks: readonly Rect[], stepPx: number): Placement | null => {
     let left = Infinity
     let right = -Infinity
     let top = Infinity
     let bottom = -Infinity
+    for (let i = 0; i < sparePoints.length; i++) spareScale[i] = focal / Math.max(0.5, distance - spareToward[i])
     for (let i = 0; i < n; i++) {
       // A point level with or behind the camera cannot be framed; treat it as very near instead of dividing by zero.
       scale[i] = focal / Math.max(0.5, distance - toward[i])
@@ -319,7 +375,26 @@ export function frame(framing: Framing, width: number, height: number, clear: Cl
           if (bB > uB) uB = bB
         }
         if (!ok) continue
-        const cost = ((uL + uR) / 2 - wantX) ** 2 + ((uT + uB) / 2 - wantY) ** 2
+        // The room the subject has: out to the window edge, or to the nearest panel that lies wholly beside, above or
+        // below it. A panel that only reaches into a corner the model leaves empty takes no room from it.
+        let roomL = bounds.left
+        let roomR = bounds.right
+        let roomT = bounds.top
+        let roomB = bounds.bottom
+        for (let k = 0; k < blocks.length; k++) {
+          const o = blocks[k]
+          if (o.bottom > uT && o.top < uB) {
+            if (o.right <= uL && o.right > roomL) roomL = o.right
+            if (o.left >= uR && o.left < roomR) roomR = o.left
+          }
+          if (o.right > uL && o.left < uR) {
+            if (o.bottom <= uT && o.bottom > roomT) roomT = o.bottom
+            if (o.top >= uB && o.top < roomB) roomB = o.top
+          }
+        }
+        // The anchor shares out the spare room: 0.5 leaves as much on one side as on the other, 0 and 1 leave none on one side.
+        const cost = ((uL - roomL) * (1 - ax) - (roomR - uR) * ax) ** 2 + ((uT - roomT) * (1 - ay) - (roomB - uB) * ay) ** 2
+          + (spares > 0 ? SPARE_WEIGHT * covered(side, lift, blocks) : 0)
         if (!best || cost < best.cost) best = { side, lift, cost }
       }
     }

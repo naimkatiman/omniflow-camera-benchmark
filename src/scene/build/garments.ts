@@ -134,14 +134,21 @@ export function hangAlongRail(b: Batches, rand: Rand, x0: number, x1: number, ra
   }
 }
 
+/**
+ * A piece shown face out is seen flat on, with nothing beside it to say it is cloth. It is cut twice as thick as one
+ * on a rail: a garment on a shaped display hanger, front and back held apart.
+ */
+const FACE_OUT = { thickness: 2.1, step: 0.105 }
+
 /** One garment shown face out on a waterfall arm that points along local +x from (x, railY, z). */
 export function hangFaceOut(b: Batches, rand: Rand, x: number, railY: number, z: number, count: number, mix: RailMix, maxDrop: number): void {
   const piece = garmentTone(rand)
   for (let i = 0; i < count; i++) {
     const spec = CUTS[weighted(rand, MIX[mix].map((m) => m[0]), MIX[mix].map((m) => m[1]))]
     const sy = Math.min(between(rand, 0.9, 1.1), (maxDrop - 0.075) / spec.length)
-    const px = x + 0.06 + i * 0.085
-    b.matte.add(spec.geo, px, railY - 0.075 - i * 0.012, z, piece, { ry: Math.PI / 2 + between(rand, -0.05, 0.05) }, 1, sy, 1)
+    const px = x + 0.07 + i * FACE_OUT.step
+    const neckY = railY - 0.075 - i * 0.012
+    b.matte.add(spec.geo, px, neckY, z, piece, { ry: Math.PI / 2 + between(rand, -0.05, 0.05) }, 1, sy, FACE_OUT.thickness)
     b.satin.cyl(0.007, 0.007, 0.09, px, railY - 0.03 - i * 0.012, z, tone.ink, undefined, 5)
   }
 }

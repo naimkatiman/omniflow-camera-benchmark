@@ -9,8 +9,11 @@
 import { Color, Vector3 } from 'three'
 import { color } from '../theme/tokens'
 
-/** Unit vector from the model towards the key light: upper left front. */
-export const KEY_DIR = new Vector3(-0.44, 0.78, 0.45).normalize()
+/**
+ * Unit vector from the model towards the key light: upper left front, 63 degrees up. High enough that a
+ * figure's shadow is half its height and stays at its feet instead of landing a step away as a second shape.
+ */
+export const KEY_DIR = new Vector3(-0.32, 0.9, 0.33).normalize()
 export const KEY_INTENSITY = 2.5
 /** Warm white, built from the gold token so no stray hue enters the palette. */
 export const KEY_COLOR = new Color('#ffffff').lerp(new Color(color.gold), 0.07)

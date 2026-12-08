@@ -8,6 +8,7 @@
  *   shot:   every solid in the current frame plus the camera, for the Cycles
  *           target renders. What a glTF file cannot carry is handled here:
  *           the patterned floor is rendered top-down into an albedo texture,
+ *           the figures are posed and dressed on the CPU (exportFigures.ts),
  *           and every shader-drawn layer (heat, zone washes, floor marks,
  *           routes, text) is rendered from the shot camera into a linear EXR
  *           that the renderer lays back over its frame.
@@ -31,6 +32,7 @@ import {
 } from '../lighting'
 import { floorLetterPaint, floorWordPaint } from '../materials'
 import { ATLAS_SIZE } from './atlas'
+import { isFigureMesh, poseFigures } from './exportFigures'
 
 type Save = (name: string, base64: string, last: boolean) => Promise<void>
 interface ExportWindow {
@@ -146,7 +148,7 @@ async function exportStatic(): Promise<Record<string, unknown>> {
   }
 }
 
-interface Parts { solids: Mesh[]; overlay: Mesh[]; floorPaint: Mesh[]; floors: Mesh[]; lights: Object3D[] }
+interface Parts { solids: Mesh[]; figures: InstancedMesh[]; overlay: Mesh[]; floorPaint: Mesh[]; floors: Mesh[]; lights: Object3D[] }
 
 function isTable(material: Material): boolean {
   return material.customProgramCacheKey() === 'omniflow-table'
@@ -154,7 +156,7 @@ function isTable(material: Material): boolean {
 
 /** Sorts every visible mesh of the frame by how it can reach Blender. */
 function collect(scene: Scene): Parts {
-  const parts: Parts = { solids: [], overlay: [], floorPaint: [], floors: [], lights: [] }
+  const parts: Parts = { solids: [], figures: [], overlay: [], floorPaint: [], floors: [], lights: [] }
   scene.updateMatrixWorld(true)
   scene.traverseVisible((object) => {
     if ((object as { isLight?: boolean }).isLight) parts.lights.push(object)
@@ -164,12 +166,24 @@ function collect(scene: Scene): Parts {
     if (!material || !material.visible || material.colorWrite === false) return
     if (mesh instanceof InstancedMesh && mesh.count === 0) return
     if (material === floorMaterial) parts.floors.push(mesh)
-    else if (material === floorLetterPaint || material === floorWordPaint) parts.floorPaint.push(mesh)
-    else if (isTable(material)) return
+    else if (isFloorPaint(material)) parts.floorPaint.push(mesh)
+    else if (isTable(material) || isContactShadow(mesh)) return
+    else if (isFigureMesh(mesh)) parts.figures.push(mesh as InstancedMesh)
     else if (isShaderDrawn(mesh, material)) parts.overlay.push(mesh)
     else parts.solids.push(mesh)
   })
   return parts
+}
+
+/** The painted patch under each figure stands in for a shadow the offline renderer casts for real. */
+function isContactShadow(mesh: Mesh): boolean {
+  return mesh.geometry.getAttribute('aBase') !== undefined && mesh.geometry.getAttribute('aStep') !== undefined
+}
+
+/** Text is drawn with a material derived from the one it was given; the original is kept on `baseMaterial`. */
+function isFloorPaint(material: Material): boolean {
+  const base = (material as { baseMaterial?: Material }).baseMaterial ?? material
+  return base === floorLetterPaint || base === floorWordPaint
 }
 
 /** Custom shaders and text glyph quads: drawn by programs a glTF material cannot describe. */
@@ -237,6 +251,9 @@ function floorAlbedo(gl: WebGLRenderer, scene: Scene, parts: Parts): CanvasTextu
   }
   const state = saveState(gl, scene)
   const shadows = gl.shadowMap.enabled
+  // The baked sky light scales ambient light, and this is ambient light: without this the paint would carry the bake.
+  const occlusion = floorMaterial.aoMapIntensity
+  floorMaterial.aoMapIntensity = 0
   for (const light of parts.lights) light.visible = false
   scene.add(flat)
   scene.background = null
@@ -250,6 +267,7 @@ function floorAlbedo(gl: WebGLRenderer, scene: Scene, parts: Parts): CanvasTextu
     gl.readRenderTargetPixels(target, 0, 0, width, height, pixels)
   } finally {
     scene.remove(flat)
+    floorMaterial.aoMapIntensity = occlusion
     for (const light of parts.lights) light.visible = true
     gl.shadowMap.enabled = shadows
     gl.shadowMap.needsUpdate = true
@@ -291,6 +309,14 @@ async function overlayExr(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCa
     scene.overrideMaterial = depthOnly
     withOnly(scene, occluders, () => gl.render(scene, camera))
     scene.overrideMaterial = null
+    // Figures hide what is behind them in the pose their own shader gives them.
+    const bodies = parts.figures.filter((m) => !(m.material as Material).transparent)
+    for (const body of bodies) (body.material as Material).colorWrite = false
+    try {
+      withOnly(scene, new Set<Object3D>(bodies), () => gl.render(scene, camera))
+    } finally {
+      for (const body of bodies) (body.material as Material).colorWrite = true
+    }
     withOnly(scene, new Set<Object3D>(parts.overlay), () => gl.render(scene, camera))
     return await new EXRExporter().parse(gl, target, { type: HalfFloatType })
   } finally {
@@ -301,26 +327,44 @@ async function overlayExr(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCa
   }
 }
 
+/** What the offline renderer needs to rebuild a material: the importer's own reading of a glTF material is not relied on. */
+interface MaterialNote {
+  kind: 'lit' | 'unlit'
+  color: [number, number, number]
+  opacity: number
+  transparent: boolean
+  roughness: number
+  vertexColors: boolean
+  map: boolean
+}
+
+interface MaterialBook { byKey: Map<string, Material>; notes: Record<string, MaterialNote> }
+
 /** A glTF-safe copy of a material: colour, finish, texture and transparency, without shader patches or baked maps. */
-function plainMaterial(source: Material, tint: Color | null, cache: Map<string, Material>): Material {
+function plainMaterial(source: Material, tint: Color | null, book: MaterialBook): Material {
   const key = `${source.uuid}:${tint ? tint.getHexString() : ''}`
-  const known = cache.get(key)
+  const known = book.byKey.get(key)
   if (known) return known
   const from = source as MeshStandardMaterial
   const base = { transparent: source.transparent, opacity: source.opacity, side: source.side, vertexColors: source.vertexColors }
   const tone = from.color ? from.color.clone() : new Color(1, 1, 1)
   if (tint) tone.multiply(tint)
-  const made = (source as { isMeshBasicMaterial?: boolean }).isMeshBasicMaterial
+  const unlitSource = (source as { isMeshBasicMaterial?: boolean }).isMeshBasicMaterial === true
+  const made = unlitSource
     ? new MeshBasicMaterial({ ...base, color: tone, map: from.map ?? null })
     : new MeshStandardMaterial({ ...base, color: tone, map: from.map ?? null, roughness: from.roughness ?? 0.8, metalness: from.metalness ?? 0 })
-  made.name = source.name || source.type
-  cache.set(key, made)
+  made.name = `m${book.byKey.size}`
+  book.notes[made.name] = {
+    kind: unlitSource ? 'unlit' : 'lit', color: rgb(tone), opacity: source.opacity, transparent: source.transparent,
+    roughness: unlitSource ? 1 : from.roughness ?? 0.8, vertexColors: source.vertexColors, map: Boolean(from.map),
+  }
+  book.byKey.set(key, made)
   return made
 }
 
-function exportScene(parts: Parts, floorTexture: CanvasTexture): Scene {
+function exportScene(parts: Parts, floorTexture: CanvasTexture): { scene: Scene; materials: Record<string, MaterialNote> } {
   const out = new Scene()
-  const materials = new Map<string, Material>()
+  const materials: MaterialBook = { byKey: new Map(), notes: {} }
   const geometries = new Map<string, BufferGeometry>()
   const plain = (source: BufferGeometry): BufferGeometry => {
     let geo = geometries.get(source.uuid)
@@ -355,10 +399,21 @@ function exportScene(parts: Parts, floorTexture: CanvasTexture): Scene {
       place(geometry, plainMaterial(source, null, materials), mesh.matrixWorld, name)
     }
   }
+  const identity = new Matrix4()
+  parts.figures.forEach((figures, i) => {
+    const source = figures.material as MeshStandardMaterial
+    const skin = new MeshStandardMaterial({ vertexColors: true, color: source.color, roughness: source.roughness, metalness: 0, transparent: source.transparent, opacity: source.opacity })
+    skin.name = `figures${i}`
+    materials.notes[skin.name] = {
+      kind: 'lit', color: rgb(source.color), opacity: source.opacity, transparent: source.transparent, roughness: source.roughness, vertexColors: true, map: false,
+    }
+    place(poseFigures(figures), skin, identity, `figures_${figures.name}_${i}`)
+  })
   const floorSkin = new MeshStandardMaterial({ map: floorTexture, roughness: floorMaterial.roughness, metalness: 0 })
   floorSkin.name = 'floor'
+  materials.notes.floor = { kind: 'lit', color: [1, 1, 1], opacity: 1, transparent: false, roughness: floorMaterial.roughness, vertexColors: false, map: true }
   parts.floors.forEach((floor, i) => place(plain(floor.geometry), floorSkin, floor.matrixWorld, `floor_${i}`))
-  return out
+  return { scene: out, materials: materials.notes }
 }
 
 async function exportShot(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCamera): Promise<Record<string, unknown>> {
@@ -369,7 +424,8 @@ async function exportShot(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCa
   const floorTexture = floorAlbedo(gl, scene, parts)
   const exr = await overlayExr(gl, scene, camera, parts, width, height)
   await send('overlay.exr', exr)
-  const glb = await toGlb(exportScene(parts, floorTexture))
+  const built = exportScene(parts, floorTexture)
+  const glb = await toGlb(built.scene)
   await send('scene.glb', glb)
   floorTexture.dispose()
 
@@ -385,8 +441,9 @@ async function exportShot(gl: WebGLRenderer, scene: Scene, camera: PerspectiveCa
       target: published?.target ?? null, preset: published?.preset ?? null, tiltShift: rigState.tiltShift,
     },
     width, height,
+    materials: built.materials,
     stores: compareState.baselineMounted ? [compareState.mainX, compareState.baselineX] : [compareState.mainX],
-    counts: { solids: parts.solids.length, overlay: parts.overlay.length, floorPaint: parts.floorPaint.length, floors: parts.floors.length },
+    counts: { solids: parts.solids.length, figures: parts.figures.reduce((n, m) => n + m.count, 0), overlay: parts.overlay.length, floorPaint: parts.floorPaint.length, floors: parts.floors.length },
     bytes: glb.length,
   }
 }

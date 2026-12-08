@@ -10,6 +10,9 @@ const FLAT: [number, number, number] = [-Math.PI / 2, 0, 0]
 /** Paint sits a hair above the floor; the material's polygon offset does the rest. */
 const PAINT_Y = 0.003
 
+/** East half of the exit door: the checkout line forms along x = 10.4 and would stand on a centred word. */
+const EXIT_WORD_X = EXIT.x1 - 0.95
+
 /** Bay-marking size per zone, fitted to the room each one has. */
 const LETTER_SIZE: Record<ZoneId, number> = { A: 4.6, B: 3.7, C: 2.7, D: 4.0 }
 
@@ -40,7 +43,7 @@ export function FloorMarkings(): ReactNode {
       <Text font={FONT.semibold} fontSize={0.5} letterSpacing={0.02} material={floorWordPaint} position={[ENTRANCE.centre[0], PAINT_Y, 9.28]} rotation={FLAT} anchorX="center" anchorY="middle" renderOrder={-20} receiveShadow>
         Entrance
       </Text>
-      <Text font={FONT.semibold} fontSize={0.5} letterSpacing={0.02} material={floorWordPaint} position={[EXIT.centre[0], PAINT_Y, 9.28]} rotation={FLAT} anchorX="center" anchorY="middle" renderOrder={-20} receiveShadow>
+      <Text font={FONT.semibold} fontSize={0.5} letterSpacing={0.02} material={floorWordPaint} position={[EXIT_WORD_X, PAINT_Y, 9.28]} rotation={FLAT} anchorX="center" anchorY="middle" renderOrder={-20} receiveShadow>
         Exit
       </Text>
       {COUNTERS.map((c) => (

@@ -1,6 +1,6 @@
 /**
  * Free-standing things: display posts, the privacy notice totem, sensors, the
- * 5G mast with its uplink, staff lockers, and the rigging the festive
+ * 5G mast, staff lockers, and the rigging the festive
  * ornaments hang from. Screens, lamps and ornaments themselves are elsewhere.
  */
 import {
@@ -32,7 +32,7 @@ export const BANNER = {
   centreY: 2.62,
 } as const
 
-/** Where the uplink leaves the 5G mast. */
+/** Top of the 5G mast on the back wall. */
 export const MAST_TOP: [number, number, number] = [13.4, 3.62, STORE.z0 - WALL.thickness / 2]
 
 /** Height of an ornament thread at x: a shallow hang between the two end bars. */
@@ -91,7 +91,7 @@ function entranceCounter(b: Batches): void {
   }
 }
 
-function mast(b: Batches, signal: GeoBatch): void {
+function mast(b: Batches): void {
   const [x, top, z] = MAST_TOP
   const foot = WALL.height + WALL.cap
   b.matte.rbox(0.3, 0.16, 0.2, 0.02, x, foot + 0.08, z, tone.white, undefined, 1)
@@ -101,21 +101,6 @@ function mast(b: Batches, signal: GeoBatch): void {
     b.matte.rbox(0.13, 0.46, 0.045, 0.014, x + Math.sin(a) * 0.1, top - 0.36, z + Math.cos(a) * 0.1, tone.white, { ry: a }, 1)
   }
   b.satin.ball(0.034, x, top + 0.01, z, tone.system)
-
-  // Uplink: a dashed arc leaving the model. Dashed because the link is simulated.
-  const p0 = [x, top + 0.14, z]
-  const p1 = [x + 0.6, top + 2.6, z - 1.2]
-  const p2 = [x + 3.4, top + 4.4, z - 4.6]
-  const point = (t: number): [number, number, number] => {
-    const u = 1 - t
-    return [0, 1, 2].map((k) => u * u * p0[k] + 2 * u * t * p1[k] + t * t * p2[k]) as [number, number, number]
-  }
-  const dashes = 13
-  for (let i = 0; i < dashes; i++) {
-    const a = point(i / dashes)
-    const c = point((i + 0.56) / dashes)
-    signal.rod(a[0], a[1], a[2], c[0], c[1], c[2], 0.02 - 0.011 * (i / dashes), tone.system, 6)
-  }
 }
 
 function staffCorner(b: Batches): void {
@@ -144,7 +129,7 @@ function staffCorner(b: Batches): void {
   }
 }
 
-function festiveRigging(b: Batches): void {
+function festiveRigging(b: Batches, fine: GeoBatch): void {
   const { x0, x1, zNorth, zSouth, postHeight, rows } = FESTIVE
   for (const x of [x0, x1]) {
     for (const z of [zNorth, zSouth]) {
@@ -152,14 +137,14 @@ function festiveRigging(b: Batches): void {
       b.satin.cyl(0.019, 0.023, postHeight, x, postHeight / 2, z, tone.ink, undefined, 10)
       b.satin.ball(0.032, x, postHeight + 0.01, z, tone.gold)
     }
-    b.satin.rod(x, postHeight - 0.03, zNorth, x, postHeight - 0.03, zSouth, 0.012, tone.ink)
+    fine.rod(x, postHeight - 0.03, zNorth, x, postHeight - 0.03, zSouth, 0.012, tone.ink)
   }
   const steps = 30
   for (const z of rows) {
     for (let i = 0; i < steps; i++) {
       const ax = x0 + ((x1 - x0) * i) / steps
       const bx = x0 + ((x1 - x0) * (i + 1)) / steps
-      b.satin.rod(ax, threadY(ax), z, bx, threadY(bx), z, 0.0065, tone.ink, 5)
+      fine.rod(ax, threadY(ax), z, bx, threadY(bx), z, 0.011, tone.ink, 5)
     }
   }
 }
@@ -176,15 +161,16 @@ function bannerFrame(b: Batches): void {
   b.satin.rod(BANNER.x - BANNER.width / 2 - 0.07, top - 0.05, BANNER.z, BANNER.x + BANNER.width / 2 + 0.07, top - 0.05, BANNER.z, 0.013, tone.ink)
 }
 
-export function buildFixtures(b: Batches, signal: GeoBatch): void {
+/** `fine` takes the hairline parts: drawn like the rest, but too thin to cast a shadow that reads as anything but a stripe. */
+export function buildFixtures(b: Batches, fine: GeoBatch): void {
   stand(b, SALE_SIGN)
   stand(b, FITTING_DISPLAY)
   stand(b, CHECKOUT_SCREEN)
   privacyTotem(b)
   cameraPucks(b)
   entranceCounter(b)
-  mast(b, signal)
+  mast(b)
   staffCorner(b)
-  festiveRigging(b)
+  festiveRigging(b, fine)
   bannerFrame(b)
 }

@@ -1,6 +1,6 @@
 """Bakes sky light for the realtime store model.
 
-    blender -b --factory-startup -P blender/bake.py -- --glb static.glb --meta static.json --out sky.png [--samples 192] [--size 4096] [--tiles 4]
+    blender -b --factory-startup -P blender/bake.py -- --glb static.glb --meta static.json --out sky.png [--samples 96] [--size 4096] [--tiles 4] [--contrast 1.5]
 
 The page exports the code-built store with its lightmap coordinates already in
 place (src/scene/bake/atlas.ts), so nothing here unwraps or re-indexes: Cycles
@@ -18,6 +18,7 @@ stay realtime and nothing is lit or shadowed twice.
 """
 import json
 import math
+import os
 import struct
 import sys
 import time
@@ -35,7 +36,7 @@ def log(message):
 
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    opts = {"samples": "192", "size": None, "tiles": "4"}
+    opts = {"samples": "96", "size": None, "tiles": "4", "contrast": "1.5"}
     for i in range(0, len(argv), 2):
         opts[argv[i].lstrip("-")] = argv[i + 1]
     for need in ("glb", "meta", "out"):
@@ -65,6 +66,9 @@ def use_gpu(scene):
 
 def reset_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    # Scratch files go where the driving script says, never to the system drive.
+    if os.environ.get("OMNI_TEMP"):
+        bpy.context.preferences.filepaths.temporary_directory = os.environ["OMNI_TEMP"]
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     return scene
@@ -214,6 +218,26 @@ def dilate(values, known, passes):
     return values, known
 
 
+def smooth(values, known, passes):
+    """Averages each baked texel with its baked neighbours (a 1-2-1 tent, both ways) to take the sampling grain out.
+
+    Texels outside a chart carry no weight, and charts are packed at least two texels apart, so a chart only
+    ever averages with itself.
+    """
+    weight = known.astype(np.float32)
+    values = values * weight
+    for _ in range(passes):
+        total = np.zeros_like(values)
+        share = np.zeros_like(values)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                k = (2 - abs(dy)) * (2 - abs(dx))
+                total += k * np.roll(values, (dy, dx), axis=(0, 1))
+                share += k * np.roll(weight, (dy, dx), axis=(0, 1))
+        values = np.where(known, total / np.maximum(share, 1e-6), 0.0).astype(np.float32)
+    return values
+
+
 def write_grey_png(path, grey):
     """8 bit single channel PNG, written here so no colour management touches the data."""
     height, width = grey.shape
@@ -292,6 +316,12 @@ def main():
 
     ratio, known = bake_tiled(model, image, size, tiles, sky, ground, started)
     log(f"sky light baked at {time.time() - started:.0f} s ({samples} samples, {size} px in {tiles * tiles} tiles)")
+    # The page no longer runs a screen-space occlusion pass, so this texture is all the contact shade the
+    # model has. White card bounces so much light that the true ratio barely darkens a corner: the curve
+    # deepens it. An open surface is 1 and stays 1.
+    contrast = float(opts["contrast"])
+    ratio = smooth(np.clip(ratio, 0.0, 1.0), known, 3)
+    ratio = np.power(np.clip(ratio, 0.0, 1.0), contrast)
     ratio[~known] = 0.0
     covered = float(known.mean())
     spread, reach = dilate(ratio, known, 3)
@@ -301,7 +331,7 @@ def main():
     grey = np.clip(np.rint(spread * 255.0), 0, 255).astype(np.uint8)
     write_grey_png(opts["out"], grey)
     stats = {
-        "size": size, "samples": samples, "device": device, "seconds": round(time.time() - started, 1),
+        "size": size, "samples": samples, "contrast": contrast, "device": device, "seconds": round(time.time() - started, 1),
         "coverage": round(covered, 4), "mean": round(float(ratio[known].mean()), 4),
         "p05": round(float(np.percentile(ratio[known], 5)), 4), "p50": round(float(np.percentile(ratio[known], 50)), 4),
     }

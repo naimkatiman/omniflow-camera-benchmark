@@ -3,6 +3,8 @@
  * origin at the point it hangs from so a sway is one small rotation.
  */
 import { ExtrudeGeometry, Shape, TorusGeometry, type BufferGeometry } from 'three'
+import { color } from '../../theme/tokens'
+import { blend, paint } from '../lighting'
 import { tone } from '../materials'
 import { BANNER } from './fixtures'
 import { GeoBatch } from './GeoBatch'
@@ -15,23 +17,32 @@ export interface OrnamentSet {
   bannerTrim: BufferGeometry
 }
 
+/** Cord an ornament hangs by. Thick enough to hold a pixel from the overview, so nothing reads as floating. */
+const CORD = 0.012
+/**
+ * Lantern silk: the maroon token taken a step towards ink. In full key light
+ * the plain token comes up close to the Blocked red, and a row of lanterns
+ * over the walkway must never read as a row of alerts.
+ */
+const lanternSilk = paint(blend(color.maroon, color.ink, 0.3))
+
 function lantern(): BufferGeometry {
   const b = new GeoBatch()
   const r = 0.25
   const squash = 0.84
   const centre = -0.24 - r * squash
-  b.cyl(0.006, 0.006, 0.22, 0, -0.11, 0, tone.gold, undefined, 5)
-  b.cyl(0.06, 0.085, 0.05, 0, -0.235, 0, tone.gold, undefined, 16)
-  b.ball(r, 0, centre, 0, tone.maroon, 1, squash, 1, 20)
-  // Gold ribs: four hoops make eight meridians.
-  const hoop = new TorusGeometry(r + 0.002, 0.0065, 5, 28)
+  b.cyl(CORD, CORD, 0.22, 0, -0.11, 0, tone.gold, undefined, 6)
+  b.cyl(0.07, 0.1, 0.06, 0, -0.235, 0, tone.gold, undefined, 16)
+  b.ball(r, 0, centre, 0, lanternSilk, 1, squash, 1, 20)
+  // Gold ribs: four hoops make eight meridians. Wide enough that gold carries as much of the lantern as the silk.
+  const hoop = new TorusGeometry(r + 0.003, 0.011, 5, 28)
   for (let i = 0; i < 4; i++) b.add(hoop, 0, centre, 0, tone.gold, { ry: (i * Math.PI) / 4 }, 1, squash, 1)
   hoop.dispose()
   const bottom = centre - r * squash
-  b.cyl(0.085, 0.06, 0.05, 0, bottom - 0.005, 0, tone.gold, undefined, 16)
+  b.cyl(0.1, 0.07, 0.06, 0, bottom - 0.005, 0, tone.gold, undefined, 16)
   b.ball(0.03, 0, bottom - 0.06, 0, tone.gold)
   b.cyl(0.024, 0.03, 0.035, 0, bottom - 0.1, 0, tone.gold, undefined, 10)
-  b.cyl(0.026, 0.044, 0.27, 0, bottom - 0.25, 0, tone.maroon, undefined, 10)
+  b.cyl(0.026, 0.044, 0.27, 0, bottom - 0.25, 0, tone.gold, undefined, 10)
   return b.build()
 }
 
@@ -40,7 +51,7 @@ function ketupat(): BufferGeometry {
   const side = 0.31
   const half = (side * Math.SQRT2) / 2
   const centre = -0.2 - half
-  b.cyl(0.006, 0.006, 0.2, 0, -0.1, 0, tone.gold, undefined, 5)
+  b.cyl(CORD, CORD, 0.2, 0, -0.1, 0, tone.gold, undefined, 6)
   // The pouch: a square on its corner.
   b.rbox(side, side, 0.11, 0.022, 0, centre, 0, tone.raya, { rz: Math.PI / 4 })
   // Woven palm strips, both ways, on both faces.
@@ -93,7 +104,7 @@ function crescent(): BufferGeometry {
   starGeo.translate(0, 0, -0.01)
 
   const centre = -0.2 - outer
-  b.cyl(0.006, 0.006, 0.2, 0, -0.1, 0, tone.gold, undefined, 5)
+  b.cyl(CORD, CORD, 0.2, 0, -0.1, 0, tone.gold, undefined, 6)
   b.add(moonGeo, 0, centre, 0, tone.gold)
   b.add(starGeo, 0.085, centre + 0.03, 0, tone.gold)
   b.cyl(0.004, 0.004, 0.16, 0, centre - outer - 0.07, 0, tone.raya, undefined, 5)

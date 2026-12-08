@@ -15,6 +15,7 @@ import { CHECKOUT_SCREEN, COUNTERS, QUEUE_SPACING_M, STORE } from '../../sim/lay
 import type { CounterState } from '../../sim/types'
 import { liveSnapshot, type Arm } from '../../state/store'
 import { COUNTER, lanePoleTop } from '../dims'
+import { publishDiag } from './diag'
 import { FloorMarks, MARK_PREDICTED } from './floorMarks'
 import { pointAlong } from './ribbon'
 import { createScreen, drawCheckout, whenTypeReady, type Screen } from './screens'
@@ -145,11 +146,12 @@ export function Checkout({ arm }: CheckoutProps): ReactNode {
   useEffect(() => {
     // Draws the screen again once the typeface has loaded, so the first paint is not left in a fallback face.
     const cancel = whenTypeReady(() => { anim.screenKey = -1 })
+    if (arm === 'main') publishDiag('__posts', rig)
     return () => {
       cancel()
       rig.dispose()
     }
-  }, [rig, anim])
+  }, [arm, rig, anim])
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1)

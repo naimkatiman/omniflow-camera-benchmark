@@ -14,33 +14,36 @@ export function buildFitting(b: Batches): void {
   const x0 = FITTING_ROOM.firstX
   const x1 = x0 + FITTING_ROOM.w * FITTING_ROOM_COUNT
   const zBack = FITTING_ROOM.z0
-  const depth = doorZ - zBack
+  // Partitions stop at the back of the door piers: two faces in one plane would each get their own baked light and flicker.
+  const depth = doorZ - panel - zBack
   const wallH = height - SLAB.top
-  const cap = 0.014
+  // Partitions are built panels with real thickness, so the ink cap on each cut edge reads as a line from above.
+  const wall = 0.1
+  const cap = 0.03
 
   // Back panel, in front of the lower store wall.
-  b.matte.box(x1 - x0 + panel, wallH, panel, (x0 + x1) / 2, SLAB.top + wallH / 2, zBack - panel / 2, tone.white)
-  b.satin.box(x1 - x0 + panel, cap, panel, (x0 + x1) / 2, height + cap / 2, zBack - panel / 2, tone.inkTop)
+  b.matte.box(x1 - x0 + wall, wallH, wall, (x0 + x1) / 2, SLAB.top + wallH / 2, zBack - wall / 2, tone.white)
+  b.satin.box(x1 - x0 + wall, cap, wall, (x0 + x1) / 2, height + cap / 2, zBack - wall / 2, tone.inkTop)
 
   for (let i = 0; i <= FITTING_ROOM_COUNT; i++) {
     const x = x0 + i * FITTING_ROOM.w
-    b.matte.box(panel, wallH, depth, x, SLAB.top + wallH / 2, zBack + depth / 2, tone.white)
-    b.satin.box(panel, cap, depth, x, height + cap / 2, zBack + depth / 2, tone.inkTop)
+    b.matte.box(wall, wallH, depth, x, SLAB.top + wallH / 2, zBack + depth / 2, tone.white)
+    b.satin.box(wall, cap, depth, x, height + cap / 2, zBack + depth / 2, tone.inkTop)
     // Door returns: one wide pier between rooms, a half pier at each end.
     const left = i === 0 ? 0 : jamb
     const right = i === FITTING_ROOM_COUNT ? 0 : jamb
-    const px0 = x - left - (i === 0 ? panel / 2 : 0)
-    const px1 = x + right + (i === FITTING_ROOM_COUNT ? panel / 2 : 0)
+    const px0 = x - left - (i === 0 ? wall / 2 : 0)
+    const px1 = x + right + (i === FITTING_ROOM_COUNT ? wall / 2 : 0)
     b.matte.box(px1 - px0, wallH, panel, (px0 + px1) / 2, SLAB.top + wallH / 2, doorZ - panel / 2, tone.white)
   }
   // One continuous header over all eight doors, capped in ink like every cut wall.
-  b.matte.box(x1 - x0 + panel, headerHeight, panel, (x0 + x1) / 2, doorHeight + headerHeight / 2, doorZ - panel / 2, tone.white)
-  b.satin.box(x1 - x0 + panel, cap, panel, (x0 + x1) / 2, height + cap / 2, doorZ - panel / 2, tone.inkTop)
+  b.matte.box(x1 - x0 + wall, headerHeight, panel, (x0 + x1) / 2, doorHeight + headerHeight / 2, doorZ - panel / 2, tone.white)
+  b.satin.box(x1 - x0 + wall, cap, panel, (x0 + x1) / 2, height + cap / 2, doorZ - panel / 2, tone.inkTop)
 
   for (let i = 0; i < FITTING_ROOM_COUNT; i++) {
     const rand = mulberry32(seedFrom(`fit-${i}`))
     const [cx] = fittingRoomCentre(i)
-    const inner = FITTING_ROOM.w - panel
+    const inner = FITTING_ROOM.w - wall
     const side = i % 2 === 0 ? 1 : -1
     // Bench across the back.
     const benchW = inner - 0.14

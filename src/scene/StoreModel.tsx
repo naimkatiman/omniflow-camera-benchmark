@@ -13,7 +13,7 @@ import { GeoBatch } from './build/GeoBatch'
 import { compareState } from './compareState'
 import { SLAB_RECT, TABLE_Y } from './dims'
 import { FONT } from './font'
-import { matte, printInk, satin, signalBlue, tone } from './materials'
+import { matte, printInk, satin, tone } from './materials'
 
 const PLATE = { width: 6.4, depth: 1.7, height: 0.16, tilt: 0.5 }
 // Built through the batch so it carries the vertex paint the shared matte material expects.
@@ -71,7 +71,7 @@ export function StoreModel({ label, plateSide, children }: StoreModelProps): Rea
     <>
       <mesh geometry={geo.matte} material={matte} castShadow receiveShadow />
       <mesh geometry={geo.satin} material={satin} castShadow receiveShadow />
-      <mesh geometry={geo.signal} material={signalBlue} />
+      <mesh geometry={geo.fine} material={satin} receiveShadow />
       <mesh geometry={geo.floor} material={floorMaterial} receiveShadow />
       <FloorMarkings />
       <ZoneTouch />

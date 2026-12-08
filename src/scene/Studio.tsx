@@ -3,6 +3,8 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Box3, CircleGeometry, MeshStandardMaterial, PCFShadowMap, Vector3, type DirectionalLight } from 'three'
 import { color } from '../theme/tokens'
 import { compareState } from './compareState'
+import { diagNumber, isOff } from './live/diag'
+import { installShadowFilter } from './shadowFilter'
 import { CEILING_Y, FESTIVE, SLAB, SLAB_RECT, TABLE_Y } from './dims'
 import {
   E_UP, FILL_COLOR, FILL_DIR, FILL_INTENSITY, GROUND_COLOR, KEY_COLOR, KEY_DIR, KEY_INTENSITY, SKY_COLOR, SKY_INTENSITY, paint, unlit,
@@ -14,8 +16,18 @@ const TABLE_RADIUS = 260
 const FADE_INNER = 70
 const FADE_OUTER = 180
 const LIGHT_DISTANCE = 90
+/**
+ * Texels along one side of the key shadow map. Measured on S01: 4096 costs 1.3 to 2 ms a frame and, with the
+ * filter in shadowFilter.ts, draws the same shadow as 2048 to the eye, so 2048 it is. `?shadowmap=4096` compares.
+ */
+const SHADOW_MAP_SIZE = diagNumber('shadowmap', 2048)
 /** Shadow softness in texels when one store fills the map. Scaled down as the map has to cover more table. */
-const SHADOW_RADIUS = 5
+const SHADOW_RADIUS = 1.25 * (SHADOW_MAP_SIZE / 4096)
+/** Headroom above the tallest caster (the 5G mast), so the frustum spends no depth or texels on empty air. */
+const CASTER_HEADROOM = 0.5
+
+// `?off=softshadow` keeps the renderer's own filter, to measure what this one costs.
+if (!isOff('softshadow')) installShadowFilter()
 const SINGLE_SPAN = SLAB_RECT.x1 - SLAB_RECT.x0
 /** x of the main slab, x of the baseline slab, and whether the baseline is on the table. Written every frame. */
 const slabUniform = { value: new Vector3() }
@@ -108,7 +120,7 @@ export function Studio({ onTableClick }: StudioProps): ReactNode {
     fitted.current = { x0, x1 }
     // Padded on the side away from the light, so each slab's own shadow on the table is inside the map.
     bounds.min.set(x0 - 0.5, TABLE_Y, SLAB_RECT.z0 - 2.6)
-    bounds.max.set(x1 + 2.6, Math.max(CEILING_Y, FESTIVE.postHeight) + 2.8, SLAB_RECT.z1 + 0.5)
+    bounds.max.set(x1 + 2.6, Math.max(CEILING_Y, FESTIVE.postHeight) + CASTER_HEADROOM, SLAB_RECT.z1 + 0.5)
     const cam = light.shadow.camera
     cam.position.copy(light.position)
     cam.lookAt(0, 0, 0)
@@ -143,9 +155,9 @@ export function Studio({ onTableClick }: StudioProps): ReactNode {
         color={KEY_COLOR}
         intensity={KEY_INTENSITY}
         castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.00035}
-        shadow-normalBias={0.028}
+        shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
+        shadow-bias={-0.0002}
+        shadow-normalBias={0.02}
         shadow-radius={SHADOW_RADIUS}
       />
       <directionalLight color={FILL_COLOR} intensity={FILL_INTENSITY} position={[FILL_DIR.x * 50, FILL_DIR.y * 50, FILL_DIR.z * 50]} />

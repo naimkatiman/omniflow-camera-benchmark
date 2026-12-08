@@ -80,7 +80,8 @@ function Swinging({ geometry, hangs }: SwingingProps): ReactNode {
     pose(clock.current)
   })
 
-  return <instancedMesh ref={mesh} args={[geometry, ornamentMaterial, hangs.length]} castShadow receiveShadow />
+  // No cast shadow: an ornament hangs three metres up, so its shadow lands far from it and reads as a stain on the walkway.
+  return <instancedMesh ref={mesh} args={[geometry, ornamentMaterial, hangs.length]} receiveShadow />
 }
 
 /**

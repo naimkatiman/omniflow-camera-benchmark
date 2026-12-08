@@ -19,7 +19,7 @@ export interface StanchionPlan {
 }
 
 const MAX_SPACING_M = 1.6
-const RAIL_OFFSET_M = 0.62
+const RAIL_OFFSET_M = 0.72
 /** The roped lane never reaches into the walkway: anyone past this line is standing in the through-route. */
 const D = ZONES.D.rect
 const SOUTH_LIMIT_Z = D.z1 + 0.1

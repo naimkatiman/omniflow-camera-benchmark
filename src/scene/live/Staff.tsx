@@ -9,12 +9,13 @@ import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import { Group, Mesh, ShaderMaterial, type BufferGeometry } from 'three'
 import type { StaffView } from '../../sim/types'
-import { liveSnapshot, type Arm } from '../../state/store'
+import { liveSnapshot, useApp, type Arm } from '../../state/store'
 import { createFigureCrowd, type FigureCrowd, type FigureInstance } from '../figures'
 import { crispPosition } from './dom'
 import { FloorMarks, MARK_TARGET } from './floorMarks'
 import { createRibbonGeometry, writeRibbon } from './ribbon'
 import { C, GLSL_OUTPUT, LAYER, ambientTime, damp, dampAngle } from './shared'
+import { StepClock, gaitShare, gaitStrength, headingLambda, smoothLambda } from './stepClock'
 
 export interface StaffProps { arm: Arm }
 
@@ -22,7 +23,6 @@ const MAX_STAFF = 8
 const MAX_ROUTE_POINTS = 24
 const ROUTE_HALF_WIDTH_M = 0.065
 const TARGET_RADIUS_M = 0.36
-const TELEPORT_M = 3.5
 /** Where the role tag floats: clear of the tallest staff figure's head. */
 const TAG_Y = 2.02
 const SLOTS = Array.from({ length: MAX_STAFF }, (_, i) => i)
@@ -71,10 +71,17 @@ interface Rig {
   figures: FigureCrowd
   routes: Route[]
   targets: FloorMarks
+  clock: StepClock
   x: Float32Array
   z: Float32Array
+  /** Where each person was drawn when the engine last reported, and where along the way they are now. */
+  fx: Float32Array
+  fz: Float32Array
+  ix: Float32Array
+  iz: Float32Array
   heading: Float32Array
   walk: Float32Array
+  walked: Float32Array
   known: Uint8Array
   dispose: () => void
 }
@@ -100,10 +107,16 @@ function createRig(): Rig {
     figures,
     routes,
     targets,
+    clock: new StepClock(),
     x: new Float32Array(MAX_STAFF),
     z: new Float32Array(MAX_STAFF),
+    fx: new Float32Array(MAX_STAFF),
+    fz: new Float32Array(MAX_STAFF),
+    ix: new Float32Array(MAX_STAFF),
+    iz: new Float32Array(MAX_STAFF),
     heading: new Float32Array(MAX_STAFF),
     walk: new Float32Array(MAX_STAFF),
+    walked: new Float32Array(MAX_STAFF),
     known: new Uint8Array(MAX_STAFF),
     dispose: () => {
       figures.dispose()
@@ -154,30 +167,48 @@ export function Staff({ arm }: StaffProps): ReactNode {
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
-    const staff = liveSnapshot(arm).staff
+    const snap = liveSnapshot(arm)
+    const staff = snap.staff
     const t = ambientTime()
+    const rate = useApp.getState().speed
+    const clock = rig.clock
+    clock.tick(snap.timeS, dt, rate)
+    const smooth = 1 - Math.exp(-smoothLambda(rate) * dt)
+    const turn = headingLambda(rate)
+    const share = gaitShare(rate)
+    const strength = gaitStrength(rate)
     const n = Math.min(staff.length, MAX_STAFF)
     rig.targets.begin(t)
     rig.figures.begin()
     for (let i = 0; i < n; i++) {
       const s = staff[i]
-      const dx = s.x - rig.x[i]
-      const dz = s.z - rig.z[i]
-      const moving = dx * dx + dz * dz > 0.0004
-      if (!rig.known[i] || dx * dx + dz * dz > TELEPORT_M * TELEPORT_M) {
+      const dx = s.x - rig.ix[i]
+      const dz = s.z - rig.iz[i]
+      if (!rig.known[i] || (clock.stepped && (clock.cut || dx * dx + dz * dz > clock.cutDistanceM * clock.cutDistanceM))) {
         rig.known[i] = 1
         rig.x[i] = s.x; rig.z[i] = s.z; rig.heading[i] = s.heading
-      } else {
-        const k = 1 - Math.exp(-11 * dt)
-        rig.x[i] += dx * k
-        rig.z[i] += dz * k
-        rig.heading[i] = dampAngle(rig.heading[i], s.heading, 7, dt)
+        rig.ix[i] = s.x; rig.iz[i] = s.z; rig.fx[i] = s.x; rig.fz[i] = s.z
+      } else if (clock.stepped) {
+        rig.fx[i] = rig.ix[i]
+        rig.fz[i] = rig.iz[i]
       }
+      rig.ix[i] = rig.fx[i] + (s.x - rig.fx[i]) * clock.progress
+      rig.iz[i] = rig.fz[i] + (s.z - rig.fz[i]) * clock.progress
+      const mx = (rig.ix[i] - rig.x[i]) * smooth
+      const mz = (rig.iz[i] - rig.z[i]) * smooth
+      rig.x[i] += mx
+      rig.z[i] += mz
+      const stepM = Math.hypot(mx, mz)
+      rig.walked[i] += stepM * share
+      rig.heading[i] = dampAngle(rig.heading[i], s.heading, turn, dt)
+      // Walking if the drawn figure is covering ground at more than a shuffle.
+      const moving = stepM > 0.12 * dt * rate
       rig.walk[i] = damp(rig.walk[i], moving ? 1 : 0, 8, dt)
       figure.x = rig.x[i]
       figure.z = rig.z[i]
       figure.heading = rig.heading[i]
-      figure.walk = rig.walk[i]
+      figure.walk = rig.walk[i] * strength
+      figure.walkedM = rig.walked[i]
       // Alternates the two staff bodies (apron, vest).
       figure.variant = i
       rig.figures.write(i, figure)

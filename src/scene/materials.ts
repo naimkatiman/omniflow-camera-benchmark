@@ -2,9 +2,9 @@
  * Shared materials and calibrated paint colours. One instance of each, used by
  * both store models, so the comparison view costs no extra shader programs.
  */
-import { Color, DoubleSide, MeshBasicMaterial, MeshStandardMaterial } from 'three'
+import { Color, DoubleSide, MeshStandardMaterial } from 'three'
 import { color } from '../theme/tokens'
-import { E_SIDE, E_UP, blend, paint, unlit } from './lighting'
+import { E_SIDE, E_UP, blend, paint } from './lighting'
 
 /** Paint colours for merged, vertex-coloured geometry. */
 export const tone = {
@@ -73,5 +73,3 @@ export const printInkOnTop = print(paint(color.ink, E_UP))
 export const printWhiteOnTop = print(paint(color.model, E_UP))
 export const printGold = print(paint(blend(color.gold, color.model, 0.25), E_SIDE))
 
-/** The uplink is a signal, not an object: unlit, so it reads as system blue at any angle. */
-export const signalBlue = new MeshBasicMaterial({ color: unlit(color.system) })

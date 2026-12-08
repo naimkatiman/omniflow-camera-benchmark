@@ -17,8 +17,8 @@ export interface StoreGeometry {
   matte: BufferGeometry
   /** Powder coat, lacquer and glass. */
   satin: BufferGeometry
-  /** The unlit uplink dashes. */
-  signal: BufferGeometry
+  /** Hairline parts (ornament threads and their cross bars): satin, but they cast no shadow. */
+  fine: BufferGeometry
   /** The store floor: one flat sheet, patterned by its material. */
   floor: BufferGeometry
   triangles: number
@@ -49,16 +49,16 @@ export function storeGeometry(): StoreGeometry {
   // The floor is the largest and most looked-at receiver of baked shade, so it anchors the atlas.
   const floorChart = atlas.addAnchor(STORE.x1 - STORE.x0, STORE.z1 - STORE.z0)
   const b = new Batches(atlas)
-  const signal = new GeoBatch()
+  const fine = new GeoBatch()
   buildShell(b)
   buildRacks(b)
   buildFitting(b)
   buildCheckout(b)
-  buildFixtures(b, signal)
-  const triangles = b.matte.triangles + b.satin.triangles + signal.triangles
+  buildFixtures(b, fine)
+  const triangles = b.matte.triangles + b.satin.triangles + fine.triangles
   atlas.pack()
   built = {
-    matte: b.matte.build(), satin: b.satin.build(), signal: signal.build(), floor: buildFloor(atlas, floorChart),
+    matte: b.matte.build(), satin: b.satin.build(), fine: fine.build(), floor: buildFloor(atlas, floorChart),
     triangles, lightmapDensity: atlas.density,
   }
   return built

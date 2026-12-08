@@ -11,3 +11,5 @@ cook/stills/**/tmp-*
 .vitest/
 
 __pycache__/
+
+blender/work/

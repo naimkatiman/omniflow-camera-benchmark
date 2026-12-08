@@ -6,6 +6,15 @@ import { join } from 'node:path'
 import { DEFAULT_BASE, ROOT, SEED, launchBrowser, newPage, watchErrors } from './harness-lib.mjs'
 
 export const BLENDER = process.env.BLENDER ?? 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
+/**
+ * Temp files of Chrome, Playwright and Blender stay inside the project: the system drive on the build machine
+ * has no room for them. Set before any browser or Blender starts.
+ */
+export const TEMP_DIR = join(ROOT, '.tmp')
+mkdirSync(TEMP_DIR, { recursive: true })
+process.env.TEMP = TEMP_DIR
+process.env.TMP = TEMP_DIR
+process.env.TMPDIR = TEMP_DIR
 /** Exports and intermediate renders. Ignored by git: everything in it can be made again. */
 export const WORK = join(ROOT, 'blender/work')
 export const BAKE_DIR = join(ROOT, 'public/bake')
@@ -87,7 +96,7 @@ export { launchBrowser }
 export function runBlender(script, args, { quiet = false } = {}) {
   if (!existsSync(BLENDER)) throw new Error(`Blender not found at ${BLENDER} (set BLENDER to its path)`)
   const result = spawnSync(BLENDER, ['-b', '--factory-startup', '--python-exit-code', '1', '-P', join(ROOT, 'blender', script), '--', ...args], {
-    cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024,
+    cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, OMNI_TEMP: TEMP_DIR },
   })
   const text = `${result.stdout ?? ''}${result.stderr ?? ''}`
   // Blender narrates every sample; keep the lines the scripts print themselves.

@@ -35,3 +35,9 @@ export function publishRenderer(gl: WebGLRenderer, scene: Scene): void {
   w.__gl = gl
   w.__scene = scene
 }
+
+/** Hands one named piece of live state to the measuring script (motion review). Nothing is published without ?diag=1. */
+export function publishDiag(name: string, value: unknown): void {
+  if (!DIAG) return
+  ;(window as unknown as Record<string, unknown>)[name] = value
+}

@@ -1,9 +1,10 @@
 // Bakes sky light for the realtime store model, or checks that the bake on disk still fits the geometry.
-// usage: node scripts/blender-bake.mjs [--samples 192] [--base http://localhost:5273]
+// usage: node scripts/blender-bake.mjs [--samples 96] [--reuse] [--base http://localhost:5273]
 //        node scripts/blender-bake.mjs --check
 //
 // Bake: exports the code-built store from the running dev server (static.glb with lightmap coordinates),
 // runs blender/bake.py, and writes public/bake/sky.png and public/bake/manifest.json.
+// --reuse bakes the export already in blender/work instead of asking the page for a new one.
 // Check: exports again and compares the geometry hash with the manifest. Prints the single line
 // "bake gate passed" and exits 0 only when they match.
 import { createHash } from 'node:crypto'
@@ -12,7 +13,7 @@ import { join } from 'node:path'
 import { DEFAULT_BASE, parseArgs, rel } from './harness-lib.mjs'
 import { BAKE_DIR, WORK, ensureWork, exportStatic, runBlender } from './blender-lib.mjs'
 
-const USAGE = 'usage: node scripts/blender-bake.mjs [--check] [--samples 192] [--base http://localhost:5273]'
+const USAGE = 'usage: node scripts/blender-bake.mjs [--check] [--samples 96] [--reuse] [--base http://localhost:5273]'
 const TEXTURE = 'sky.png'
 
 function readManifest() {
@@ -46,10 +47,10 @@ async function check(base) {
   console.log('bake gate passed')
 }
 
-async function bake(base, samples) {
+async function bake(base, samples, reuse) {
   const started = Date.now()
-  const meta = await exportStatic(WORK, base)
-  console.log(`exported ${rel(join(WORK, 'static.glb'))}: ${meta.triangles} triangles, ${(meta.bytes / 1e6).toFixed(1)} MB, ${meta.lightmapDensity.toFixed(1)} texels per metre, hash ${meta.hash.slice(0, 12)}`)
+  const meta = reuse ? JSON.parse(readFileSync(join(WORK, 'static.json'), 'utf8')) : await exportStatic(WORK, base)
+  console.log(`${reuse ? 'reusing' : 'exported'} ${rel(join(WORK, 'static.glb'))}: ${meta.triangles} triangles, ${(meta.bytes / 1e6).toFixed(1)} MB, ${meta.lightmapDensity.toFixed(1)} texels per metre, hash ${meta.hash.slice(0, 12)}`)
   const out = join(WORK, TEXTURE)
   runBlender('bake.py', ['--glb', join(WORK, 'static.glb'), '--meta', join(WORK, 'static.json'), '--out', out, '--samples', String(samples)])
   const stats = JSON.parse(readFileSync(`${out}.json`, 'utf8'))
@@ -74,7 +75,7 @@ async function bake(base, samples) {
 
 let args
 try {
-  args = parseArgs(process.argv.slice(2), ['check'])
+  args = parseArgs(process.argv.slice(2), ['check', 'reuse'])
 } catch (e) {
   console.error(`blender-bake: ${e.message}\n${USAGE}`)
   process.exit(1)
@@ -83,7 +84,7 @@ const base = String(args.base ?? DEFAULT_BASE).replace(/\/+$/, '')
 ensureWork()
 try {
   if (args.check) await check(base)
-  else await bake(base, Number(args.samples ?? 192))
+  else await bake(base, Number(args.samples ?? 96), args.reuse === true)
 } catch (e) {
   console.error(`blender-bake: ${e.message}`)
   process.exit(1)

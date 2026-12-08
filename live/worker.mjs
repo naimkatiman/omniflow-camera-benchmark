@@ -3,8 +3,11 @@ const STALE_MS = 10_000;
 const MAX_GAP_MS = 8_000;
 const HOLD_MS = 3_000;
 const MAX_BODY = 2048;
+const MAX_LOG_ROWS = 4096;
+const csvHeader = 'kind,clipId,source,seq,mediaTimeMs,observedAt,receivedAt,queueCount,passageCount,candidateAt,action,decisionAt,elapsedMs';
 const sources = ['camera', 'recording', 'benchmark-replay'];
 const eventFields = ['seq', 'observedAt', 'queueCount', 'passageCount', 'source', 'network', 'priorRttMs'];
+const clipFields = ['clipId', 'mediaTimeMs'];
 const ingressHeader = 'X-Relay-Cloudflare-Ingress';
 
 function ingressNetwork(cf) {
@@ -53,7 +56,10 @@ function token() {
 
 function validEvent(e) {
   const count = n => Number.isSafeInteger(n) && n >= 0 && n <= 100_000;
-  return Object.keys(e).length === eventFields.length && eventFields.every(k => Object.hasOwn(e, k))
+  const hasClip = clipFields.some(k => Object.hasOwn(e, k));
+  if (hasClip && (e.source === 'camera' || typeof e.clipId !== 'string' || !/^[0-9a-f]{64}$/.test(e.clipId)
+      || !Number.isSafeInteger(e.mediaTimeMs) || e.mediaTimeMs < 0)) return false;
+  return Object.keys(e).length === eventFields.length + (hasClip ? 2 : 0) && eventFields.every(k => Object.hasOwn(e, k))
     && Number.isSafeInteger(e.seq) && e.seq >= 0 && Number.isSafeInteger(e.observedAt)
     && count(e.queueCount) && count(e.passageCount) && sources.includes(e.source)
     && ['unspecified', '5g-reported'].includes(e.network)
@@ -90,7 +96,7 @@ export class RelaySession {
       const publisher = token();
       const viewer = token();
       await this.ctx.storage.setAlarm(expiresAt);
-      this.kv.put('session', { publisher, viewer, expiresAt, event: null, start: null, candidateAt: null, decision: null });
+      this.kv.put('session', { publisher, viewer, expiresAt, event: null, start: null, candidateAt: null, decision: null, logRows: 0 });
       return json({ id: this.ctx.id.toString(), publisher, viewer, expiresAt }, 201);
     }
 
@@ -101,6 +107,7 @@ export class RelaySession {
     const publishing = path.endsWith('/events');
     const secret = publishing ? s.publisher : s.viewer;
     if (request.headers.get('authorization') !== 'Bearer ' + secret) return error(401, 'Invalid session credential');
+    if (path.endsWith('/export.csv')) return this.exportCsv(s);
     if (publishing) {
       const ingress = JSON.parse(decodeURIComponent(request.headers.get(ingressHeader)));
       return this.observe(s, body, now, ingress);
@@ -113,8 +120,39 @@ export class RelaySession {
       else if (s.candidateAt !== null) status = 'candidate';
       else if (s.start === null) status = 'clear';
     }
-    return json({ status, event: s.event, candidateAt: status === 'candidate' ? s.candidateAt : null,
+    return json({ status, serverNow: now, event: s.event, candidateAt: status === 'candidate' ? s.candidateAt : null,
       decision: s.decision, expiresAt: s.expiresAt });
+  }
+
+  exportCsv(s) {
+    if (s.logRows === undefined) return error(409, 'This session predates export logging. Start a new session for a complete CSV.');
+    const lines = [csvHeader];
+    for (const [, row] of this.kv.list({ prefix: 'csv:' })) lines.push(row);
+    if (lines.length !== s.logRows + 1) return error(409, 'A complete session log is unavailable.');
+    return new Response(lines.join('\r\n') + '\r\n', { headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="omniflow-session.csv"',
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+    } });
+  }
+
+  save(s, decision = null) {
+    if (s.logRows === undefined) {
+      this.kv.put('session', s);
+      return null;
+    }
+    if (s.logRows >= MAX_LOG_ROWS) return error(409, 'Session log full (4096 rows). Export this session and start a new one.');
+    const e = s.event;
+    // Every exported field is a validated number, enum, or lowercase SHA-256.
+    const row = [decision ? 'decision' : 'observation', e.clipId, e.source, e.seq, e.mediaTimeMs,
+      e.observedAt, e.receivedAt, e.queueCount, e.passageCount, s.candidateAt, decision?.action,
+      decision?.at, decision?.elapsedMs].join(',');
+    this.ctx.storage.transactionSync(() => {
+      this.kv.put('csv:' + String(s.logRows++).padStart(4, '0'), row);
+      this.kv.put('session', s);
+    });
+    return null;
   }
 
   observe(s, event, now, ingress) {
@@ -122,11 +160,13 @@ export class RelaySession {
     if (event.observedAt <= now - STALE_MS || event.observedAt > now + 2000) return error(409, 'Observation outside the live window');
     const prev = s.event;
     if (prev && event.seq <= prev.seq) {
-      if (eventFields.every(k => event[k] === prev[k])) return json({ receivedAt: prev.receivedAt, ingress: prev.ingress });
+      if ([...eventFields, ...clipFields].every(k => event[k] === prev[k])) return json({ receivedAt: prev.receivedAt, ingress: prev.ingress });
       return error(409, 'Sequence already passed');
     }
     if (prev && event.observedAt <= prev.observedAt) return error(409, 'Observation time already passed');
-    const continued = prev && !isStale(prev, now) && event.source === prev.source && event.seq === prev.seq + 1
+    const continued = prev && !isStale(prev, now) && event.source === prev.source && event.clipId === prev.clipId
+      && (event.mediaTimeMs === undefined || (event.mediaTimeMs > prev.mediaTimeMs && event.mediaTimeMs - prev.mediaTimeMs <= MAX_GAP_MS))
+      && event.seq === prev.seq + 1
       && event.observedAt - prev.observedAt <= MAX_GAP_MS && now - prev.receivedAt <= MAX_GAP_MS;
     const spill = event.queueCount >= 2 && event.passageCount >= 1;
     if (!spill || !continued) {
@@ -135,14 +175,14 @@ export class RelaySession {
       s.decision = null;
     }
     if (spill) {
-      s.start ??= { observedAt: event.observedAt, receivedAt: now };
-      if (event.observedAt - s.start.observedAt >= HOLD_MS && now - s.start.receivedAt >= HOLD_MS) {
+      s.start ??= { observedAt: event.observedAt, receivedAt: now, mediaTimeMs: event.mediaTimeMs };
+      if (event.observedAt - s.start.observedAt >= HOLD_MS && now - s.start.receivedAt >= HOLD_MS
+          && (event.mediaTimeMs === undefined || event.mediaTimeMs - s.start.mediaTimeMs >= HOLD_MS)) {
         s.candidateAt ??= now;
       }
     }
     s.event = { ...event, receivedAt: now, ingress };
-    this.kv.put('session', s);
-    return json({ receivedAt: now, ingress });
+    return this.save(s) ?? json({ receivedAt: now, ingress });
   }
 
   decide(s, body, now) {
@@ -154,8 +194,7 @@ export class RelaySession {
       return error(409, 'Candidate already reviewed');
     }
     s.decision = { action: body.action, at: now, elapsedMs: now - s.candidateAt };
-    this.kv.put('session', s);
-    return json(s.decision);
+    return this.save(s, s.decision) ?? json(s.decision);
   }
 }
 
@@ -173,9 +212,10 @@ export default {
       if (!success) return error(429, 'Too many session requests. Try again in a minute.');
       id = env.SESSIONS.newUniqueId();
     } else {
-      const route = /^\/api\/sessions\/([0-9a-f]{64})(?:\/(events|decision))?$/.exec(path);
+      const route = /^\/api\/sessions\/([0-9a-f]{64})(?:\/(events|decision|export\.csv))?$/.exec(path);
       if (!route) return error(404, 'Unknown route');
-      if (request.method !== (route[2] ? 'POST' : 'GET')) return error(405, 'Unsupported method');
+      const method = route[2] === 'events' || route[2] === 'decision' ? 'POST' : 'GET';
+      if (request.method !== method) return error(405, 'Unsupported method');
       try { id = env.SESSIONS.idFromString(route[1]); } catch { return error(404, 'Invalid session'); }
       if (route[2] === 'events') {
         // Pin these three values at the public edge, before the private object sees the request.

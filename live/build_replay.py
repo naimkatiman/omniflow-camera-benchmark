@@ -14,7 +14,12 @@ with (root / "public/occupancy-anchors.csv").open(newline="") as source:
             zone = "queueCount" if x < 160 else "passageCount"
             frames[int(row["frame"])][zone] += 1
 
-replay = {"clip": "CAVIAR EnterExitCrossingPaths1cor (Lisbon)", "frames": list(frames.values())}
+replay = {
+    "clip": "CAVIAR EnterExitCrossingPaths1cor (Lisbon)",
+    "clipId": "f8363a5492e57787647c0e9e525b749a864e3bcbaee48a7353060525428a1367",
+    "fps": 25,
+    "frames": list(frames.values()),
+}
 destination = root / "live/site/replay.json"
 destination.parent.mkdir(exist_ok=True)
 destination.write_text(json.dumps(replay, indent=2) + "\n", encoding="utf-8", newline="\n")

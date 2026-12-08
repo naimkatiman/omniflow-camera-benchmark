@@ -33,7 +33,9 @@ Replace the example rectangles with the actual queue and passage in the camera v
 
 Stage a queue spill and a group stopping to talk with consenting participants. Have a second observer independently mark each interval when the passage is actually blocked. Compare those times with the candidate alert, then record the supervisor’s confirmation or dismissal. Count false alerts and missed blocked intervals. A sustained count pattern alone cannot establish why people stopped. Record time from ground-truth obstruction to alert separately from the service’s alert-to-decision time.
 
-Session data expires after 30 minutes. The relay retains the latest event, current alert state and decision, and aggregate ingress metadata. The phone CSV stays with the person who downloads it. The video and individual detection boxes stay at the source.
+After a recorded take, choose **Download supervisor log (CSV)** on the supervisor screen. It includes every accepted observation and first decision, even if the supervisor refreshed the page or a later reading cleared the alert. Download it before the 30-minute session expires. The phone CSV records sender timing separately. The relay stores aggregate observations, recording fingerprints and decisions for the session lifetime; video and individual detection boxes stay at the source.
+
+For accuracy testing, use one recording per new session. Keep the original file used by the detector and annotate it privately in Label Studio. The scorer uses the recording’s SHA-256 and media times to match the two exports. Camera-only sessions can export operational logs but have no recording timeline for scoring. [Independent review and scoring guide](../evaluation/README.md)
 
 ## Public deployment check, 8 December 2026
 

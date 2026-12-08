@@ -1,6 +1,81 @@
-# Progress: frame rate and live layers (wave 2 perf builder)
+# Progress: frame rate and live layers (perf builder; wave 3 section first, wave 2 below)
 
-Owner paths: src/scene/live/**, src/scene/Effects.tsx, Canvas props in src/App.tsx, shadow map settings in src/scene/Studio.tsx.
+Owner paths in wave 3: src/scene/live/** except Shoppers.tsx, Staff.tsx, stepClock.ts (those are the figures builder's, agent `figures3`).
+crowd.ts is also left to figures3 this wave (agreed 18:15). Wave 2 owner paths were wider: Effects.tsx, Canvas props, shadow map settings.
+
+## Wave 3 (round 3), started 2026-12-08 18:05
+
+### Needs from others
+- lead: the words gate fails on shots whose overrun is interface text, not live-layer text. Last full capture: S08 49/40
+  (the open incident card; mine there are "/min" on the gate tag and "Blocked" on the zone A pill). Earlier in the wave
+  S03 was 44/40 from the four words of the new footer numbers card.
+- lead: src/scene/ZoneTouch.tsx has no owner in wave3.md. Its hairline turns system blue for the selected stage. The state
+  border now covers it (and 3 cm past it) on building, spilling and blocked zones; a selected clear zone and the walkway
+  still show a blue hairline (the walkway one runs 0.3 m from zone D's south border, visible in S02). Nothing needed unless
+  the lead wants selection off the floor entirely.
+- lead or ui: held.ts (hold, holdLevel) and shownState.ts are free for the interface. The pills now lag the cards by up to
+  2 s of real time on purpose; if cards and rail badges should not disagree with them, they can ask the same helpers.
+- blender3: scene/dims.ts line 86 comment still says "Matches PROP.cameraPuckY in the live layers"; that entry is gone
+  (nothing in the live layers draws on the ceiling pucks any more). The white pucks themselves are the static model's.
+- figures3: done on its side (ghost look, MARK_LAST_SEEN ring under held shoppers). Nothing open.
+
+### Done (tsc clean on my files; `npx vitest run src/scene/live` 19 passed; slop gate passes)
+- One marker per zone. Beacons.tsx (pins) and LinkMarks.tsx (white discs on the pucks in an outage) are deleted. The pill is
+  the marker. gaugePlace.ts is rewritten: each frame the zone outline is projected to the screen (floor rectangle; for
+  fitting the block of cubicles, for the store the entrance gate), eight seats round it are scored (own zone, window edge,
+  panels and earlier pills are hard limits; lying on another zone, being pushed out and a per-zone side preference are
+  costs; the current seat gets a bonus so it does not hop), the pill glides 0.3 s to a new seat, and a line with a dot in
+  the state colour runs from the pill to the zone edge. A pill whose zone is less than 35 percent on screen, or that has
+  no free seat, hides. Side preferences are in ZoneGauges.tsx SUBJECT.
+  - Two bugs found in the self-review and fixed: (1) React's development mode ran each placer's release straight after
+    mounting, so every pill was invisible to the others and to the "lying on another zone" cost (pills overlapped in S04
+    and S06); a released placer now claims its slot again at the next placement. (2) the pill's size was read every 30
+    frames; it is now read from a ResizeObserver, so a number gaining a digit cannot leave a stale width.
+- Fitting pill is the same motif as the others: ring fills with occupied rooms in the state colour, state icon inside,
+  one number (people waiting, hourglass). Ring colour, icon and word always agree (one writeLook). Blind pills say
+  "Uncertain" with a dash and no age.
+- Hysteresis: held.ts (+ held.test.ts). Pill counts: dead band 1, a larger change shows after 1 s, a change of one after
+  2 s, a state change flushes. Walkway width tag: dead band 0.2 m, and the footprint depth uses the held width too.
+  The state itself is steadied too (shownState.ts): it rises at once and falls only after the calmer state has lasted 2 s
+  of real time; the pill and the floor border both ask there. A jump of more than 8 s in the store clock between two
+  frames (timeline dragged, a still set up) drops everything held.
+  Measured with `node .tmp/scratch/hold.mjs 45 540 --local` (10x, store clock 540 to 990 s): shortest time a pill value
+  stood before the number turned back 1.27 s; walkway tag changed twice in 45 s.
+- Pulse: on a state change the ring swells once (520 ms) and the pill edge takes the new colour for 1.2 s (dom.ts keyframes).
+- Dispatch: new Dispatch.tsx + staffPose.ts. Line with white casing and arrowheads travelling to the destination
+  (dashes and still arrowheads while the task waits on the phone), outline round the counter's cashier place when the
+  task is a counter, target ring otherwise, 0.52 m ring under the walker, larger role tag with a stem. Staff.tsx (one edit,
+  allowed by the lead) draws figures only, publishes drawn positions to staffPose, holds staff as ghosts in an outage.
+  Engine route in S05 (`node .tmp/scratch/route.mjs S05`): passes 0.46 m south of the last rail post and ends on counter
+  3's cashier place (13.50, 3.60).
+- Zone outline: state border starts 3 cm outside the zone edge and covers the model hairline (a 1 px blue sliver showed
+  beside it in S04 before the outset); clear zones get no state border.
+- Outage hatch: period 0.62 m, alpha 0.05 to 0.22, soft stripe edges, melts to a flat tone when a stripe is a few pixels.
+- Heat: no contour lines, feathered band edges, lower alpha.
+- Chevrons to zone B: arms 0.36 m, stroke 0.17 m, white casing, period 1.2 m.
+- Walkway tag: width glyph before the number; hidden with its dimension line when no width is left.
+- Fitting: attendant-post ring removed (critics AC "unexplained blue crosshair ring"); door lamp is a flat bar on the header
+  (0.26 by 0.06 m, blender3 asked: a dome on a plate read as a lens), occupied = ink. Customer sign 1.16 by 1.54 m, turned
+  to face the browse camera (blender3 asked).
+- Frame time: hidden staff tags no longer follow their person every frame, empty floor-mark batches are not uploaded.
+  The machine is shared and runs swing 2x. Private build, everything on, calmest run: mean 17.16 ms, p95 17.3 ms
+  (`node .tmp/scratch/measure.mjs --local --seconds 4 --live --peak 998 --repeat 3 --variants base`).
+  Gate samples on the shared server, same build, 40 minutes apart: p95 66.3 ms (67 Chrome processes running, other
+  builders capturing), 32.9 ms, then 16.9 ms (mean 17.1 ms over 352 frames) in the last full capture. Hot reloads from
+  other builders' edits land inside the 5 s sample and each one recompiles every shader, so a failing sample on the
+  shared server is not evidence by itself: repeat it or use the private build.
+
+### Last full capture (2026-12-08 19:50), `node scripts/capture-stills.mjs --round dev-perf`
+- perf gate passed: p95 frame 16.9 ms, mean 17.1 ms over 352 frames. Word budget gate passed (largest 44; S08 40/40,
+  S03 38/40). Slop gate passed. tsc clean. `npx vitest run src/scene/live`: 19 passed.
+- Motion: cook/motion/dev-perf/dispatch.jpg (16/16 frames, errors 0). walk-pay captured with page errors
+  "slotsInThroughRoute is not defined" (src/sim/queues, the engine owner's edit in flight at that minute; not a live layer).
+
+### Still to do
+- Nothing open on the wave 3 list. Not done on purpose: the "15 /min" tag on the gate (critic C: also in the Store card)
+  stays; it was not in the lead's priority list and the gate is where the rate is measured.
+
+## Wave 2 notes (still valid unless the wave 3 section says otherwise)
 
 ## Measuring
 
@@ -12,8 +87,7 @@ Scratch scripts live in `.tmp/scratch/` (not in the repo). Always first: `export
     how fast frames are queued (this builder's first table was taken that way and understated every row).
   - `--live` runs the engine to the peak instead of the fixture. `--dsf 2` is a dense screen. `--repeat N` prints the best run.
 - Variants are query fragments. `off=` takes: fx, tilt, shadow, governor (holds the resolution), and each live layer
-  name (zonefloors, heatlayer, salesign, walkway, checkout, fitting, entrance, shoppers, staff, linkmarks, zonegauges,
-  beacons). `msaa=` sets the sample count. `diag=1` publishes the renderer.
+  name (zonefloors, heatlayer, salesign, walkway, checkout, fitting, entrance, shoppers, staff, dispatch, zonegauges). `msaa=` sets the sample count. `diag=1` publishes the renderer.
 - When another builder's half-written file takes the shared server down, a private build that starts no server still works:
   `node node_modules/vite/bin/vite.js build --config .tmp/scratch/vite.private.mjs` (working-tree engine, output in
   .tmp/scratch/dist), then add `--local` to measure.mjs, or use

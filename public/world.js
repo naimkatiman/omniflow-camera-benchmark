@@ -116,6 +116,33 @@ export function mountWorld(host, { onSelect } = {}) {
   // A carved pediment marks the centre of the row.
   for(let j=-3;j<=3;j++)box(-.48+j*.24,2.54+(3-Math.abs(j))*.063,-2.82,.244,.31,.29,'#d4a16a');
   pill(-.48,2.96,-2.82,.17,.19,.17,brass);
+  const printed=[];
+  function label(text,x,y,z,width,height,bg,fg,faceUp=false){
+    const paper=document.createElement('canvas');
+    paper.width=640;paper.height=Math.round(640*height/width);
+    const ctx=paper.getContext('2d');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,paper.width,paper.height);
+    ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold '+Math.floor(paper.height*.60)+'px Arial, sans-serif';
+    ctx.fillText(text,320,paper.height*.54,590);
+    const tex=new THREE.CanvasTexture(paper);tex.colorSpace=THREE.SRGBColorSpace;
+    const mat=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
+    const geo=new THREE.PlaneGeometry(width,height), panel=new THREE.Mesh(geo,mat);
+    panel.position.set(x,y,z);if(faceUp)panel.rotation.x=-Math.PI/2;scene.add(panel);printed.push([tex,mat,geo]);
+  }
+  label('KEDAI  RAYA',-4.15,2.14,-2.551,2.78,.29,ink,cream);
+  label('PASAR  SENI',-.48,2.14,-2.551,2.80,.29,'#814931',cream);
+  label('CHECKOUT',3.55,2.14,-2.551,3.19,.29,ink,cream);
+  // A physical gate and brass inlay distinguish the entrance from the pedestrian route.
+  for(const dz of [-.31,.31]){
+    box(-5.72,.82,1.75+dz,.13,1.40,.12,ink);
+    drum(-5.72,1.58,1.75+dz,.19,.10,.19,brass);
+  }
+  box(-5.72,1.66,1.75,.25,.12,.88,cream);
+  for(const x of [-3.9,-1.55,1.5,4.82]){
+    for(const dir of [-1,1])box(x,.116,1.72+dir*.09,.34,.017,.055,cream,0,dir*.55);
+  }
+  label('LALUAN',-2.8,.119,1.72,1.26,.32,jade,cream,true);
   /*BUILD*/
   flush();
   const fixedCount=meshes.length;
@@ -153,6 +180,7 @@ export function mountWorld(host, { onSelect } = {}) {
   function update(next){model={...model,...next};dynamic();draw();}
   function dispose(){
     observer.disconnect();
+    printed.flat().forEach(resource=>resource.dispose());
     /*DISPOSE*/
     for(const mesh of meshes)mesh.dispose();
     for(const geo of Object.values(forms))geo.dispose();

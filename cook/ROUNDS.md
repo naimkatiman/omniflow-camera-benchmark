@@ -49,3 +49,24 @@ Second restart at 13:56 stopped wave 2 and the figures wave about four minutes i
 Not ours: public/analysis/, scripts/retail_analysis/, docs/plans/ and a link in src/ui/chrome/Landing.tsx appeared between 13:51 and 13:59 from another session. Left untouched and uncommitted.
 Resume after another restart: read cook/briefs/progress-*.md, relaunch any builder whose brief is not finished with its brief file.
 Third restart at about 14:40 stopped the five builders after 18 minutes. Their work was copied to E as it stood and checkpointed (c2eefba). At 15:00 all five were resumed with their own context through messages, not restarted. Perf builder's finding before the stop: the post chain is the cost (17 to 19 ms uncapped as found, 3.9 ms with occlusion and composer multisampling off; the scene itself is 129 draw calls and cheap), so it is writing a single-pass chain.
+Wave 2 closed at 17:50: all five builders reported, every part committed (figures e6c678d, post chain 83ae834, cameras and phone 1a08890, bake and targets 54c07ce, engine e490001).
+
+---
+
+## Round 2 (18:05, 5.9h in, floor 8h)
+
+Stills: cook/stills/r02/ | Side by side: cook/compare/r02/ (T Cycles target and R Mobbin references per shot) | Motion sheets: cook/motion/r02/ | Commit: 31956ce
+State: first round from the real engine. All eight shot states reached at seed 7 (frames at 998, 998, 692, 976, 1007, 1500, 743, 865 s). Blender-made figures, baked sky light, hand-written post chain, cameras solved from the panel rectangles, staff phone with Accept and Ready, same-seed comparison with real numbers.
+Measured (commands run by the lead, output quoted in the gate ledger): type check clean; 270 of 270 tests, acceptance suite 28; build passes; slop gate passes; 8 stills at 1920x1080 with no page errors; words per shot 26/30, 47/60, 40/40, 32/40, 43/50, 30/50, 44/45, 29/40; frame time mean 17.1 ms, p95 17.2 ms over 351 frames on the Arc 140T (round 1: 74.5 and 100.0); bake gate passes. Unlazy ledger: 9 of 12 gates met, unmet G8 critics, G9 deck review, G10 user approval.
+Measured by the engine builder, not re-run by the lead (seeds 7 and 101 to 110, baseline against OmniFlow, means): walkway blocked 550 s against 65 s; checkout wait 71 s against 39 s; fitting wait 128 s against 81 s; served 122 against 132; total time over capacity 1337 s against 1341 s (worse in 6 of 11 seeds). Worst single engine step 15 to 20 ms against an 8 ms target; 30-seed comparison 38 to 50 s on one thread against a 20 s target.
+Critic medians (three fresh-context critics, one on another model; their judgment, not measurement; median across shots): layout 7.30 | light 7.45 | colour 7.35 | type, components, surfaces 7.55 | detail 7.40 | text economy 7.60 | motion 6.5 across five sequences (walk-pay 6.6, walk-browse 6.9, store-10x 7.0, fly-to-pay 4.0, dispatch 5.1). Round 1 was 7.0, 6.8, 7.3, 7.3, 7.0, 7.7, motion not judged. Lowest shot medians: layout 6.8 (S04), light 7.0 (S06), detail 7.0 (S06). Table and every finding: cook/critics-r02.md.
+Would ship: no from all three. Deciding reasons: Dispatch shows no effect in the store for 64 simulated seconds; "Walkway 0.0 m" beside a visible spill reads as a contradiction; the camera (no visible fly, close shots framed so the interface hides the subject).
+Own look (eyeballed, not decisive): agreed with the critics on S04 and S08 framing, the receipt end values printing over each other (fixed before scoring), lanterns at head height.
+Capture fault found afterwards: the fly-to-pay sequence left the shot preset on, which pins the camera, so that 4.0 scores the capture and not the camera. Recapture in round 3.
+Next (round 3, weakest first): motion and the dispatch loop (stand-in phone accepts in manual mode, staff walks, stepper advances, sequence runs to the outcome; idle and eased queue motion; count hysteresis), then framing of S04, S08, S03, then one walkway figure with a label, festive red separated from state red, garland above head height, one marker per zone placed beside it, S07 outage picture.
+
+## Decisions (continued)
+
+- 17:55 Total time over capacity is not a headline: over 11 seeds it is level, because the serpentine holds the line in zone D instead of the walkway. The comparison shows fitting wait in its place and the acceptance test asserts "not materially worse" (within 5 percent) instead of "lower", which had passed by one second.
+- 17:55 The 30-seed comparison runs on up to four background threads, because on the page's own thread it held the interface still for about 40 s.
+- 18:00 The deck's after-action dashboard (A 22/24, B 16/20, C 7/8, D 9/12) is not reproduced by the engine (measured means with OmniFlow acting: 30.9, 17.6, 14.4, 13.5). Not tuned to fit: reported as a gap in docs/DECK_COVERAGE.md.

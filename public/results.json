@@ -1,0 +1,84 @@
+{
+  "frames": 383,
+  "fps": 25,
+  "boundary_x": 192,
+  "tolerance_frames": 5,
+  "model": "RFDETRNano COCO",
+  "threshold": 0.1,
+  "device": "cpu",
+  "cpu_threads": 4,
+  "versions": {
+    "rfdetr": "1.13.0",
+    "supervision": "0.32.3",
+    "trackers": "2.7.0",
+    "torch": "2.15.0+cpu",
+    "av": "19.0.2"
+  },
+  "elapsed_seconds": 107.00717839998833,
+  "occupancy": {
+    "left": {
+      "labelled_person_frames": 1183,
+      "predicted_person_frames": 1665,
+      "absolute_error": 486,
+      "mae": 1.268929503916449,
+      "exact_frames": 39
+    },
+    "right": {
+      "labelled_person_frames": 202,
+      "predicted_person_frames": 154,
+      "absolute_error": 48,
+      "mae": 0.12532637075718014,
+      "exact_frames": 335
+    }
+  },
+  "labelled_crossings": [
+    {
+      "frame": 87,
+      "track_id": 2,
+      "direction": "right_to_left"
+    },
+    {
+      "frame": 234,
+      "track_id": 3,
+      "direction": "left_to_right"
+    }
+  ],
+  "predicted_crossings": [
+    {
+      "frame": 87,
+      "track_id": 3,
+      "direction": "right_to_left"
+    },
+    {
+      "frame": 235,
+      "track_id": 3,
+      "direction": "left_to_right"
+    }
+  ],
+  "matched_crossings": [
+    {
+      "label": {
+        "frame": 87,
+        "track_id": 2,
+        "direction": "right_to_left"
+      },
+      "prediction": {
+        "frame": 87,
+        "track_id": 3,
+        "direction": "right_to_left"
+      }
+    },
+    {
+      "label": {
+        "frame": 234,
+        "track_id": 3,
+        "direction": "left_to_right"
+      },
+      "prediction": {
+        "frame": 235,
+        "track_id": 3,
+        "direction": "left_to_right"
+      }
+    }
+  ]
+}

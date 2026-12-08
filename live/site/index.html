@@ -4,91 +4,184 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
-  <title>Mobile uplink trial | OmniFlow</title>
-  <script defer src="./live.js"></script>
-  <style>
-    :root { color-scheme: light; --paper: #f5f4ee; --ink: #182e2b; --muted: #4c6158; --line: #c4cfc2; --accent: #006353; --panel: #fffef8; font: 100%/1.54 Inter, "Segoe UI", system-ui, sans-serif; }
-    * { box-sizing: border-box; }
-    [hidden] { display: none !important; }
-    body { margin: 0; color: var(--ink); background: var(--paper); }
-    main, header, footer { width: min(940px, calc(100% - 40px)); margin: auto; }
-    header, footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 18px 0; }
-    header { border-bottom: 1px solid var(--line); }
-    .brand { font-size: 1.3rem; font-weight: 750; letter-spacing: -.06em; }
-    a { color: var(--accent); text-underline-offset: .2em; }
-    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #9d531b; outline-offset: 3px; }
-    h1, h2, p, dl, dd { margin: 0; }
-    h1, h2 { font-family: "Instrument Serif", Georgia, serif; line-height: 1.06; font-weight: 500; letter-spacing: -.04em; }
-    h1 { font-size: clamp(2.6rem, 7vw, 5rem); }
-    h2 { font-size: clamp(1.65rem, 4vw, 2.35rem); }
-    .intro { padding: clamp(24px, 5vw, 50px) 0 24px; }
-    .intro p { margin: 10px 0 0; color: var(--muted); max-width: 72ch; }
-    .panel { border: 1px solid var(--line); background: var(--panel); border-radius: 5px; padding: clamp(16px, 3.1vw, 28px); margin-bottom: 16px; }
-    .panel p, .actions, details { margin-top: 12px; }
-    .actions { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
-    .note, .small, label, summary { font-size: .9rem; }
-    .note, .small { color: var(--muted); }
-    .readings { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; padding: 18px; margin: 16px 0; background: #e6eddf; border-radius: 3px; }
-    dt { font-size: .8rem; color: #43594d; font-weight: 650; }
-    dd { font-weight: 700; font-size: clamp(1rem,2.9vw,1.45rem); overflow-wrap: anywhere; }
-    input, select, button { font: inherit; color: inherit; }
-    input, select { border: 1px solid #8b9e90; border-radius: 3px; padding: 7px; background: white; }
-    input[readonly] { width: 100%; font-family: ui-monospace, monospace; font-size: .85rem; margin: 4px 0 8px; }
-    button { cursor: pointer; font-weight: 650; border: 1px solid #93a99b; background: var(--panel); border-radius: 4px; padding: 8px 13px; min-height: 42px; }
-    button.primary { background: var(--accent); color: white; border-color: var(--accent); }
-    button:hover:enabled { border-color: var(--ink); }
-    button:disabled { cursor: default; opacity: .55; }
-    summary { cursor: pointer; }
-    #health { font-weight: 700; font-size: 1.08rem; }
-    .warning { color: #82400b; }
-    .feedback { margin-block: 10px; font-weight: 650; }
-    footer { border-top: 1px solid var(--line); justify-content: flex-start; gap: 20px; font-size: .9rem; }
-    @media (max-width: 630px) { .readings { grid-template-columns: 1fr 1fr; } main, header, footer { width: calc(100% - 28px); } }
-  </style>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="theme-color" content="#F4F5F7">
+  <title>Mobile trial | OmniFlow</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./omniflow.css">
+  <link rel="stylesheet" href="./trial.css">
+  <script type="module" src="./omniflow-switch.js"></script>
+  <script type="module" src="./live.js"></script>
 </head>
-<body>
-  <header><span class="brand">OmniFlow</span><a href="https://omniflow-camera-benchmark.pages.dev/">Raya concourse</a></header>
-  <main>
-    <div class="intro"><h1>Mobile uplink trial</h1><p>Pair a sender with a supervisor to measure how quickly zone counts reach the service and how long a response takes.</p></div>
-    <noscript><p>This field trial needs JavaScript to send and receive samples.</p></noscript>
-    <section id="setup" class="panel">
-      <h2>Pair two devices</h2><p>Create a 30-minute session on the supervisor’s device, then open its private sender link on the phone. Keep the supervisor view open to review an alert.</p>
-      <div class="actions"><button type="button" id="create" class="primary">Create trial session</button></div>
-    </section>
-    <section id="pair" class="panel" hidden>
-      <h2>Private pairing links</h2><p>Share the sender link with the phone or edge device. Keep the supervisor link with the person authorised to record decisions. Use one sender per session.</p>
-      <div class="actions"><button id="copy-sender" type="button" hidden>Copy sender link</button><button id="copy-viewer" type="button">Copy supervisor link</button></div>
-      <details id="credentials"><summary>Show private links and CLI argument</summary>
-        <div id="sender-fields" hidden><label for="sender-url">Phone sender link</label><input id="sender-url" readonly autocomplete="off"><label for="cli">Python sender argument</label><input id="cli" readonly autocomplete="off"></div>
-        <label for="viewer-url">Supervisor link</label><input id="viewer-url" readonly autocomplete="off">
-      </details><p id="copy-status" class="small" role="status"></p>
-    </section>
-    <section id="sender" class="panel" hidden>
-      <h2>Phone sender</h2><p>Replay sampled RF-DETR counts from the Lisbon camera clip at one sample per second. The two demo zones represent checkout and passage. The clip has no verified checkout queue.</p>
-      <p>For a mobile 5G trial, switch off Wi-Fi, check that the phone shows 5G and keep this tab open. The operator declares the radio connection. The browser measures the HTTP round trip.</p>
-      <div class="actions"><label for="network">Connection</label><select id="network"><option value="unspecified">Unspecified</option><option value="5g-reported">5G reported by operator</option></select></div>
-      <div class="actions"><button id="replay" type="button" class="primary">Replay camera samples</button><button id="stop" type="button" disabled>Stop replay</button></div>
-      <dl class="readings"><div><dt>Source frame</dt><dd id="frame">Unknown</dd></div><div><dt>Latest HTTP RTT</dt><dd id="sender-rtt">Unknown</dd></div><div><dt>Samples acknowledged</dt><dd id="acked">0</dd></div><div><dt>Server receipt</dt><dd id="receipt">Unknown</dd></div></dl>
-      <p id="sender-state" role="status">Ready to send.</p>
-      <p id="summary" class="small"></p>
-      <div class="actions"><button id="download" type="button" disabled>Download trial results (CSV)</button></div>
-    </section>
-    <section id="viewer" class="panel" hidden>
-      <h2>Supervisor view</h2><p id="health" role="status">Waiting for the service.</p>
-      <dl class="readings"><div><dt>Checkout zone</dt><dd id="queue">Unknown</dd></div><div><dt>Passage zone</dt><dd id="passage">Unknown</dd></div><div><dt>Age since receipt</dt><dd id="age">Unknown</dd></div><div><dt>Previous sender RTT</dt><dd id="viewer-rtt">Unknown</dd></div></dl>
-      <p id="origin" class="small"></p><p id="lifetime" class="small"></p>
-      <p>For a candidate alert, inspect the location and record whether the floor team confirms the blockage.</p>
-      <div class="actions"><button id="confirm" class="primary" type="button" disabled>Confirm obstruction</button><button id="dismiss" type="button" disabled>Dismiss alert</button></div>
-      <p id="decision" role="status"></p>
-      <div class="actions"><button id="export-log" type="button">Download supervisor log (CSV)</button></div>
-      <p class="small">After the take ends, download the log before this session expires. It includes observations, alert times and floor decisions. <a href="https://github.com/naimkatiman/omniflow-camera-benchmark/tree/benchmark/evaluation">Score a reviewed recording</a>.</p>
-      <p id="export-status" class="small" role="status"></p>
-    </section>
-    <p id="message" class="feedback" role="status"></p>
-    <p id="restart" hidden><a href="./">Start another session</a></p>
-    <section class="panel"><h2>Data sent</h2><p class="note">The trial sends aggregate counts and connection metadata. Recorded inputs include a file fingerprint and clip time so reviewers can match the log to local footage. The relay keeps the observation and decision log for the session’s 30-minute lifetime. Video stays on the source device.</p></section>
+<body class="t-page" data-view="idle">
+  <header class="of-topbar">
+    <div class="of-brand of-card">
+      <svg class="of-brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="10" fill="#2F5BEA"/><g transform="rotate(-76 16 16)" fill="none" stroke="#FFFFFF" stroke-width="3.6"><circle cx="16" cy="16" r="8.5" stroke-dasharray="8.2 2.48" opacity="0.42"/><circle cx="16" cy="16" r="8.5" stroke-dasharray="8.2 2.48 8.2 2.48 8.2 2.48 8.2 100"/></g></svg>
+      <span class="of-brand__name">OmniFlow</span>
+      <span class="of-divider"></span>
+      <h1 class="of-brand__page">Mobile trial</h1>
+      <span class="of-pill of-pill--measured"><svg class="of-measuredmark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="3.6"/></svg>Measured</span>
+    </div>
+    <div class="of-topbar__end">
+      <a class="of-chip of-card" href="https://github.com/naimkatiman/omniflow-camera-benchmark#readme" aria-label="Field trial instructions"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg><span>Instructions</span></a>
+      <omniflow-switch current="trial"></omniflow-switch>
+    </div>
+  </header>
+
+  <main class="t-main" id="main">
+    <noscript><p class="of-card of-card--pad t-noscript">This field trial needs JavaScript to send and receive samples.</p></noscript>
+
+    <div class="t-scene" id="scene" role="img" aria-label="A sender phone, the relay and a supervisor screen, not paired yet">
+      <div class="t-call" id="call-phone"><span class="t-call__pill"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></svg>Sender<span class="of-pill of-pill--system" id="self-phone" hidden>This device</span></span></div>
+      <div class="t-call" id="call-relay"><span class="t-call__pill"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/></svg>Relay<span class="of-strong" id="relay-edge" hidden></span></span></div>
+      <div class="t-call" id="call-monitor"><span class="t-call__pill"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>Supervisor<span class="of-pill of-pill--system" id="self-monitor" hidden>This device</span></span></div>
+    </div>
+
+    <div class="t-rail" id="rail">
+      <div class="of-card t-clock" id="clock" data-tip-pos="start" hidden><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg><span id="lifetime"></span></div>
+      <a class="of-card of-chip" id="restart" href="./" aria-label="Start another session" hidden><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>New session</span></a>
+    </div>
+
+    <div class="t-side" id="side">
+      <section id="setup" class="of-card of-card--pad t-card of-in" aria-labelledby="setup-title">
+        <div class="t-card__head">
+          <h2 class="of-title" id="setup-title">Pair two devices</h2>
+          <button type="button" class="of-iconbtn" popovertarget="info-pairing" aria-label="How pairing works" data-tip="How it works" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+        </div>
+        <ol class="t-steps">
+          <li><span class="t-steps__ico"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></span>Create</li>
+          <li><span class="t-steps__ico"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg></span>Scan</li>
+          <li><span class="t-steps__ico"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg></span>Replay</li>
+        </ol>
+        <button type="button" id="create" class="of-btn of-btn--primary of-btn--lg of-btn--block"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></svg>Create session</button>
+        <p class="of-label t-foot"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>30-minute session</p>
+      </section>
+
+      <section id="pair" class="of-card of-card--pad t-card of-in" aria-labelledby="pair-title" hidden>
+        <div class="t-card__head">
+          <h2 class="of-title" id="pair-title">Private pairing links</h2>
+          <button type="button" class="of-iconbtn" id="pair-toggle" aria-expanded="true" aria-controls="pair-body" aria-label="Pairing links" data-tip="Show or hide"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg></button>
+          <button type="button" class="of-iconbtn" popovertarget="info-links" aria-label="About the private links" data-tip="About the links" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+        </div>
+        <div class="t-pair" id="pair-body">
+          <div class="t-qr" id="qr" hidden><svg id="qr-code" role="img" aria-label="QR code of the private sender link" shape-rendering="crispEdges"><path id="qr-modules"/></svg></div>
+          <div class="t-actions">
+            <button id="copy-sender" type="button" class="of-btn of-btn--secondary" hidden><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Sender link</button>
+            <button id="copy-viewer" type="button" class="of-btn of-btn--secondary"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Supervisor link</button>
+            <button type="button" class="of-iconbtn" id="links-toggle" aria-expanded="false" aria-controls="credentials" aria-label="Show private links and CLI argument" data-tip="Links and CLI" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg></button>
+          </div>
+          <div class="t-fields" id="credentials" hidden>
+            <div class="t-fields" id="sender-fields" hidden>
+              <label class="of-label" for="sender-url">Phone sender link</label><input id="sender-url" readonly autocomplete="off">
+              <label class="of-label" for="cli">Python sender argument</label><input id="cli" readonly autocomplete="off">
+            </div>
+            <label class="of-label" for="viewer-url">Supervisor link</label><input id="viewer-url" readonly autocomplete="off">
+          </div>
+          <p id="copy-status" class="of-label t-note" role="status"></p>
+        </div>
+      </section>
+
+      <section id="sender" class="of-card of-card--pad t-card of-in" aria-labelledby="sender-title" hidden>
+        <div class="t-card__head">
+          <h2 class="of-title" id="sender-title">Phone sender</h2>
+          <button type="button" class="of-iconbtn" popovertarget="info-sender" aria-label="About the phone sender" data-tip="About the replay" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+        </div>
+        <div class="t-row">
+          <span class="of-label" id="network-label">Connection</span>
+          <div class="of-seg" role="radiogroup" id="network" aria-labelledby="network-label" data-value="unspecified">
+            <button type="button" role="radio" aria-checked="true" data-network="unspecified">Unspecified</button>
+            <button type="button" role="radio" aria-checked="false" tabindex="-1" data-network="5g-reported" aria-label="5G reported by operator">5G reported</button>
+          </div>
+        </div>
+        <div class="t-actions t-actions--fill">
+          <button id="replay" type="button" class="of-btn of-btn--primary of-btn--lg" aria-label="Replay camera samples"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>Replay samples</button>
+          <button id="stop" type="button" class="of-btn of-btn--secondary of-btn--lg" aria-label="Stop replay" disabled><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>Stop</button>
+        </div>
+        <p id="sender-state" class="t-status" role="status">Ready to send.</p>
+      </section>
+
+      <section id="viewer" class="of-card of-card--pad t-card t-alert of-in" aria-labelledby="state-word" hidden>
+        <div class="t-card__head">
+          <span class="t-badge" aria-hidden="true"><svg class="of-glyph" id="state-glyph" viewBox="0 0 16 16" focusable="false"></svg></span>
+          <div class="t-alert__text">
+            <h2 class="of-title" id="state-word">Waiting</h2>
+            <span class="of-state" id="alert-timer" hidden><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>Undecided <span class="of-strong" id="alert-elapsed"></span></span>
+          </div>
+          <button type="button" class="of-iconbtn" popovertarget="info-review" aria-label="How to review an alert" data-tip="Reviewing an alert" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+        </div>
+        <p id="health" class="t-status" role="status">Waiting for the service.</p>
+        <div class="t-actions">
+          <button id="confirm" class="of-btn of-btn--primary" type="button" disabled><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Confirm obstruction</button>
+          <button id="dismiss" class="of-btn of-btn--text" type="button" disabled>Dismiss alert</button>
+        </div>
+        <p id="decision" class="t-decision" role="status"></p>
+      </section>
+
+      <p id="message" class="of-card t-toast" role="status"></p>
+    </div>
+
+    <div class="t-tools of-card" id="tools">
+      <button type="button" class="of-iconbtn" id="view" aria-label="Turn the view with the arrow keys, press to reset it" data-tip="Drag to turn, press to reset" data-tip-pos="start"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15.194 13.707 3.814 1.86-1.86 3.814"/><path d="M16.472 7.528A5 10 0 1 0 13 21.798"/><path d="M21.798 11A10 5 0 1 0 19 15.57"/></svg></button>
+      <button type="button" class="of-iconbtn" popovertarget="info-data" aria-label="Data sent" data-tip="Data sent" data-tip-pos="start"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></button>
+    </div>
+
+    <div class="t-dock" id="dock" hidden>
+      <section class="of-card of-card--pad t-chart" aria-label="Samples">
+        <div class="t-chart__head">
+          <span class="of-pill of-pill--measured" id="measured" hidden><svg class="of-measuredmark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="3.6"/></svg>Measured</span>
+          <p id="origin" class="t-origin"></p>
+          <p id="summary" class="of-label t-summary"></p>
+          <p id="export-status" class="of-card t-toast t-flash" role="status"></p>
+          <span class="t-chart__end">
+            <a class="of-iconbtn of-iconbtn--label" id="score" href="https://github.com/naimkatiman/omniflow-camera-benchmark/tree/benchmark/evaluation" aria-label="Score a reviewed recording" hidden><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>Scoring</a>
+            <button id="export-log" type="button" class="of-iconbtn of-iconbtn--label" aria-label="Download supervisor log (CSV)" hidden><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Log CSV</button>
+            <button id="download" type="button" class="of-iconbtn of-iconbtn--label" aria-label="Download trial results (CSV)" disabled hidden><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Results CSV</button>
+          </span>
+        </div>
+        <div class="t-plot" id="plot" role="img" aria-label="No samples yet"></div>
+      </section>
+
+      <section class="of-card of-card--pad t-readings" id="readings" aria-label="Readings" hidden>
+        <dl class="of-tiles" id="sender-tiles" hidden>
+          <div class="of-tile"><dt class="of-tile__label" data-tip="Source frame" data-tip-pos="above">Frame<svg class="of-measuredmark" viewBox="0 0 10 10" role="img" aria-label="measured"><circle cx="5" cy="5" r="3.6"/></svg></dt><dd class="of-tile__num" id="frame">–</dd></div>
+          <div class="of-tile"><dt class="of-tile__label" data-tip="Latest HTTP round trip" data-tip-pos="above">Round trip<svg class="of-measuredmark" viewBox="0 0 10 10" role="img" aria-label="measured"><circle cx="5" cy="5" r="3.6"/></svg></dt><dd class="of-tile__num"><span id="sender-rtt">–</span><span class="of-tile__unit"> ms</span></dd></div>
+          <div class="of-tile"><dt class="of-tile__label" data-tip="Samples acknowledged" data-tip-pos="above">Acknowledged<svg class="of-measuredmark" viewBox="0 0 10 10" role="img" aria-label="measured"><circle cx="5" cy="5" r="3.6"/></svg></dt><dd class="of-tile__num"><span id="acked">0</span><span class="of-tile__unit" id="acked-of"></span></dd></div>
+          <div class="of-tile"><dt class="of-tile__label" data-tip="Server receipt" data-tip-pos="above">Receipt<svg class="of-measuredmark" viewBox="0 0 10 10" role="img" aria-label="measured"><circle cx="5" cy="5" r="3.6"/></svg></dt><dd class="of-tile__num t-time" id="receipt">–</dd></div>
+        </dl>
+        <dl class="of-tiles" id="viewer-tiles" hidden>
+          <div class="of-tile"><dt class="of-tile__label" data-tip="Checkout zone" data-tip-pos="above">Checkout<svg class="of-measuredmark" viewBox="0 0 10 10" role="img" aria-label="measured"><circle cx="5" cy="5" r="3.6"/></svg></dt><dd class="of-tile__num" id="queue">–</dd></div>
+          <div class="of-tile"><dt class="of-tile__label" data-tip="Passage zone" data-tip-pos="above">Passage<svg class="of-measuredmark" viewBox="0 0 10 10" role="img" aria-label="measured"><circle cx="5" cy="5" r="3.6"/></svg></dt><dd class="of-tile__num" id="passage">–</dd></div>
+          <div class="of-tile"><dt class="of-tile__label" data-tip="Age since receipt" data-tip-pos="above">Age<svg class="of-measuredmark" viewBox="0 0 10 10" role="img" aria-label="measured"><circle cx="5" cy="5" r="3.6"/></svg></dt><dd class="of-tile__num"><span id="age">–</span><span class="of-tile__unit"> s</span></dd></div>
+          <div class="of-tile"><dt class="of-tile__label" data-tip="Previous sender HTTP round trip" data-tip-pos="above">Round trip<svg class="of-measuredmark" viewBox="0 0 10 10" role="img" aria-label="measured"><circle cx="5" cy="5" r="3.6"/></svg></dt><dd class="of-tile__num"><span id="viewer-rtt">–</span><span class="of-tile__unit"> ms</span></dd></div>
+        </dl>
+      </section>
+    </div>
   </main>
-  <footer><a href="https://github.com/naimkatiman/omniflow-camera-benchmark#readme">Field trial instructions</a><a href="https://omniflow-camera-benchmark.pages.dev/benchmark.html">Lisbon benchmark</a></footer>
+
+  <svg class="t-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="of-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#8A93A0" opacity="0.28"/><rect width="1.6" height="4" fill="#8A93A0"/></pattern></defs></svg>
+
+  <div id="info-pairing" popover class="of-pop of-card">
+    <h3 class="of-title">Pair two devices</h3>
+    <p class="of-soft">Pair a sender with a supervisor to measure how quickly zone counts reach the service and how long a response takes.</p>
+    <p class="of-soft">Create a 30-minute session on the supervisor’s device, then open its private sender link on the phone. Keep the supervisor view open to review an alert.</p>
+  </div>
+  <div id="info-links" popover class="of-pop of-card">
+    <h3 class="of-title">Private pairing links</h3>
+    <p class="of-soft">Share the sender link with the phone or edge device. Keep the supervisor link with the person authorised to record decisions. Use one sender per session.</p>
+  </div>
+  <div id="info-sender" popover class="of-pop of-card">
+    <h3 class="of-title">Phone sender</h3>
+    <p class="of-soft">Replay sampled RF-DETR counts from the Lisbon camera clip at one sample per second. The two demo zones represent checkout and passage. The clip has no verified checkout queue.</p>
+    <p class="of-soft">For a mobile 5G trial, switch off Wi-Fi, check that the phone shows 5G and keep this tab open. The operator declares the radio connection. The browser measures the HTTP round trip.</p>
+  </div>
+  <div id="info-review" popover class="of-pop of-card">
+    <h3 class="of-title">Supervisor view</h3>
+    <p class="of-soft">For a candidate alert, inspect the location and record whether the floor team confirms the blockage.</p>
+    <p class="of-soft">After the take ends, download the log before this session expires. It includes observations, alert times and floor decisions.</p>
+  </div>
+  <div id="info-data" popover class="of-pop of-card">
+    <h3 class="of-title">Data sent</h3>
+    <p class="of-soft">The trial sends aggregate counts and connection metadata. Recorded inputs include a file fingerprint and clip time so reviewers can match the log to local footage. The relay keeps the observation and decision log for the session’s 30-minute lifetime. Video stays on the source device.</p>
+  </div>
 </body>
 </html>

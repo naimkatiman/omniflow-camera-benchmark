@@ -1,6 +1,7 @@
 """Send local RF-DETR person counts to a paired OmniFlow supervisor."""
 import argparse
 import getpass
+import hashlib
 import http.client
 import json
 import math
@@ -102,7 +103,7 @@ def frames(video, camera):
                         continue
                     observed = round((wall + captured - started) * 1000)
                     with ready:
-                        latest = frame, observed
+                        latest = frame, observed, round(elapsed * 1000)
                         ready.notify()
         except Exception as exc:
             error = exc
@@ -167,6 +168,10 @@ def main():
     if raw is None:
         raw = getpass.getpass("Sender pairing URL: ") if sys.stdin.isatty() else sys.stdin.readline()
     endpoint = paired_endpoint(raw)
+    clip_id = None
+    if args.video is not None:
+        with args.video.open("rb") as source_file:
+            clip_id = hashlib.file_digest(source_file, "sha256").hexdigest()
 
     import torch
     from rfdetr import RFDETRNano
@@ -180,13 +185,15 @@ def main():
     samples = frames(args.video, args.camera)
     try:
         with torch.inference_mode():
-            for frame, observed in samples:
+            for frame, observed, media_time_ms in samples:
                 queue, passage = counts(model, frame, (q, p))
                 if time.time() * 1000 - observed > 9000:
                     print("Skipped a stale observation.", flush=True)
                     continue
                 event = dict(seq=seq, observedAt=observed, queueCount=queue, passageCount=passage,
                              source=source_name, network=args.network, priorRttMs=rtt)
+                if clip_id is not None:
+                    event.update(clipId=clip_id, mediaTimeMs=media_time_ms)
                 seq += 1
                 try:
                     status, latency = send(endpoint, event)

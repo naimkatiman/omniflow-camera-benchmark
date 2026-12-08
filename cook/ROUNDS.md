@@ -19,6 +19,7 @@ Made without asking, one line each.
 - 12:06 No paid image generation for 3D targets. Mobbin sets the interface bar, the art direction rubric sets the 3D bar.
 - 12:08 Built in d:/Ai/ainxt-research/omniflow with a local git repo, nothing pushed.
 - 12:10 The deck wins over the older research where they disagree on scope: five journey stages in one store, with the checkout spill into the walkway as the hero incident.
+- 12:40 Blender is in after the user said to install it (supersedes the 12:06 line). Use: baked soft sky light on the static store, bevelled hero props, and Cycles target renders of each shot that give critics a 3D reference. Assets stay script-made (bpy), no downloaded models.
 - 12:15 Compare mode shows two physical models side by side on the same table instead of a split screen, because it suits the scale-model idea and needs one camera.
 
 ## User feedback inbox
@@ -26,5 +27,6 @@ Made without asking, one line each.
 Exact words. Close an item only when a still or clip proves it.
 - 12:00 "focusing on the ui/ 3d interactive ... instead of too many readeable text" | all rounds | open, proof: word budget gate
 - 12:00 "your benchmark of 9/10 is to low compare to the reference. please proceed with loop until you hit 9.9/10" | all rounds | open
+- 12:38 "install blender and keep looping until 9.9" | round 2 onward | open, proof: a still lit by the Blender bake plus a Cycles target render per shot
 
 ---

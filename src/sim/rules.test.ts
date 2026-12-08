@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RULE_KEYS, type RuleKey } from './controlState'
+import { NODE, RULE_KEYS, type RuleKey } from './controlState'
 import { STORE_CAPACITY, ZONES } from './layout'
 import { RULES } from './params'
 import { RULE_INFO, areaStale, confidenceOf, spillAt, symptomOf, tickRule } from './rules'
@@ -110,15 +110,35 @@ describe('what counts as a symptom', () => {
     expect(symptomOf(w, 'fit').on).toBe(true)
   })
 
-  it('enter: the five minute store forecast at or over capacity', () => {
+  it('enter: the limit inside the five minute forecast band, before the forecast itself gets there', () => {
     const w = quietWorld()
-    w.control.fc.store5 = STORE_CAPACITY - 1
+    const fc = w.control.fc
+    // The forecast says 104 of 120: on its own no warning. Its 10 to 90 percent band decides.
+    fc.store5 = STORE_CAPACITY - 16
+    fc.storeHi = STORE_CAPACITY - 1
     expect(symptomOf(w, 'enter').on).toBe(false)
-    w.control.fc.store5 = STORE_CAPACITY
+    fc.storeHi = STORE_CAPACITY
     expect(symptomOf(w, 'enter').on).toBe(true)
-    w.control.fc.store5 = STORE_CAPACITY * RULES.enter.clearShare
+    fc.storeHi = STORE_CAPACITY * RULES.enter.clearShare
     expect(symptomOf(w, 'enter').on).toBe(false)
     expect(symptomOf(w, 'enter').still).toBe(true)
+    fc.storeHi = STORE_CAPACITY * RULES.enter.clearShare - 1
+    expect(symptomOf(w, 'enter').still).toBe(false)
+  })
+
+  it('enter: a band that is wide only because the door count is old starts nothing', () => {
+    const w = quietWorld()
+    const { fc, obs } = w.control
+    fc.store5 = STORE_CAPACITY - 30
+    fc.storeHi = STORE_CAPACITY + 40
+    expect(symptomOf(w, 'enter').on).toBe(true)
+    // The same band read ten seconds after the last door count: its width is the missing data, not the crowd.
+    w.timeS = 10
+    obs.capS[NODE.door] = 0
+    expect(symptomOf(w, 'enter').on).toBe(false)
+    // The forecast itself at the limit still counts, whatever the age of the data.
+    fc.store5 = STORE_CAPACITY
+    expect(symptomOf(w, 'enter').on).toBe(true)
   })
 })
 

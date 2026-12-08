@@ -250,13 +250,16 @@ export interface HistorySim {
   blockedS: number[]
   overAS: number[]
   fitLongS: number[]
+  /** Seconds the entrance rule's symptom has held: the store forecast at its limit. */
+  enterS: number[]
   payQueue: number[]
   zoneA: number[]
-  zoneC: number[]
+  fitQueue: number[]
   inside: number[]
   blockedTotalS: number
   overATotalS: number
   fitLongTotalS: number
+  enterTotalS: number
 }
 
 /** Since when each kind of demand has been low, or -1, for sending people back to the floor. */
@@ -349,8 +352,8 @@ export function createControl(policy: Policy, link: LinkProfileId, spillThreshol
     want: RULE_KEYS.map(() => null),
     scores: RULE_KEYS.map(() => null),
     hist: {
-      t: [], blockedS: [], overAS: [], fitLongS: [], payQueue: [], zoneA: [], zoneC: [], inside: [],
-      blockedTotalS: 0, overATotalS: 0, fitLongTotalS: 0,
+      t: [], blockedS: [], overAS: [], fitLongS: [], enterS: [], payQueue: [], zoneA: [], fitQueue: [], inside: [],
+      blockedTotalS: 0, overATotalS: 0, fitLongTotalS: 0, enterTotalS: 0,
     },
     release: { counterSinceS: -1, marshalSinceS: -1, attendantSinceS: -1 },
     events: [],

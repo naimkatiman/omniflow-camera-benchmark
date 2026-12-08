@@ -114,6 +114,8 @@ export type StaffDuty =
   | 'verify' // checking a vacated fitting room
   | 'inspect' // looking at an area in person
   | 'sign' // walking to the customer sign and switching it
+  | 'door' // walking to the entrance to hold the door
+  | 'host' // holding the door: watching the way in, and pacing it once the store is at its limit
   | 'back' // walking back to the post after a round or a look
   | 'closing' // finishing the last customer before leaving a counter
 
@@ -236,6 +238,11 @@ export interface World {
   /** Time of the next arrival at the entrance (already drawn). */
   nextArrivalS: number
   shoppers: Shopper[]
+  /**
+   * People the door host is holding outside while the store is at its limit, in the order they arrived. They are
+   * not inside: no zone, no sensor and no view counts them until they are let in.
+   */
+  outside: Shopper[]
   staff: StaffMember[]
   /** Shopper id standing at each browsing spot, 0 when free. */
   spotUser: Int32Array

@@ -291,6 +291,15 @@ export const RULES = {
   browse: { onS: 20, offS: 45, clearBelowCapacityBy: 2, roomInBBelowShare: 0.7 },
   /** A vacated room "sits in reset" once nobody has checked it for resetSitsS. */
   fit: { queueAt: 4, clearAt: 2, onS: 30, offS: 45, resetSitsS: 25 },
+  /**
+   * The entrance warning. It is on once the limit (`atShare` of the store limit) lies inside the 10 to 90 percent
+   * band of the 5 minute forecast, that is, once the forecast gives the store at least a 1 in 10 chance of reaching
+   * its limit within 5 minutes, and clear once the top of the band is back under `clearShare` of the limit. Waiting
+   * for the forecast itself to cross the limit leaves no time to act: in this scenario it gets there at the peak
+   * or not at all (seeds 7 and 101 to 110 with nobody acting: never for the 15 s the rule asks). Measured with the
+   * band, manual mode: raised in 7 of the 11 seeds, at seed 7 at 812 s with 72 inside, 115 s before the peak of 91;
+   * in the other 4 the store peaks at 69 to 79 of 120 and nothing is raised. Design values.
+   */
   enter: { onS: 15, offS: 60, atShare: 1, clearShare: 0.92 },
   staff: { acceptWithinS: 60 },
   /** "Watch 60 s" returns the incident to the manager after this long. */
@@ -354,6 +363,28 @@ export const RELEASE = {
   attendantForS: 150,
   /** The customer sign is stood down once zone A has stayed below its clear level this long. */
   signForS: 120,
+  /** Whoever holds the door goes back to their post once the entrance warning has stayed clear this long, seconds. */
+  doorForS: 90,
+} as const
+
+/**
+ * The entrance. The deck asks for entry flow to be reviewed "under approved safety procedures" and names none, so
+ * the procedure here is an assumption of this build, and the simplest one: nothing is held back below the limit.
+ */
+export const ENTRY = {
+  /**
+   * With a member of staff holding the door, newcomers wait outside while the store holds this share of its limit
+   * and come in as others leave: one out, one in (assumption; share of the store limit of 120). Nobody waiting
+   * outside gives up (assumption).
+   */
+  holdAtShare: 1,
+  /**
+   * The door is the first job given up when staff run short: nobody holds it as the last person on the floor.
+   * Only with the store itself at this share of its limit does the door come before walking the floor (design).
+   */
+  doorFirstAtShare: 0.9,
+  /** People come through the door at least this far apart, centre to centre, metres (design: a pace, not shoulder to shoulder). */
+  spacingM: 0.75,
 } as const
 
 export const SIGN = {

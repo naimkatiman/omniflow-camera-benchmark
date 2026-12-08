@@ -7,12 +7,12 @@ import { drawNextArrival } from './arrivals'
 import { arriveAtCheckout, beginService, finishPaying, stepCheckout } from './checkout'
 import { arriveAtFitting, leaveRoom, onFittingArrive, stepFitting } from './fitting'
 import { aimAtExit, aimAtJoinPoint, beginDwell, beginStop, createShopper, endDwell } from './journey'
-import { ENTRANCE, type Pt } from './layout'
+import { ENTRANCE, STORE_CAPACITY, type Pt } from './layout'
 import { rebuildCrowd } from './crowd'
 import { turnToward, walk } from './movement'
-import { DT_S, MOVE, QUEUE, SIGN } from './params'
+import { DT_S, ENTRY, MOVE, QUEUE, SIGN } from './params'
 import { FIT_SLOTS, fitJoinPoint, payJoinPoint, payJoinReached, payPath, paySlots, slotAt, stepQueue } from './queues'
-import { stepStaff } from './staff'
+import { doorHosted, stepStaff } from './staff'
 import { measureWalkway, notePass } from './walkway'
 import {
   FIT_IN_ROOM, PAY_SERVE, PH, SUB_DWELL, ZONE_B, indexShoppers, type Shopper, type World,
@@ -26,38 +26,70 @@ const SPEED_AVG_GAIN = DT_S / MOVE.stationaryTauS
 const DOOR_SHIFT_M = 0.12
 const DOOR_SHIFTS = 48
 
-function standsClear(w: World, self: Shopper, x: number, z: number): boolean {
-  for (const o of w.shoppers) {
-    if (o !== self && Math.hypot(o.x - x, o.z - z) < MOVE.keepApartM + 0.02) return false
-  }
-  for (const o of w.staff) if (Math.hypot(o.x - x, o.z - z) < MOVE.keepApartM + 0.02) return false
+/** Two bodies never share a place: the least room a newcomer is ever given, metres. */
+const DOOR_BODY_M = MOVE.keepApartM + 0.02
+
+function standsClear(w: World, self: Shopper, x: number, z: number, gap: number): boolean {
+  for (const o of w.shoppers) if (o !== self && Math.hypot(o.x - x, o.z - z) < gap) return false
+  for (const o of w.staff) if (Math.hypot(o.x - x, o.z - z) < DOOR_BODY_M) return false
   return true
 }
 
-/**
- * Two people cannot come through the door in the same place at the same
- * moment: a newcomer whose place is taken steps in beside it, at the
- * nearest free place along the opening.
- */
-function placeInDoorway(w: World, s: Shopper): void {
-  if (standsClear(w, s, s.x, s.z)) return
+/** Moves a newcomer to the nearest place along the opening with `gap` to everyone else. False when there is none. */
+function stepIn(w: World, s: Shopper, gap: number): boolean {
+  if (standsClear(w, s, s.x, s.z, gap)) return true
   for (let n = 1; n <= DOOR_SHIFTS; n++) {
     const x = s.x + Math.ceil(n / 2) * DOOR_SHIFT_M * (n % 2 === 1 ? 1 : -1)
-    if (x < ENTRANCE.x0 + MOVE.bodyRadiusM || x > ENTRANCE.x1 - MOVE.bodyRadiusM || !standsClear(w, s, x, s.z)) continue
+    if (x < ENTRANCE.x0 + MOVE.bodyRadiusM || x > ENTRANCE.x1 - MOVE.bodyRadiusM || !standsClear(w, s, x, s.z, gap)) continue
     s.x = x
     s.prevX = x
-    return
+    return true
   }
+  return false
 }
 
+/**
+ * People come through the door a pace apart (ENTRY.spacingM), not shoulder
+ * to shoulder: a newcomer whose place is taken steps in beside it, at the
+ * nearest place along the opening that leaves a pace to everyone already
+ * there. Only when the whole opening is that busy do they come in closer,
+ * and never in a place someone else is standing in.
+ */
+export function placeInDoorway(w: World, s: Shopper): void {
+  if (!stepIn(w, s, ENTRY.spacingM)) stepIn(w, s, DOOR_BODY_M)
+}
+
+function comeIn(w: World, s: Shopper): void {
+  w.shoppers.push(s)
+  w.tally.entered++
+  beginStop(w, s)
+}
+
+/**
+ * Arrivals. Normally everyone walks straight in. While a member of staff
+ * holds the door (prepare_peak) and the store is at its limit, newcomers
+ * wait outside in the order they arrived and come in one for each person
+ * who leaves (ENTRY in params.ts). Whoever is outside when the host goes
+ * comes in next, a pace apart, ahead of anyone arriving after them.
+ */
 function admitArrivals(w: World): void {
+  const held = doorHosted(w)
+  const limit = STORE_CAPACITY * ENTRY.holdAtShare
   while (w.nextArrivalS <= w.timeS) {
+    // Drawn on arrival whether or not they get in at once, so the random streams do not depend on the door.
     const s = createShopper(w)
-    w.shoppers.push(s)
-    placeInDoorway(w, s)
-    w.tally.entered++
-    beginStop(w, s)
+    if (w.outside.length > 0 || (held && w.shoppers.length >= limit)) w.outside.push(s)
+    else {
+      placeInDoorway(w, s)
+      comeIn(w, s)
+    }
     drawNextArrival(w)
+  }
+  while (w.outside.length > 0 && (!held || w.shoppers.length < limit)) {
+    const s = w.outside[0]
+    if (!stepIn(w, s, ENTRY.spacingM)) break
+    w.outside.shift()
+    comeIn(w, s)
   }
 }
 

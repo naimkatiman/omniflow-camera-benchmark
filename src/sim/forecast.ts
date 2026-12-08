@@ -15,7 +15,7 @@ import { rateVariance, ratePerMin } from './estimate'
 import { CLEAR_WIDTH_AMBER_M, COUNTERS, ZONES, ZONE_ORDER } from './layout'
 import { ageOfNode, observedFittingCount } from './observe'
 import { FORECAST } from './params'
-import { paySlots, slotsInThroughRoute } from './queues'
+import { inThroughRoute, paySlots } from './queues'
 import type { QueueLayout, ZoneForecast, ZoneState } from './types'
 import { ZONE_A, ZONE_B, ZONE_C, ZONE_D, type World } from './world'
 import { ZONE_NUMBER, checkoutState, fillState, fittingState, storeState } from './zones'
@@ -50,9 +50,13 @@ export function bandHalfWidth(
 
 /** Queue length at which `threshold` members stand in the walkway. Infinite for a layout that never reaches it. */
 export function spillLength(layout: QueueLayout, threshold: number): number {
-  const slots = paySlots(layout)
   if (threshold <= 0) return 0
-  for (let n = 1; n <= slots.length; n++) if (slotsInThroughRoute(slots, n) >= threshold) return n
+  const slots = paySlots(layout)
+  let count = 0
+  for (let n = 0; n < slots.length; n++) {
+    if (inThroughRoute(slots[n][0], slots[n][1])) count++
+    if (count >= threshold) return n + 1
+  }
   return Infinity
 }
 

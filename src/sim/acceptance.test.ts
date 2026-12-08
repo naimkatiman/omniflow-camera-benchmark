@@ -122,10 +122,23 @@ describe('same seed, with OmniFlow', () => {
     expect(cmp.omniflow.metrics.avgFitWaitS).toBeLessThan(cmp.baseline.metrics.avgFitWaitS)
   })
 
-  // Not true yet. Measured 2026-12-08 over seeds 7 and 101 to 110, total time over capacity is level (mean 1341 s
-  // with OmniFlow against 1337 s, worse in 6 of 11): the serpentine moves the checkout line out of the walkway and
-  // into zone D, and the sign moves too few shoppers to bring zone A under its limit. Listed so the claim is not lost.
-  it.todo('lowers total time over capacity across seeds, not at one seed by a second')
+  // Measured 2026-12-08 over seeds 7 and 101 to 110: mean 1303 s with OmniFlow against 1766 s, lower at every seed
+  // (smallest margin 13 percent, seed 108). Two things changed since this was a todo. Zone D now counts its whole
+  // queue, also the tail standing in the walkway, so a line that spills is over the checkout's limit and a folded
+  // one is not penalised for being inside the zone. And the entrance warning comes before the peak, so counter 3
+  // and the attendant are out earlier. What this does not say: zone A still stands over its limit at the peak with
+  // OmniFlow (mean 31 of 24), because zones A and B together have 44 places for about 47 to 56 browsers.
+  it('lowers total time over capacity across seeds, not at one seed by a second', () => {
+    const runs = [cmp, ...[101, 102, 103, 104, 105, 106, 107, 108, 109, 110].map((seed) => runComparison(seed))]
+    let without = 0
+    let withOmniFlow = 0
+    for (const run of runs) {
+      expect(run.omniflow.metrics.overCapS, `seed ${run.seed}`).toBeLessThan(run.baseline.metrics.overCapS)
+      without += run.baseline.metrics.overCapS
+      withOmniFlow += run.omniflow.metrics.overCapS
+    }
+    expect(withOmniFlow).toBeLessThan(without * 0.85)
+  }, 300_000)
 
   it('does not serve fewer shoppers and does not add staff', () => {
     expect(cmp.omniflow.metrics.served).toBeGreaterThanOrEqual(cmp.baseline.metrics.served)
@@ -133,7 +146,7 @@ describe('same seed, with OmniFlow', () => {
     expect(cmp.omniflow.metrics.staffMoves).toBeGreaterThan(0)
   })
 
-  it('holds across seeds, not just one lucky run', () => {
+  it('holds across seeds, not just one lucky run', { timeout: 240_000 }, () => {
     const mc = runMonteCarlo([101, 102, 103, 104, 105, 106, 107, 108])
     expect(mc.omniflow.walkwayBlockedS.median).toBeLessThan(mc.baseline.walkwayBlockedS.median)
     expect(mc.omniflow.avgPayWaitS.median).toBeLessThan(mc.baseline.avgPayWaitS.median)

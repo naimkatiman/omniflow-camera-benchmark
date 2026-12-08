@@ -222,8 +222,14 @@ export interface Incident {
    * Metric is queue length for pay, head count otherwise.
    */
   receipt: { predicted: number[]; noAction: number[]; actual: number[] } | null
-  /** Filled once verified: 2 minutes before against 2 minutes after the action took effect. */
-  outcome: { blockedSBefore: number; blockedSAfter: number; peakBefore: number; peakAfter: number } | null
+  /**
+   * Filled once verified: 2 minutes before against 2 minutes after the action took effect, on the rule's own measure.
+   * blockedS is seconds the rule's symptom held (walkway obstructed for pay, zone A over its limit for browse, a
+   * fitting queue of four or more for fit, the entrance warning on for enter); peak is the queue length for pay and
+   * fit and the head count otherwise. `improved` is the verdict: fewer symptom seconds after than before, or as many
+   * with a lower peak.
+   */
+  outcome: { blockedSBefore: number; blockedSAfter: number; peakBefore: number; peakAfter: number; improved: boolean } | null
 }
 
 export type LinkProfileId = '5g' | '4g' | 'poor4g' | 'wifi'

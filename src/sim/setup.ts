@@ -112,6 +112,7 @@ export function createWorld(config: SimConfig): World {
     nextShopperId: 1,
     nextArrivalS: 0,
     shoppers: [],
+    outside: [],
     staff,
     spotUser: new Int32Array(SPOTS.length),
     fitting: createFitting(),

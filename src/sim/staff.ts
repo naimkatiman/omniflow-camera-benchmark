@@ -98,6 +98,8 @@ export function nearestFreeStaff(w: World, task: StaffTask, exclude: string | nu
   let bestD = Infinity
   for (const s of w.staff) {
     if (s.task !== 'floor' || s.taskState !== 'working' || s.incidentId !== null || s.id === exclude) continue
+    // Whoever holds the door is not free for a posting: the door would be left without a word.
+    if (s.duty === 'host' || s.duty === 'door') continue
     if (assignBlocker(w, s, task) !== null) continue
     const d = Math.hypot(s.x - at[0], s.z - at[1])
     if (d < bestD) { bestD = d; best = s }
@@ -215,15 +217,21 @@ export function returnToFloor(w: World, staffId: string): AssignResult {
   return { ok: true }
 }
 
-/** A short job away from the post: look at a place in person, or switch the customer sign. */
-export type Errand = 'inspect' | 'sign'
+/**
+ * A job away from the post that leaves the person on the floor task: look at a place in person, switch the
+ * customer sign, or go and hold the door.
+ */
+export type Errand = 'inspect' | 'sign' | 'door'
 
 /** The floor member nearest a point who is standing at their post and free to run an errand, or null. */
-export function nearestFloorStaff(w: World, at: Pt, exclude: string | null = null): StaffMember | null {
+export function nearestFloorStaff(
+  w: World, at: Pt, exclude: string | null = null, alsoNot: readonly string[] = [],
+): StaffMember | null {
   let best: StaffMember | null = null
   let bestD = Infinity
   for (const s of w.staff) {
     if (s.task !== 'floor' || s.taskState !== 'working' || s.incidentId !== null || s.id === exclude) continue
+    if (alsoNot.includes(s.id)) continue
     if (s.duty !== 'post' && s.duty !== 'back') continue
     const d = Math.hypot(s.x - at[0], s.z - at[1])
     if (d < bestD) { bestD = d; best = s }
@@ -258,7 +266,7 @@ export function assignErrand(
 /** Calls an errand off before or while it is walked: the person goes back to their post. */
 export function cancelErrand(w: World, staffId: string): void {
   const s = staffById(w, staffId)
-  if (s === null || (s.duty !== 'inspect' && s.duty !== 'sign')) return
+  if (s === null || (s.duty !== 'inspect' && s.duty !== 'sign' && s.duty !== 'door' && s.duty !== 'host')) return
   s.incidentId = null
   s.taskState = 'working'
   s.duty = 'back'
@@ -268,7 +276,7 @@ export function cancelErrand(w: World, staffId: string): void {
 function startTravel(w: World, s: StaffMember): void {
   s.taskState = 'moving'
   // An errand already has its route to the place: only a posting is walked to its station.
-  if (s.duty === 'inspect' || s.duty === 'sign') return
+  if (s.duty === 'inspect' || s.duty === 'sign' || s.duty === 'door') return
   const at = stationOf(w, s, s.task)
   s.path = navFor(w.checkout.layout).route([s.x, s.z], at)
   s.duty = 'travel'
@@ -321,8 +329,15 @@ function finishSetup(w: World, s: StaffMember): void {
   } else if (s.task === 'queue_marshal') setQueueLayout(w, 'serpentine')
 }
 
-/** The errand is done: the sign is switched if that was the errand, and the person heads back to their post. */
+/**
+ * The errand is done: the sign is switched if that was the errand, and the person heads back to their post.
+ * Someone sent to the door has only just started: from here they hold it until they are stood down.
+ */
 function finishErrand(w: World, s: StaffMember): void {
+  if (s.duty === 'door') {
+    s.duty = 'host'
+    return
+  }
   if (s.duty === 'sign') switchSign(w)
   s.incidentId = null
   s.duty = 'back'
@@ -331,7 +346,29 @@ function finishErrand(w: World, s: StaffMember): void {
 
 /** True once a member of staff has reached the place of their task and it is waiting to be marked ready. */
 export function onSite(s: StaffMember): boolean {
-  return s.taskState === 'working' && (s.duty === 'setup' || s.duty === 'sign')
+  return s.taskState === 'working' && (s.duty === 'setup' || s.duty === 'sign' || s.duty === 'door')
+}
+
+/** True while a member of staff is holding the door. */
+export function doorHosted(w: World): boolean {
+  for (const s of w.staff) if (s.duty === 'host') return true
+  return false
+}
+
+/** True once someone holds the door or has been sent to. */
+export function doorTaken(w: World): boolean {
+  for (const s of w.staff) if (s.duty === 'host' || s.duty === 'door') return true
+  return false
+}
+
+/** Stands the door host down, back to their post. Returns their role id, or null when nobody held the door. */
+export function releaseDoor(w: World): string | null {
+  for (const s of w.staff) {
+    if (s.duty !== 'host') continue
+    cancelErrand(w, s.id)
+    return s.id
+  }
+  return null
 }
 
 /** Seconds of set-up still to do before the task can honestly be called ready. Zero once it is only waiting for the word. */
@@ -346,7 +383,7 @@ export function setupLeftS(s: StaffMember): number {
 export function markReady(w: World, staffId: string): boolean {
   const s = staffById(w, staffId)
   if (s === null || !onSite(s)) return false
-  if (s.duty === 'sign') finishErrand(w, s)
+  if (s.duty === 'sign' || s.duty === 'door') finishErrand(w, s)
   else finishSetup(w, s)
   return true
 }
@@ -447,14 +484,24 @@ function stepOne(w: World, s: StaffMember, self: number): void {
     }
     case 'inspect':
     case 'sign':
+    case 'door':
       if (s.taskState === 'moving') {
         if (s.path.length > 0 && !walk(s, self)) break
         s.taskState = 'working'
-        s.timerS = s.duty === 'sign' ? SIGN.switchS + readyWaitS(s) : STAFF.inspectS
+        if (s.duty === 'sign') s.timerS = SIGN.switchS + readyWaitS(s)
+        else if (s.duty === 'door') {
+          // At the door there is nothing to set up: it is held from the moment they say so.
+          s.timerS = readyWaitS(s)
+          s.face = FACE_EAST
+        } else s.timerS = STAFF.inspectS
         break
       }
+      if (s.duty === 'door') turnToward(s, s.face)
       s.timerS -= DT_S
       if (s.timerS <= 0) finishErrand(w, s)
+      break
+    case 'host':
+      turnToward(s, s.face)
       break
     case 'back':
     case 'post': {
@@ -491,7 +538,7 @@ export function dispatchRoute(s: StaffMember): [number, number][] {
 
 /** Whether a posted member of staff has arrived and the task is in effect. */
 export function taskInEffect(w: World, s: StaffMember): boolean {
-  if (s.taskState !== 'working' || s.duty === 'setup') return false
+  if (s.taskState !== 'working' || s.duty === 'setup' || s.duty === 'door') return false
   const counter = counterIndexOf(s.task)
   if (counter >= 0) return w.checkout.counters[counter].state === 'open' && w.checkout.counters[counter].staffId === s.id
   if (s.task === 'queue_marshal') return w.checkout.layout === 'serpentine'

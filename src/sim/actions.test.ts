@@ -3,8 +3,9 @@ import { CANDIDATES, applyAction, planAction, planResend, withdrawTask } from '.
 import { cloneStore } from './cloneStore'
 import { RULE_KEYS } from './controlState'
 import { decideIncident, replyFromStaff } from './incidents'
-import { ZONES } from './layout'
-import { RELEASE, RULES, SIGN } from './params'
+import { ENTRANCE_HOST, MIN_FLOOR_COVERAGE, STORE_CAPACITY, ZONES } from './layout'
+import { ENTRY, RELEASE, RULES, SIGN } from './params'
+import { doorHosted } from './staff'
 import { CALM, SYMPTOM, openIncident, quietWorld, second, seconds, type Observe } from './testKit'
 import { ZONE_B, staffById, type StaffMember, type World } from './world'
 
@@ -181,40 +182,73 @@ describe('assign_fitting_attendant', () => {
 })
 
 describe('prepare_peak', () => {
-  it('opens counter 3 and posts an attendant: two moves, cashier first', () => {
+  it('starts at the entrance: someone to the door first, then counter 3 and an attendant', () => {
     const w = quietWorld()
     const plan = planAction(w, 'prepare_peak', 'enter')
-    expect(plan.staffMoves).toBe(2)
-    expect(CASHIERS).toContain(plan.staff[0])
-    expect(FITTERS).toContain(plan.staff[1])
+    expect(plan.staffMoves).toBe(3)
+    expect(CASHIERS).toContain(plan.staff[1])
+    expect(FITTERS).toContain(plan.staff[2])
+    expect(new Set(plan.staff).size).toBe(3)
     const sent = applyAction(w, 'prepare_peak', 'enter', 'inc-enter-1', false)
     expect(sent).toEqual(plan.staff)
-    expect(member(w, sent[0]).task).toBe('counter3')
-    expect(member(w, sent[1]).task).toBe('fitting')
-    expect(w.tally.staffMoves).toBe(2)
+    const host = member(w, sent[0])
+    // The door is part of the floor: whoever holds it keeps the floor task.
+    expect(host).toMatchObject({ task: 'floor', duty: 'door', taskState: 'assigned', incidentId: 'inc-enter-1' })
+    const end = host.path[host.path.length - 1]
+    expect(end).toEqual(ENTRANCE_HOST)
+    expect(member(w, sent[1]).task).toBe('counter3')
+    expect(member(w, sent[2]).task).toBe('fitting')
+    expect(w.tally.staffMoves).toBe(3)
   })
 
-  it('does whichever half is still possible', () => {
+  it('does whichever part is still possible', () => {
     const w = quietWorld()
     applyAction(w, 'open_counter_3', 'pay', null, false)
     const plan = planAction(w, 'prepare_peak', 'enter')
-    expect(plan.staffMoves).toBe(1)
-    expect(FITTERS).toContain(plan.staff[0])
+    expect(plan.staffMoves).toBe(2)
+    expect(FITTERS).toContain(plan.staff[1])
+    expect(plan.staff[0]).not.toBe(plan.staff[1])
   })
 
-  it('never empties the floor: with two people left only the counter is opened', () => {
+  it('never leaves the floor with nobody walking it: the door is the first part given up', () => {
     const w = quietWorld()
     onBreak(w, ['S3', 'S4'])
+    // Two on the floor, S1 and S2: one posting at most, and whoever is left walks the floor instead of holding the door.
     const plan = planAction(w, 'prepare_peak', 'enter')
-    expect(plan).toMatchObject({ feasible: true, staffMoves: 1, staff: ['S1'] })
-    expect(applyAction(w, 'prepare_peak', 'enter', null, false)).toEqual(['S1'])
-    expect(member(w, 'S2').task).toBe('floor')
+    expect(plan).toMatchObject({ feasible: true, staffMoves: 2 - MIN_FLOOR_COVERAGE })
+    const sent = applyAction(w, 'prepare_peak', 'enter', null, false)
+    expect(sent).toEqual(plan.staff)
+    const left = w.staff.filter((s) => s.task === 'floor')
+    expect(left.length).toBe(MIN_FLOOR_COVERAGE)
+    for (const s of left) expect(s.duty).toBe('post')
   })
 
-  it('already_active when both halves are in place', () => {
+  it('with the store itself close to its limit the door comes first, also for the last person on the floor', () => {
+    const w = quietWorld()
+    onBreak(w, ['S2', 'S3', 'S4'])
+    expect(planAction(w, 'prepare_peak', 'enter')).toMatchObject({ feasible: false, blocker: 'min_coverage' })
+    w.control.obs.inside = Math.ceil(STORE_CAPACITY * ENTRY.doorFirstAtShare)
+    const plan = planAction(w, 'prepare_peak', 'enter')
+    expect(plan).toMatchObject({ feasible: true, staffMoves: 1, staff: ['S1'] })
+  })
+
+  it('already_active when every part is in place', () => {
     const w = quietWorld()
     applyAction(w, 'prepare_peak', 'enter', null, false)
     expect(planAction(w, 'prepare_peak', 'enter')).toMatchObject({ feasible: false, blocker: 'already_active' })
+  })
+
+  it('the door host walks to the entrance, is ready after the grace period and stays there', () => {
+    const w = quietWorld()
+    const [id] = applyAction(w, 'prepare_peak', 'enter', null, true)
+    const host = member(w, id)
+    expect(doorHosted(w)).toBe(false)
+    until(w, CALM, () => host.duty === 'host')
+    expect(doorHosted(w)).toBe(true)
+    expect(Math.hypot(host.x - ENTRANCE_HOST[0], host.z - ENTRANCE_HOST[1])).toBeLessThan(1)
+    expect(host).toMatchObject({ task: 'floor', taskState: 'working' })
+    // Holding the door is not standing at a post: no errand or reset round takes the host away.
+    expect(planAction(w, 'verify_on_floor', 'enter').staff).not.toContain(id)
   })
 })
 
@@ -337,6 +371,50 @@ describe('sending people back when demand falls', () => {
     expect(s.task).toBe('fitting')
     seconds(w, 3, CALM)
     expect(s.task).toBe('floor')
+  })
+
+  it('the door host goes back to the floor once the store forecast has stayed clear', () => {
+    const w = quietWorld()
+    const busyDoor: Observe = (obs, fc) => { CALM(obs, fc); SYMPTOM.enter(obs, fc) }
+    const [id] = applyAction(w, 'prepare_peak', 'enter', null, true)
+    const host = member(w, id)
+    until(w, busyDoor, () => host.duty === 'host')
+    seconds(w, RELEASE.doorForS + 30, busyDoor)
+    expect(host.duty).toBe('host')
+    seconds(w, RELEASE.doorForS - 2, CALM)
+    expect(host.duty).toBe('host')
+    seconds(w, 4, CALM)
+    expect(host.duty).toBe('back')
+    expect(doorHosted(w)).toBe(false)
+    expect(w.control.events.filter((e) => e.type === 'released').map((e) => e.payload)).toContainEqual({ task: 'door', role: id })
+  })
+
+  it('the door is given up as soon as its host is the last person left on the floor', () => {
+    const w = quietWorld()
+    const busyDoor: Observe = (obs, fc) => { CALM(obs, fc); SYMPTOM.enter(obs, fc) }
+    const [id] = applyAction(w, 'prepare_peak', 'enter', null, true)
+    const host = member(w, id)
+    until(w, busyDoor, () => host.duty === 'host')
+    // Counter 3 and the attendant are out: one person still walks the floor, so the host stays.
+    seconds(w, 5, busyDoor)
+    expect(host.duty).toBe('host')
+    w.control.obs.spill = 2
+    expect(applyAction(w, 'reorganise_queue', 'pay', null, true).length).toBe(1)
+    seconds(w, 2, busyDoor)
+    expect(host.duty).toBe('back')
+    expect(w.control.events.filter((e) => e.type === 'released').map((e) => e.payload)).toContainEqual({ task: 'door', role: id })
+  })
+
+  it('but not while the store itself is close to its limit', () => {
+    const w = quietWorld()
+    const full: Observe = (obs, fc) => { CALM(obs, fc); SYMPTOM.enter(obs, fc); obs.inside = STORE_CAPACITY }
+    const [id] = applyAction(w, 'prepare_peak', 'enter', null, true)
+    const host = member(w, id)
+    until(w, full, () => host.duty === 'host')
+    w.control.obs.spill = 2
+    expect(applyAction(w, 'reorganise_queue', 'pay', null, true).length).toBe(1)
+    seconds(w, 5, full)
+    expect(host.duty).toBe('host')
   })
 
   it('the sign is stood down once zone A has stayed calm', () => {

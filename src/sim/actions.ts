@@ -9,13 +9,13 @@
  */
 import { ruleIndex, type RuleKey } from './controlState'
 import { logEvent } from './events'
-import { MIN_FLOOR_COVERAGE, SALE_SIGN } from './layout'
+import { ENTRANCE_HOST, MIN_FLOOR_COVERAGE, SALE_SIGN, STORE_CAPACITY } from './layout'
 import { setQueueLayout } from './checkout'
-import { RELEASE, SIGN } from './params'
+import { ENTRY, RELEASE, SIGN } from './params'
 import { RULE_INFO } from './rules'
 import {
-  acceptTask, assignBlocker, assignErrand, assignStaff, cancelErrand, floorCount, nearestFloorStaff, nearestFreeStaff,
-  returnToFloor,
+  acceptTask, assignBlocker, assignErrand, assignStaff, cancelErrand, doorTaken, floorCount, nearestFloorStaff,
+  nearestFreeStaff, releaseDoor, returnToFloor,
 } from './staff'
 import type { ActionId, StaffTask } from './types'
 import { ZONE_B, type StaffMember, type World } from './world'
@@ -106,17 +106,52 @@ function planSign(w: World, exclude: string | null): Plan {
   return s === null ? refuse('no_staff_available') : send(s)
 }
 
-/** Open counter 3 and post a fitting attendant ahead of the peak: whichever of the two is possible. */
-function planPeak(w: World, exclude: string | null): Plan {
+/**
+ * Someone to hold the door: to watch the way in, and to pace it if the store does reach its limit (ENTRY in
+ * params.ts). They stay on the floor task, so coverage is unaffected. Never one of the people in `alsoNot`.
+ */
+function planDoor(w: World, exclude: string | null, alsoNot: readonly string[]): Plan {
+  if (doorTaken(w)) return refuse('already_active')
+  const s = nearestFloorStaff(w, ENTRANCE_HOST, exclude, alsoNot)
+  if (s === null) return refuse('no_staff_available')
+  // Someone else must still be walking the floor once the postings in `alsoNot` have gone.
+  const walked = w.staff.some((o) => o !== s && o.task === 'floor' && !alsoNot.includes(o.id))
+  return walked || doorComesFirst(w) ? send(s) : refuse('min_coverage')
+}
+
+/**
+ * The door is the first job given up when staff run short: nobody holds it as the last person on the floor,
+ * unless the store itself is close to its limit (ENTRY.doorFirstAtShare). The watched store is judged on the
+ * door count the console has; a roll-out copy has no console and reads the floor.
+ */
+function doorComesFirst(w: World): boolean {
+  const inside = w.control.mode === 'live' ? w.control.obs.inside : w.shoppers.length
+  return inside >= STORE_CAPACITY * ENTRY.doorFirstAtShare
+}
+
+/** The three parts of preparing for the peak, each planned so that no person is named twice. */
+function peakParts(w: World, exclude: string | null): { door: Plan; lane: Plan; attendant: Plan } {
   const lane = planCounter3(w, exclude)
   let attendant = planAttendant(w, exclude)
   // The second posting must still leave the floor covered once the first has gone.
   if (lane.feasible && attendant.feasible && floorCount(w) - 2 < MIN_FLOOR_COVERAGE) attendant = refuse('min_coverage')
-  if (!lane.feasible && !attendant.feasible) {
-    const done = lane.blocker === 'already_open' && attendant.blocker === 'already_active'
-    return refuse(done ? 'already_active' : lane.blocker ?? 'no_staff_available')
+  return { door: planDoor(w, exclude, [...lane.staff, ...attendant.staff]), lane, attendant }
+}
+
+/**
+ * Ahead of the peak, starting at the entrance: someone to the door, counter 3 opened and a fitting attendant
+ * posted. Whichever of the three is possible; the door host is listed first.
+ */
+function planPeak(w: World, exclude: string | null): Plan {
+  const { door, lane, attendant } = peakParts(w, exclude)
+  if (!door.feasible && !lane.feasible && !attendant.feasible) {
+    const done = door.blocker === 'already_active' && lane.blocker === 'already_open' && attendant.blocker === 'already_active'
+    if (done) return refuse('already_active')
+    // Say what is still missing, not what is already done.
+    const missing = [lane.blocker, attendant.blocker, door.blocker].find((b) => b !== 'already_open' && b !== 'already_active')
+    return refuse(missing ?? 'no_staff_available')
   }
-  const staff = [...lane.staff, ...attendant.staff]
+  const staff = [...door.staff, ...lane.staff, ...attendant.staff]
   return { feasible: true, blocker: null, staffMoves: staff.length, staff }
 }
 
@@ -142,8 +177,9 @@ export function planAction(w: World, action: ActionId, rule: RuleKey, exclude: s
  * coverage is unchanged and only skill and availability matter.
  */
 export function planResend(w: World, action: ActionId, current: string | null): Plan {
-  const errand = action === 'redirect_to_b' || action === 'verify_on_floor'
-  const cashier = action === 'open_counter_3' || action === 'prepare_peak'
+  // Preparing for the peak starts with someone at the door, which anyone standing at their post can take.
+  const errand = action === 'redirect_to_b' || action === 'verify_on_floor' || action === 'prepare_peak'
+  const cashier = action === 'open_counter_3'
   const fitting = action === 'assign_fitting_attendant'
   for (const s of w.staff) {
     if (s.id === current || s.task !== 'floor' || s.taskState !== 'working' || s.incidentId !== null) continue
@@ -173,10 +209,10 @@ export function applyAction(
     case 'reorganise_queue': post(plan.staff[0], 'queue_marshal'); break
     case 'assign_fitting_attendant': post(plan.staff[0], 'fitting'); break
     case 'prepare_peak': {
-      // The plan lists the cashier first when both postings are possible.
-      const lane = planCounter3(w, exclude)
+      // In the plan's order: the door first. The host keeps the floor task, so the postings after it still pass coverage.
+      const { door, lane, attendant } = peakParts(w, exclude)
+      if (door.feasible && assignErrand(w, door.staff[0], 'door', ENTRANCE_HOST, incidentId, autoAccept).ok) sent.push(door.staff[0])
       if (lane.feasible) post(lane.staff[0], 'counter3')
-      const attendant = planAttendant(w, exclude)
       if (attendant.feasible) post(attendant.staff[0], 'fitting')
       break
     }
@@ -196,7 +232,7 @@ export function applyAction(
 export function withdrawTask(w: World, staffId: string): void {
   const s = w.staff.find((m) => m.id === staffId)
   if (s === undefined) return
-  if (s.duty === 'inspect' || s.duty === 'sign') cancelErrand(w, staffId)
+  if (s.duty === 'inspect' || s.duty === 'sign' || s.duty === 'door' || s.duty === 'host') cancelErrand(w, staffId)
   else if (s.task !== 'floor') returnToFloor(w, staffId)
   s.incidentId = null
 }
@@ -266,5 +302,18 @@ export function stepReleases(w: World): void {
     w.sign.armed = false
     w.sign.active = false
     logEvent(w, 'console', 'released', 'A', { task: 'sign' })
+  }
+
+  // The door host goes back to the floor once the store forecast has stayed clear of its limit, and at once when
+  // every other floor member has been posted elsewhere: one person always walks the floor.
+  const host = w.staff.find((s) => s.duty === 'host')
+  if (host !== undefined && !heldByOpenIncident(w, host.id)) {
+    const enter = ctl.rules[ruleIndex('enter')]
+    const calm = enter.incidentId === null && enter.clearSinceS >= 0 && now - enter.clearSinceS >= RELEASE.doorForS
+    const alone = !w.staff.some((s) => s !== host && s.task === 'floor') && !doorComesFirst(w)
+    if (calm || alone) {
+      releaseDoor(w)
+      logEvent(w, 'console', 'released', 'W', { task: 'door', role: host.id })
+    }
   }
 }

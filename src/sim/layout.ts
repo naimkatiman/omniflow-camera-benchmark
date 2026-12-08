@@ -117,6 +117,8 @@ export const SALE_SIGN: Pt = [-1.2, 2.6]
 export const PRIVACY_NOTICE: Pt = [-8.4, 9.2]
 /** Entrance people counter (overhead sensor). */
 export const ENTRANCE_SENSOR: Pt = [-11, 9.6]
+/** Where a member of staff stands to hold the door: just inside, west of the opening, out of the way in. */
+export const ENTRANCE_HOST: Pt = [-13.6, 9.0]
 /** Ceiling camera nodes that count heads per zone. Zone C is counted at its lane only, never inside rooms. */
 export const CAMERA_NODES: { id: string; area: ZoneId | 'W'; x: number; z: number }[] = [
   { id: 'cam-A', area: 'A', x: -7.75, z: 0.75 },
@@ -130,6 +132,12 @@ export const CAMERA_NODES: { id: string; area: ZoneId | 'W'; x: number; z: numbe
 export const STAFF_POSTS: Pt[] = [[-9.6, 2.0], [-5.0, -0.4], [3.4, -6.8], [-1.0, 4.6]]
 export const STAFF_BREAK_POINT: Pt = [13.6, -8.6]
 export const STAFF_COUNT = 6
+/**
+ * People who always keep the floor task (design). One, because four floor staff have three postings to cover at
+ * the peak (counter 3, the fitting attendant, the queue marshal). Measured with two, seeds 7 and 101 to 110: the
+ * marshal cannot be posted, the walkway at seed 7 is obstructed 308 s against 435 s without OmniFlow, and the mean
+ * is 91 s against 54 s. Whoever holds the door keeps the floor task but is never the last one on it (actions.ts).
+ */
 export const MIN_FLOOR_COVERAGE = 1
 
 /**

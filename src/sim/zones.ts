@@ -41,13 +41,21 @@ export function zoneAt(x: number, z: number): number {
  * Counts heads per zone, notes who crossed into or out of a zone since the
  * last call, and adds to each zone's time above its limit. One call per
  * fixed step.
+ *
+ * Someone standing in the checkout queue is counted at the checkout
+ * wherever the tail of the line has got to. The line is the checkout's own
+ * load (the deck shows zone D at 16 of 12 and its line spilling into the
+ * aisle). Counted by floor position alone, a line across the walkway would
+ * take its people off the checkout's count, and the store that lets its
+ * line block the walkway would look less crowded than the one that folds
+ * the same line inside the zone.
  */
 export function measureZones(w: World): void {
   const z = w.zones
   const counts = z.counts
   counts.fill(0)
   for (const s of w.shoppers) {
-    const zn = zoneAt(s.x, s.z)
+    const zn = s.phase === PH.payQueue ? ZONE_D : zoneAt(s.x, s.z)
     counts[zn]++
     if (zn !== s.zn) {
       if (s.zn >= 0) z.departures[s.zn]++

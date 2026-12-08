@@ -43,6 +43,7 @@ export function cloneStore(w: World): World {
     nextShopperId: w.nextShopperId,
     nextArrivalS: w.nextArrivalS,
     shoppers: w.shoppers.map(copyShopper),
+    outside: w.outside.map(copyShopper),
     staff: w.staff.map(copyStaff),
     spotUser: w.spotUser.slice(),
     fitting: {

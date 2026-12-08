@@ -172,7 +172,7 @@ function markVerified(w: World, inc: IncidentSim, rule: RuleSim): void {
   rule.quietUntilS = w.timeS + RULES.rearmS
   logEvent(w, 'console', 'verified', p.area, {
     incident: p.id, blockedBeforeS: out.blockedSBefore, blockedAfterS: out.blockedSAfter,
-    peakBefore: out.peakBefore, peakAfter: out.peakAfter,
+    peakBefore: out.peakBefore, peakAfter: out.peakAfter, improved: out.improved,
   })
 }
 

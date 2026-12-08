@@ -48,8 +48,9 @@ export const RULE_INFO: Record<RuleKey, RuleInfo> = {
     stage: 'fit', area: 'C', name: `fitting_queue_${RULES.fit.queueAt}_for_${RULES.fit.onS}s`, onS: RULES.fit.onS,
     offS: RULES.fit.offS, nodes: [NODE.camC, NODE.rooms], lookFrom: NAV_NODES.cLaneE,
   },
+  // An early warning: the store may reach its limit within 5 minutes (see RULES.enter), not that it has.
   enter: {
-    stage: 'enter', area: 'W', name: 'store_forecast_over_capacity_5min', onS: RULES.enter.onS, offS: RULES.enter.offS,
+    stage: 'enter', area: 'W', name: 'store_may_reach_capacity_5min', onS: RULES.enter.onS, offS: RULES.enter.offS,
     nodes: [NODE.door], lookFrom: NAV_NODES.walkW,
   },
 }
@@ -135,8 +136,11 @@ export function symptomOf(w: World, key: RuleKey): Symptom {
     }
     case 'enter': {
       const limit = STORE_CAPACITY * RULES.enter.atShare
+      // The band widens as the door count ages. On an old count its width is the missing data, not the crowd: then
+      // only the forecast itself counts.
+      const top = ageOfNode(w, NODE.door) > STALE_AFTER_S ? fc.store5 : Math.max(fc.store5, fc.storeHi)
       return {
-        on: fc.store5 >= limit, still: fc.store5 >= STORE_CAPACITY * RULES.enter.clearShare, waiting: obs.inside,
+        on: top >= limit, still: top >= STORE_CAPACITY * RULES.enter.clearShare, waiting: obs.inside,
         blockedPct: Math.round((100 * obs.inside) / STORE_CAPACITY), margin: Math.floor((fc.store5 - limit) / 5),
       }
     }

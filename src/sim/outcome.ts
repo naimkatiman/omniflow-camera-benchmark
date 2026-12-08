@@ -8,12 +8,16 @@
  *
  * All of it uses observed values. A verification made from data the
  * manager never saw would not be a verification.
+ *
+ * Each rule is checked on its own measure: the walkway for the checkout,
+ * zone A's head count for the sale floor, the queue for the fitting rooms,
+ * the store forecast for the entrance. The verdict is part of the outcome:
+ * an action that was carried out and changed nothing says so.
  */
 import type { HistorySim, RuleKey, ScoreSet } from './controlState'
 import { CLEAR_WIDTH_AMBER_M, ZONES } from './layout'
-import { observedFittingCount } from './observe'
 import { RULES, SENSE, SERIES } from './params'
-import { observedMetric } from './rules'
+import { observedMetric, symptomOf } from './rules'
 import type { ActionId, Incident } from './types'
 import { ZONE_A, type World } from './world'
 
@@ -30,32 +34,47 @@ export function recordHistory(w: World): void {
   if (obs.clearWidthM < CLEAR_WIDTH_AMBER_M) h.blockedTotalS += SENSE.everyS
   if (obs.count[ZONE_A] > ZONES.A.capacity) h.overATotalS += SENSE.everyS
   if (obs.fitQueue >= RULES.fit.queueAt) h.fitLongTotalS += SENSE.everyS
+  if (symptomOf(w, 'enter').on) h.enterTotalS += SENSE.everyS
   h.t.push(w.timeS)
   h.blockedS.push(h.blockedTotalS)
   h.overAS.push(h.overATotalS)
   h.fitLongS.push(h.fitLongTotalS)
+  h.enterS.push(h.enterTotalS)
   h.payQueue.push(obs.payQueue)
   h.zoneA.push(obs.count[ZONE_A])
-  h.zoneC.push(observedFittingCount(obs))
+  h.fitQueue.push(obs.fitQueue)
   h.inside.push(obs.inside)
   if (h.t.length >= KEEP_ROWS + TRIM_BLOCK) {
-    for (const column of [h.t, h.blockedS, h.overAS, h.fitLongS, h.payQueue, h.zoneA, h.zoneC, h.inside]) {
+    for (const column of [h.t, h.blockedS, h.overAS, h.fitLongS, h.enterS, h.payQueue, h.zoneA, h.fitQueue, h.inside]) {
       column.splice(0, TRIM_BLOCK)
     }
   }
 }
 
+/** Running seconds of the rule's own symptom. */
 function symptomColumn(h: HistorySim, rule: RuleKey): number[] {
   if (rule === 'browse') return h.overAS
   if (rule === 'fit') return h.fitLongS
+  if (rule === 'enter') return h.enterS
   return h.blockedS
 }
 
+/** The rule's own measure: what its alert counts. */
 function metricColumn(h: HistorySim, rule: RuleKey): number[] {
   if (rule === 'pay' || rule === 'lane') return h.payQueue
   if (rule === 'browse') return h.zoneA
-  if (rule === 'fit') return h.zoneC
+  if (rule === 'fit') return h.fitQueue
   return h.inside
+}
+
+/**
+ * The verdict on an action: it worked if the rule's symptom held for fewer
+ * seconds in the span after it than in the span before, or for as many with
+ * a lower peak. Anything else is "no change", however the action went.
+ */
+export function verdictOf(o: Pick<NonNullable<Incident['outcome']>, 'blockedSBefore' | 'blockedSAfter' | 'peakBefore' | 'peakAfter'>): boolean {
+  if (o.blockedSAfter !== o.blockedSBefore) return o.blockedSAfter < o.blockedSBefore
+  return o.peakAfter < o.peakBefore
 }
 
 /** Index of the first row at or after a time. The last row if the time is still ahead. */
@@ -72,20 +91,23 @@ function peak(column: readonly number[], from: number, to: number): number {
 
 /**
  * The verified outcome of an action that took effect at `actionedAtS`:
- * symptom seconds and peak over the span before it against the span since.
+ * symptom seconds and peak over the span before it against the span since,
+ * and whether that is an improvement.
  */
 export function outcomeOf(w: World, rule: RuleKey, actionedAtS: number): NonNullable<Incident['outcome']> {
   const h = w.control.hist
-  if (h.t.length === 0) return { blockedSBefore: 0, blockedSAfter: 0, peakBefore: 0, peakAfter: 0 }
+  if (h.t.length === 0) return { blockedSBefore: 0, blockedSAfter: 0, peakBefore: 0, peakAfter: 0, improved: false }
   const from = rowAt(h, actionedAtS - RULES.verifyAfterS)
   const at = rowAt(h, actionedAtS)
   const last = h.t.length - 1
   const symptom = symptomColumn(h, rule)
   const metric = metricColumn(h, rule)
-  return {
+  const spans = {
     blockedSBefore: symptom[at] - symptom[from], blockedSAfter: symptom[last] - symptom[at],
-    peakBefore: peak(metric, from, at), peakAfter: peak(metric, at, last),
+    // The reading at the moment of the action still belongs to before it.
+    peakBefore: peak(metric, from, at), peakAfter: peak(metric, Math.min(at + 1, last), last),
   }
+  return { ...spans, improved: verdictOf(spans) }
 }
 
 /**

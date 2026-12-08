@@ -47,7 +47,7 @@ export const SYMPTOM: Record<RuleKey, Observe> = {
   lane: (obs, fc) => { obs.spill = 0; obs.payQueue = 6; fc.pSpill5 = 0.9 },
   browse: (obs) => { obs.count[ZONE_A] = 28; obs.count[ZONE_B] = 5 },
   fit: (obs) => { obs.fitQueue = 6 },
-  enter: (obs, fc) => { obs.inside = 90; fc.store5 = 131 },
+  enter: (obs, fc) => { obs.inside = 90; fc.store5 = 131; fc.storeHi = 150 },
 }
 
 export const CALM: Observe = (obs, fc) => {
@@ -63,6 +63,7 @@ export const CALM: Observe = (obs, fc) => {
   fc.lanesNeeded = 1
   fc.pSpill5 = 0
   fc.store5 = 20
+  fc.storeHi = 30
 }
 
 export function incidentsOf(w: World): Incident[] {

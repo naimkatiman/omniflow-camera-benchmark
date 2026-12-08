@@ -190,6 +190,14 @@ button.of-inc__stack:hover {
   text-align: left;
   transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 120ms var(--ease-out);
 }
+/* No forecast for these options, so no bar row: one line, centred on the icon. */
+.of-opts.is-plain .of-opt {
+  grid-template-rows: 32px;
+  padding-bottom: 10px;
+}
+.of-opts.is-plain .of-opt__icon {
+  grid-row: 1;
+}
 .of-opt:hover:not(.is-blocked):not(.is-selected) {
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--ink-faint);

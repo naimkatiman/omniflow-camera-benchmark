@@ -638,6 +638,34 @@
 .of-task .of-btn--lg {
   margin-top: 4px;
 }
+/* The countdown sits at the end of the button, so the word stays centred whether or not the ring is there. */
+.of-task__ready {
+  position: relative;
+}
+.of-task__count {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+}
+.of-task__count svg {
+  position: absolute;
+  inset: 0;
+}
+.of-task__arc {
+  transition: stroke-dasharray 320ms linear;
+}
+.of-task__secs {
+  position: relative;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
 .of-task__walk {
   display: grid;
   grid-template-columns: 16px 1fr auto;

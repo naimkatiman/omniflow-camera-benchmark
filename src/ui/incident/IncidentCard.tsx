@@ -51,6 +51,16 @@ function Evidence({ incident }: { incident: Incident }): ReactNode {
   const e = incident.evidence
   const hide = incident.withheld
   const chip = incident.confidence === 'high' ? 'of-pill--ink' : incident.confidence === 'likely' ? 'of-pill--line' : 'of-pill--uncertain'
+  // A task nobody has accepted: the one fact is how long the phone has gone unanswered.
+  if (incident.stage === 'staff') {
+    return (
+      <div className="of-ev">
+        <span className="of-ev__item" data-tip="Since the task was sent" data-tip-pos="above">
+          <span className="of-label">No reply</span><span className="of-num">{mmss(e.sustainedS)}</span>
+        </span>
+      </div>
+    )
+  }
   return (
     <div className="of-ev">
       {/* Two figures, each named. How long it has lasted is the stopwatch in the title row; a second timer here read as a third "14". */}
@@ -106,19 +116,21 @@ function Decide({ incident, nowS }: DecideProps): ReactNode {
   // A pick stays only while the engine still offers it as feasible; otherwise fall back to the recommendation.
   const selected = incident.options.find((o) => o.id === picked && o.feasible)?.id ?? recommended?.id ?? null
   const watching = incident.status === 'watching'
+  // On a staff incident the action is the unanswered task again, sent to the next person. The engine scores nothing for it.
+  const resend = incident.stage === 'staff'
   // The watch began when the manager chose it; without that time there is no honest countdown to show.
   const watchLeft = incident.decidedAtS === null ? null : Math.max(0, WATCH_S - (nowS - incident.decidedAtS))
 
   return (
     <>
-      <OptionList options={incident.options} selected={selected} onSelect={setPicked} />
+      <OptionList options={incident.options} selected={selected} onSelect={setPicked} scored={!resend} />
       <div className="of-inc__actions">
         <button
           type="button" className="of-btn of-btn--primary of-inc__dispatch" data-testid="btn-dispatch" disabled={!selected}
           onClick={() => selected && decide(incident.id, 'dispatch', selected)}
         >
           <Ico icon={Send} size={16} />
-          Dispatch
+          {resend ? 'Send to next' : 'Dispatch'}
         </button>
         {watching ? (
           <span className="of-inc__watching of-label" role="timer"><Ico icon={Eye} size={16} />{watchLeft === null ? 'Watching' : `${Math.ceil(watchLeft)} s`}</span>

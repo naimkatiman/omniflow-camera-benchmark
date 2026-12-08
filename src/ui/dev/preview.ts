@@ -6,7 +6,7 @@
  * copy of the fixture so each of them can be looked at. Nothing here runs
  * without ?fixture=1, and nothing here is read by the engine or the scene.
  *
- *   ?ui=sent | accepted | effect | verified | watching | withheld | verify | blockedopt | stack | linkdown | backfill | signon
+ *   ?ui=sent | accepted | arrived | effect | verified | watching | withheld | verify | blockedopt | stack | linkdown | backfill | signon
  *       | start (time zero: no incidents, empty series) | manyopts (all seven options, one infeasible)
  *   &stage=pay  &panel=link|privacy  &compare=1  &mc=1  &landing=1  &theme=raya
  */
@@ -48,7 +48,7 @@ function withIncident(snap: Snapshot, patch: Partial<Incident>, extra: Partial<S
   return { ...snap, ...extra, incidents: [{ ...first, ...patch }, ...rest] }
 }
 
-function walking(snap: Snapshot, taskState: 'assigned' | 'moving', route: [number, number][]): Snapshot['staff'] {
+function walking(snap: Snapshot, taskState: 'assigned' | 'moving' | 'working', route: [number, number][]): Snapshot['staff'] {
   return snap.staff.map((s) => (s.id === 'S1' ? { ...s, incidentId: 'inc-pay-1', task: 'counter3' as const, taskState, route } : s))
 }
 
@@ -61,6 +61,9 @@ function build(snap: Snapshot, state: string): Snapshot {
       return withIncident(snap, { ...decided, status: 'dispatched', receipt: receipt(1) }, { staff: walking(snap, 'assigned', ROUTE) })
     case 'accepted':
       return withIncident(snap, { ...decided, status: 'accepted', receipt: receipt(3) }, { staff: walking(snap, 'moving', ROUTE.slice(3)) })
+    // At the counter, logging in: the phone waits for Ready and counts down to the engine going ahead by itself.
+    case 'arrived':
+      return withIncident(snap, { ...decided, status: 'accepted', receipt: receipt(5) }, { staff: walking(snap, 'working', []) })
     case 'effect':
       return withIncident(snap, { ...decided, status: 'actioned', actionedAtS: 790, receipt: receipt(14) }, {
         timeS: 890,

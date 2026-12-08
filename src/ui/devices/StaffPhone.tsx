@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import { BadgeCheck, Check, CircleCheck, Footprints } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { ActionId, Incident, Snapshot, StaffView } from '../../sim/types'
+import { arrivedAtS, fallbackS, isOnSite } from '../lib/arrival'
 import { ACTIONS, TASK_GROUPS } from '../lib/copy'
 import { phoneIncident } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
@@ -34,22 +35,44 @@ function useWalk(incident: Incident | null, who: StaffView | null): Walk {
 const SKILL: Partial<Record<ActionId, 'cashier' | 'fitting'>> = { open_counter_3: 'cashier', assign_fitting_attendant: 'fitting' }
 
 type Phase = 'new' | 'walking' | 'arrived' | 'done'
-const PHASE_WORD: Record<Phase, string> = { new: 'New', walking: 'On the way', arrived: 'Arrived', done: 'Ready' }
+const PHASE_WORD: Record<Phase, string> = { new: 'New', walking: 'On the way', arrived: 'Arrived', done: 'In effect' }
 
-function phaseOf(incident: Incident, walk: Walk): Phase {
+function phaseOf(incident: Incident, onSite: boolean): Phase {
   if (incident.status === 'dispatched') return 'new'
   if (incident.status !== 'accepted') return 'done'
-  return walk.progress >= 1 ? 'arrived' : 'walking'
+  return onSite ? 'arrived' : 'walking'
 }
 
-interface TaskProps { incident: Incident; walk: Walk }
+const RING_PX = 30
+const RING_STROKE = 3
+const RING_R = (RING_PX - RING_STROKE) / 2
+const RING_C = 2 * Math.PI * RING_R
+
+interface CountdownProps { leftS: number; totalS: number }
+
+/** What is left before the engine stops waiting for the tap and puts the task into effect by itself. */
+function Countdown({ leftS, totalS }: CountdownProps): ReactNode {
+  return (
+    <span className="of-task__count" aria-hidden>
+      <svg width={RING_PX} height={RING_PX} viewBox={`0 0 ${RING_PX} ${RING_PX}`} focusable={false}>
+        <g transform={`rotate(-90 ${RING_PX / 2} ${RING_PX / 2})`} fill="none" stroke="currentColor" strokeWidth={RING_STROKE}>
+          <circle cx={RING_PX / 2} cy={RING_PX / 2} r={RING_R} opacity={0.3} />
+          <circle className="of-task__arc" cx={RING_PX / 2} cy={RING_PX / 2} r={RING_R} strokeLinecap="round" strokeDasharray={`${RING_C * clamp(leftS / totalS, 0, 1)} ${RING_C}`} />
+        </g>
+      </svg>
+      <span className="of-task__secs">{Math.ceil(leftS)}</span>
+    </span>
+  )
+}
+
+interface TaskProps { incident: Incident; walk: Walk; /** Everyone sent is at the place of the task. */ onSite: boolean; /** Seconds until the engine acts without a tap, and out of how many. */ auto: CountdownProps | null }
 
 /** The task as it lands on the staff phone: what to do, where, and the one answer that moves it on. */
-function Task({ incident, walk }: TaskProps): ReactNode {
+function Task({ incident, walk, onSite, auto }: TaskProps): ReactNode {
   const staffReply = useApp((s) => s.staffReply)
   const action = ACTIONS[incident.chosen ?? 'verify_on_floor']
   const verify = incident.chosen === 'verify_on_floor'
-  const phase = phaseOf(incident, walk)
+  const phase = phaseOf(incident, onSite)
 
   return (
     <div className={`of-task of-task--${phase} of-in`} key={`${incident.id}-${incident.status}`}>
@@ -76,7 +99,19 @@ function Task({ incident, walk }: TaskProps): ReactNode {
           Accept
         </button>
       )}
-      {/* No "ready" tap here: the engine puts the action into effect when the walker arrives, and a button that changed nothing would be a prop. */}
+      {/* Dead until they are there: the engine ignores the reply before arrival. Once there, the ring is the time left
+          before the engine goes ahead without the tap, so the screen moves on either way. */}
+      {!verify && (phase === 'walking' || phase === 'arrived') && (
+        <button
+          type="button" className="of-btn of-btn--primary of-btn--block of-btn--lg of-task__ready" data-testid="staff-ready" disabled={phase !== 'arrived'}
+          aria-label={auto ? `Ready. Takes effect by itself in about ${Math.ceil(auto.leftS)} seconds` : 'Ready'}
+          data-tip={phase === 'arrived' ? 'Takes effect by itself when the ring runs out' : undefined} data-tip-pos="above"
+          onClick={() => staffReply(incident.id, 'ready')}
+        >
+          Ready
+          {phase === 'arrived' && auto && <Countdown leftS={auto.leftS} totalS={auto.totalS} />}
+        </button>
+      )}
       {verify && phase !== 'new' && phase !== 'done' && (
         <div className="of-task__verdicts">
           <button type="button" className="of-btn of-btn--primary of-btn--block" data-testid="staff-confirm" onClick={() => staffReply(incident.id, 'confirm')}>Still there</button>
@@ -120,9 +155,15 @@ function lastDone(snap: Snapshot): Incident | null {
 export function StaffPhone(): ReactNode {
   const snap = useSnap()
   const incident = phoneIncident(snap) ?? lastDone(snap)
-  const who = incident ? snap.staff.find((s) => s.incidentId === incident.id) ?? null : null
+  const sent = incident ? snap.staff.filter((s) => s.incidentId === incident.id) : []
+  // A task for two is on site when both are: the one still walking is the one to draw.
+  const who = sent.find((s) => !isOnSite(s)) ?? sent[0] ?? null
+  const onSite = sent.length > 0 && sent.every(isOnSite)
   const staffId = incident?.staffId ?? who?.id ?? null
   const walk = useWalk(incident, who)
+  const sinceS = incident && onSite ? arrivedAtS(snap, incident.id) : null
+  const totalS = who ? fallbackS(who.task) : 0
+  const auto = sinceS === null ? null : { leftS: clamp(totalS - (snap.timeS - sinceS), 0, totalS), totalS }
   const skill = incident?.chosen ? SKILL[incident.chosen] ?? null : null
   const needs = incident ? ACTIONS[incident.chosen ?? 'verify_on_floor'].needs : ''
 
@@ -140,7 +181,7 @@ export function StaffPhone(): ReactNode {
               <span className="of-phone__avatar">{staffId ?? ''}</span>
               {needs && <span className="of-phone__needs of-label"><Ico icon={BadgeCheck} size={16} />{needs}</span>}
             </div>
-            <Task incident={incident} walk={walk} />
+            <Task incident={incident} walk={walk} onSite={onSite} auto={auto} />
           </>
         ) : (
           <div className="of-task of-task--idle">

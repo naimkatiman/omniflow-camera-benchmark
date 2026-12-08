@@ -69,10 +69,11 @@ const D = ZONES.D.rect
 
 const SUBJECTS: Record<'overview' | StageId | 'compare', readonly Box[]> = {
   overview: STORE_BOXES,
-  // The doorway with its counter bar and notice at the bottom of the view, and the floor a shopper walks into behind it.
+  // The doorway and its people counter in front, the walkway behind it, and the sale zone in the distance.
   enter: [
     // Floor level only: with the plinth face in the subject the bottom quarter of the frame was bare table.
-    box(STORE.x0, 0, A.z0 + 2.2, ENTRANCE.x1 + 5.6, 0, STORE.z1 + 0.5),
+    box(STORE.x0, 0, A.z0, A.x1, 0, STORE.z1 + 0.5),
+    box(A.x0, 0, A.z0, A.x1, PEOPLE_Y, A.z1),
     box(ENTRANCE.x0 - 0.6, 0, WALKWAY.z0, ENTRANCE.x1 + 2.2, 2.7, STORE.z1),
   ],
   // The crowded zone, the sign at its corner, and the zone the sign points to.
@@ -105,8 +106,11 @@ const SUBJECTS: Record<'overview' | StageId | 'compare', readonly Box[]> = {
 }
 
 const overview: Framing = { subject: SUBJECTS.overview, azimuthDeg: 24, elevationDeg: 38, fov: 24, tiltShift: 1 }
-const enter: Framing = { subject: SUBJECTS.enter, azimuthDeg: 8, elevationDeg: 31, fov: 22, tiltShift: 0 }
-const browse: Framing = { subject: SUBJECTS.browse, azimuthDeg: 20, elevationDeg: 44, fov: 22, tiltShift: 0.3 }
+// Seen from just west of south: the west wall then runs straight up the frame beside the device card, so the card
+// lies over the table outside the store and everything to its right is shop floor.
+const enter: Framing = { subject: SUBJECTS.enter, azimuthDeg: -8, elevationDeg: 29, fov: 22, tiltShift: 0 }
+// Nearly square on: from further east the checkout queue, which another alert is about, slid under the headline card.
+const browse: Framing = { subject: SUBJECTS.browse, azimuthDeg: -10, elevationDeg: 44, fov: 22, tiltShift: 0.3 }
 const fit: Framing = { subject: SUBJECTS.fit, azimuthDeg: 12, elevationDeg: 30, fov: 22, tiltShift: 0 }
 const pay: Framing = { subject: SUBJECTS.pay, azimuthDeg: -18, elevationDeg: 40, fov: 22, tiltShift: 0 }
 const staff: Framing = { subject: SUBJECTS.staff, azimuthDeg: 12, elevationDeg: 47, fov: 22, tiltShift: 0.2 }

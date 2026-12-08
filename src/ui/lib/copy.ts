@@ -37,11 +37,12 @@ export const ACTIONS: Record<ActionId, ActionCopy> = {
 /** What and where, in at most six words. */
 export function incidentTitle(incident: Incident): string {
   switch (incident.stage) {
-    case 'enter': return 'Store nearing capacity'
+    // The engine files the early checkout alert (more demand than open lanes) under the enter stage, with the checkout as its area.
+    case 'enter': return incident.area === 'D' ? 'Checkout needs a lane' : 'Store nearing capacity'
     case 'browse': return incident.area === 'B' ? 'Zone B over limit' : 'Zone A over limit'
     case 'fit': return 'Fitting queue building'
-    case 'pay': return incident.area === 'W' ? 'Queue blocks walkway' : 'Checkout queue building'
-    case 'staff': return 'Surge forecast ahead'
+    case 'pay': return 'Queue blocks walkway'
+    case 'staff': return 'Task not accepted'
   }
 }
 

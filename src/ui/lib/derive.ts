@@ -92,7 +92,8 @@ export function pickIncident(snap: Snapshot, stage: StageId | null): IncidentPic
 
 /** The incident the staff phone is showing: a task waiting for a reply first, then one being walked to. */
 export function phoneIncident(snap: Snapshot): Incident | null {
-  const open = snap.incidents
+  // A staff-stage incident is the manager's chase of an unanswered task, not a task: the phone shows the task itself.
+  const open = snap.incidents.filter((i) => i.stage !== 'staff')
   return open.find((i) => i.status === 'dispatched') ?? open.find((i) => i.status === 'accepted') ?? null
 }
 

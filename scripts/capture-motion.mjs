@@ -15,6 +15,7 @@ const USAGE = 'usage: node scripts/capture-motion.mjs [--round r02] [--only walk
 const LOAD_TIMEOUT_MS = 30_000
 const READY_TIMEOUT_MS = 240_000
 const FRAMES = 12
+const SETTLE_MS = 2500
 const SHEET = { cols: 4, gap: 12 }
 const FULL = { x: 0, y: 0, width: 1920, height: 1080 }
 
@@ -26,8 +27,8 @@ const SEQUENCES = [
   { name: 'walk-pay', shot: 'S02', about: 'Checkout line and walkway at 1x, a frame every 0.5 s', everyMs: 500, crop: { x: 560, y: 120, width: 800, height: 600 }, cell: { w: 800, h: 600 }, start: { speed: 1 } },
   { name: 'walk-browse', shot: 'S03', about: 'Zone A crowd and the sign at 1x, a frame every 0.5 s', everyMs: 500, crop: { x: 440, y: 420, width: 800, height: 520 }, cell: { w: 800, h: 520 }, start: { speed: 1 } },
   { name: 'store-10x', shot: 'S01', about: 'Whole store at 10x, a frame every 0.5 s', everyMs: 500, crop: FULL, cell: { w: 960, h: 540 }, start: { speed: 10 } },
-  { name: 'fly-to-pay', shot: 'S01', about: 'Camera move from the overview to checkout, a frame every 0.15 s, paused', everyMs: 150, crop: FULL, cell: { w: 960, h: 540 }, start: { stage: 'pay' } },
-  { name: 'dispatch', shot: 'S02', about: 'Dispatch pressed on the checkout alert, then 10x, a frame every 0.6 s', everyMs: 600, crop: FULL, cell: { w: 960, h: 540 }, start: { speed: 10, click: 'Dispatch' } },
+  { name: 'fly-to-pay', shot: 'S01', about: 'Camera move from the overview to checkout, a frame every 0.15 s, paused', everyMs: 150, crop: FULL, cell: { w: 960, h: 540 }, start: { free: true, stage: 'pay' } },
+  { name: 'dispatch', shot: 'S02', about: 'Dispatch pressed on the checkout alert, then 10x, a frame every 0.9 s', everyMs: 900, frames: 16, crop: FULL, cell: { w: 960, h: 540 }, start: { speed: 10, click: 'Dispatch' } },
 ]
 
 async function captureSequence(browser, seq, base, outDir) {
@@ -40,6 +41,11 @@ async function captureSequence(browser, seq, base, outDir) {
   try {
     await page.goto(`${base}/?shot=${seq.shot}&seed=${SEED}`, { waitUntil: 'load', timeout: LOAD_TIMEOUT_MS })
     await page.waitForFunction((want) => window.__ready === true && window.__shot?.id === want, seq.shot, { timeout: READY_TIMEOUT_MS })
+    // A shot preset pins the camera for the stills. A camera move can only be seen once it is let go and has settled.
+    if (seq.start.free) {
+      await page.evaluate(() => window.__app.getState().setShot(null))
+      await page.waitForTimeout(SETTLE_MS)
+    }
     if (seq.start.click) await page.getByRole('button', { name: seq.start.click, exact: true }).click()
     await page.evaluate((start) => {
       const app = window.__app.getState()
@@ -50,7 +56,7 @@ async function captureSequence(browser, seq, base, outDir) {
       }
     }, seq.start)
     const t0 = Date.now()
-    for (let i = 0; i < FRAMES; i++) {
+    for (let i = 0; i < (seq.frames ?? FRAMES); i++) {
       const due = t0 + i * seq.everyMs
       if (Date.now() < due) await page.waitForTimeout(due - Date.now())
       const file = join(dir, `f${String(i).padStart(2, '0')}.jpg`)
@@ -110,9 +116,9 @@ for (const seq of wanted) {
   const { frames, errors } = await captureSequence(browser, seq, String(args.base ?? DEFAULT_BASE), outDir)
   if (frames.length) await writeSheet(browser, seq, frames, outDir)
   const span = frames.length > 1 ? `${((frames[frames.length - 1].wallMs - frames[0].wallMs) / 1000).toFixed(1)} s real, ${(frames[frames.length - 1].simS - frames[0].simS).toFixed(1)} s store` : 'no span'
-  console.log(`${seq.name.padEnd(12)} ${frames.length}/${FRAMES} frames  ${span}  errors ${errors.length}  ${rel(join(outDir, `${seq.name}.jpg`))}`)
+  console.log(`${seq.name.padEnd(12)} ${frames.length}/${seq.frames ?? FRAMES} frames  ${span}  errors ${errors.length}  ${rel(join(outDir, `${seq.name}.jpg`))}`)
   for (const err of errors.slice(0, 3)) console.log(`      ${err}`)
-  if (frames.length < FRAMES || errors.length) failed++
+  if (frames.length < (seq.frames ?? FRAMES) || errors.length) failed++
 }
 await browser.close()
 if (failed) process.exit(1)

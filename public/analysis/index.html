@@ -3,69 +3,144 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F4F5F7">
   <title>Checkout analysis | OmniFlow</title>
-  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="../shell/favicon.svg">
+  <link rel="stylesheet" href="../shell/omniflow.css">
   <link rel="stylesheet" href="./style.css">
+  <script type="module" src="../shell/omniflow-switch.js"></script>
   <script type="module" src="./analysis.js"></script>
+  <noscript><style>#load-status { display: none; }</style></noscript>
 </head>
 <body>
-  <main>
-    <nav aria-label="Navigation"><a href="../">← Store twin</a><a href="./results.json">Results JSON</a></nav>
-    <header>
-      <h1>Checkout analysis</h1>
-      <p>Compare checkout waits and walking speeds under a simulated surge.</p>
-    </header>
-    <p id="load-status" role="status">Loading recorded results…</p>
-    <div id="report" hidden>
-      <div class="top">
-        <section class="panel decision" aria-labelledby="recommendation" aria-live="polite">
-          <p class="eyebrow">Recommended action</p>
-          <h2 id="recommendation"></h2>
-          <p class="outcome" id="outcome"></p>
-          <p id="condition"></p>
-        </section>
-        <section class="panel" aria-labelledby="setup-heading">
-          <h2 id="setup-heading">Scenario inputs</h2>
-          <label for="demand">Projected demand</label>
-          <select id="demand"></select>
-          <fieldset><legend>Assumed resources</legend>
-            <label><input type="checkbox" id="cashier" checked> Trained cashier for counter 3</label>
-            <label><input type="checkbox" id="space" checked> Space for eight more waiting shoppers</label>
-          </fieldset>
-        </section>
-      </div>
-      <section class="panel" aria-labelledby="results-heading">
-        <h2 id="results-heading">Intervention comparison</h2>
-        <p id="targets"></p>
-        <div class="scroll" tabindex="0" role="region" aria-label="Intervention results table">
-          <table>
-            <thead><tr><th scope="col">Action</th><th scope="col">95th percentile wait (s)</th><th scope="col">Mean aisle overflow (people)</th><th scope="col">Clear width (m)</th><th scope="col">Mean speed (m/s)</th><th scope="col">Mean density (people/m²)</th></tr></thead>
-            <tbody id="scenario-rows"></tbody>
-          </table>
+  <header class="of-topbar an-bar">
+    <div class="of-brand of-card">
+      <svg class="of-brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="10" fill="#2F5BEA"/><g transform="rotate(-76 16 16)" fill="none" stroke="#FFFFFF" stroke-width="3.6"><circle cx="16" cy="16" r="8.5" stroke-dasharray="8.2 2.48" opacity="0.42"/><circle cx="16" cy="16" r="8.5" stroke-dasharray="8.2 2.48 8.2 2.48 8.2 2.48 8.2 100"/></g></svg>
+      <span class="of-brand__name">OmniFlow</span>
+      <span class="of-divider"></span>
+      <h1 class="of-brand__page">Checkout analysis</h1>
+      <span class="of-pill of-pill--sim"><svg class="of-simmark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="3.6"/></svg>Simulation</span>
+    </div>
+    <div class="of-topbar__end">
+      <a class="of-chip of-card" href="./results.json" aria-label="Results JSON"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg><span>Results</span></a>
+      <omniflow-switch current="analysis"></omniflow-switch>
+    </div>
+  </header>
+
+  <main class="an" id="app" data-state="loading">
+    <!-- The checkout, drawn from results.json. The canvas sits behind the cards on a wide screen. -->
+    <div class="an-stage" id="stage">
+      <canvas class="an-stage__canvas" id="scene" tabindex="0" role="img" aria-label="Checkout scene"></canvas>
+      <div class="an-tags" id="tags"></div>
+      <div class="an-view of-card" id="view" hidden>
+        <div class="of-seg" role="radiogroup" aria-label="View">
+          <button type="button" role="radio" aria-checked="true" data-view="3d">3D</button>
+          <button type="button" role="radio" aria-checked="false" data-view="plan" tabindex="-1">Plan</button>
         </div>
-        <details><summary>How this comparison works</summary>
-          <p id="queue-method"></p>
-          <p>SimPy models service and waiting. JuPedSim sends the same 24 walkers through each 4 m wide corridor. Each shopper spilling into the aisle occupies 0.5 m² along a 4 m frontage, with a minimum clear width of 1 m. PedPy measures passage speed and density from the resulting trajectories.</p>
-          <p>The recommendation uses the first available option that meets both targets, preferring the current layout, then rerouting, then a third cashier. When every available option misses a target, it selects the smallest proportional shortfall on the worse measure. If those shortfalls tie, the option with fewer shoppers spilling into the aisle wins.</p>
-        </details>
+        <button type="button" class="of-iconbtn" id="replay" aria-label="Replay the walkers" data-tip="Replay" data-tip-pos="above"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+        <button type="button" class="of-iconbtn" popovertarget="info-scene" aria-label="About this drawing" data-tip="About this drawing" data-tip-pos="above"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+      </div>
+    </div>
+
+    <div class="an-status of-card of-card--pad" id="load-status" role="status">
+      <span class="an-spin" aria-hidden="true"></span>
+      <span id="load-text">Loading recorded results</span>
+    </div>
+
+    <section class="an-inputs of-card of-card--pad" id="inputs" aria-label="Scenario inputs" hidden>
+      <div class="of-seg" role="radiogroup" aria-label="Projected demand" id="demand"></div>
+      <ol class="an-chain" id="chain" aria-label="How the arrivals are derived"></ol>
+      <div class="of-rule"></div>
+      <div class="an-switches">
+        <button type="button" class="an-switch" role="switch" aria-checked="true" id="cashier" aria-label="Trained cashier for counter 3">
+          <svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 21a8 8 0 0 1 13.292-6"/><circle cx="10" cy="8" r="5"/><path d="M19 16v6"/><path d="M22 19h-6"/></svg>
+          <span class="an-switch__label">Third cashier</span>
+          <span class="an-switch__track"><span class="an-switch__thumb"></span></span>
+        </button>
+        <button type="button" class="an-switch" role="switch" aria-checked="true" id="space" aria-label="Space for eight more waiting shoppers">
+          <svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 8 6-3-6-3v10"/><path d="m8 11.99-5.5 3.14a1 1 0 0 0 0 1.74l8.5 4.86a2 2 0 0 0 2 0l8.5-4.86a1 1 0 0 0 0-1.74L16 12"/><path d="m6.49 12.85 11.02 6.3"/><path d="M17.51 12.85 6.5 19.15"/></svg>
+          <span class="an-switch__label">8 more places</span>
+          <span class="an-switch__track"><span class="an-switch__thumb"></span></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="an-options of-card of-card--pad" id="options-card" aria-labelledby="opt-h" hidden>
+      <header class="an-head">
+        <h2 class="of-title" id="opt-h">Interventions</h2>
+        <button type="button" class="of-iconbtn an-head__end" popovertarget="info-method" aria-label="How this comparison works" data-tip="Method" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+      </header>
+      <div class="an-opts__top">
+        <span class="an-target" id="axis"></span>
+        <span class="an-opts__head">95th percentile wait</span>
+      </div>
+      <div class="an-opts" id="options" role="radiogroup" aria-labelledby="opt-h"></div>
+    </section>
+
+    <div class="an-bottom" id="bottom" hidden>
+      <section class="an-results of-card of-card--pad" aria-labelledby="res-h">
+        <header class="an-head">
+          <h2 class="an-viewing" id="res-h"></h2>
+          <button type="button" class="of-iconbtn an-head__end" popovertarget="info-table" aria-label="All numbers as a table" data-tip="All numbers" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg></button>
+        </header>
+        <dl class="of-tiles an-tiles" id="tiles"></dl>
       </section>
-      <section class="panel" aria-labelledby="camera-heading">
-        <h2 id="camera-heading">Camera evidence</h2>
-        <p id="camera-sample"></p>
-        <dl class="measures">
-          <div><dt>Matched crossings</dt><dd id="matched"></dd></div>
-          <div><dt>Left-zone count error</dt><dd id="left-mae"></dd></div>
-          <div><dt>Right-zone count error</dt><dd id="right-mae"></dd></div>
-        </dl>
-        <p id="camera-limits"></p>
-        <details><summary>Source and measurement</summary>
-          <p>RF-DETR Nano detected people. Roboflow ByteTrack linked detections between frames, Supervision extracted foot-point coordinates and Shapely assigned them to image zones. Right-to-left crossings of the corridor centre are the proxy for entries. Count error is the mean absolute difference from the annotations per frame.</p>
-          <p id="camera-source"></p>
-          <p>Footage and hand annotations from the EC Funded CAVIAR project, IST 2001 37540. <a href="https://groups.inf.ed.ac.uk/vision/DATASETS/CAVIAR/CAVIARDATA1/">Dataset</a> · <a href="https://homepages.inf.ed.ac.uk/rbf/CAVIAR/gt.htm">Annotation scope</a></p>
-        </details>
+
+      <section class="an-camera of-card of-card--pad" aria-labelledby="cam-h">
+        <header class="an-head">
+          <h2 class="of-title" id="cam-h">Camera sample</h2>
+          <span class="of-pill of-pill--measured"><svg class="of-measuredmark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="3.6"/></svg>Measured</span>
+          <button type="button" class="of-iconbtn an-head__end" popovertarget="info-camera" aria-label="Source and measurement" data-tip="Source and measurement" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+        </header>
+        <dl class="of-tiles an-tiles an-tiles--cam" id="cam-tiles"></dl>
+        <div class="an-sources">
+          <button type="button" class="of-pill of-pill--uncertain an-caveat" popovertarget="info-camera" id="caveat">Identity caveat</button>
+          <span class="an-sources__links">
+          <a class="of-iconbtn of-iconbtn--label" id="src-dataset" href="https://groups.inf.ed.ac.uk/vision/DATASETS/CAVIAR/CAVIARDATA1/" rel="noopener"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>Dataset</a>
+          <a class="of-iconbtn of-iconbtn--label" id="src-scope" href="https://homepages.inf.ed.ac.uk/rbf/CAVIAR/gt.htm" rel="noopener"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/><path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/><circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/></svg>Annotations</a>
+          </span>
+        </div>
       </section>
     </div>
-    <noscript>Enable JavaScript to compare interventions, or open the results JSON above.</noscript>
+
+    <noscript><p class="an-status an-status--plain of-card of-card--pad">Enable JavaScript to compare interventions, or open the results JSON above.</p></noscript>
   </main>
+
+  <!-- Info sheets: the explanations that left the page. Native popovers, filled from results.json. -->
+  <div id="info-scene" popover class="of-pop of-card an-sheet">
+    <h2 class="of-title">About this drawing</h2>
+    <p>The aisle is the 20 m by 4 m corridor of the walking experiment. The hatched footprint and the clear width are drawn to scale. The checkout behind it is an illustrative layout.</p>
+    <p>Standing figures show averages over the arrival window. A faint figure is part of a person. Walkers move at the mean speed measured beside the footprint.</p>
+    <p class="of-soft">Drag to rotate. Arrow keys rotate when the scene has focus.</p>
+  </div>
+
+  <div id="info-method" popover class="of-pop of-card an-sheet">
+    <h2 class="of-title">How this comparison works</h2>
+    <p id="targets"></p>
+    <p id="queue-method"></p>
+    <p id="queue-scope"></p>
+    <p>SimPy models service and waiting. JuPedSim sends the same 24 walkers through each 4 m wide corridor. Each shopper spilling into the aisle occupies 0.5 m² along a 4 m frontage, with a minimum clear width of 1 m. PedPy measures passage speed and density from the resulting trajectories.</p>
+    <p>The recommendation uses the first available option that meets both targets, preferring the current layout, then rerouting, then a third cashier. When every available option misses a target, it selects the smallest proportional shortfall on the worse measure. If those shortfalls tie, the option with fewer shoppers spilling into the aisle wins.</p>
+    <dl class="an-needs" id="needs"></dl>
+  </div>
+
+  <div id="info-table" popover class="of-pop of-card an-sheet an-sheet--wide">
+    <h2 class="of-title" id="table-h">Intervention comparison</h2>
+    <div class="an-scroll" tabindex="0" role="region" aria-labelledby="table-h">
+      <table class="an-table">
+        <thead><tr><th scope="col">Action</th><th scope="col">95th percentile wait (s)</th><th scope="col">Mean wait (s)</th><th scope="col">Mean aisle overflow (people)</th><th scope="col">Clear width (m)</th><th scope="col">Mean speed (m/s)</th><th scope="col">Mean density (people/m²)</th><th scope="col">Served in window</th></tr></thead>
+        <tbody id="scenario-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="info-camera" popover class="of-pop of-card an-sheet">
+    <h2 class="of-title">Source and measurement</h2>
+    <p id="camera-sample"></p>
+    <p id="camera-limits"></p>
+    <p>RF-DETR Nano detected people. Roboflow ByteTrack linked detections between frames, Supervision extracted foot-point coordinates and Shapely assigned them to image zones. Right-to-left crossings of the corridor centre are the proxy for entries. Count error is the mean absolute difference from the annotations per frame.</p>
+    <p id="camera-source"></p>
+    <p>Footage and hand annotations from the EC Funded CAVIAR project, IST 2001 37540.</p>
+  </div>
 </body>
 </html>

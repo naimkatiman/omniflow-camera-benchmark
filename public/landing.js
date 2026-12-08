@@ -26,7 +26,13 @@ extras.querySelectorAll('[data-demand]').forEach(button => button.addEventListen
   arrivals = Number(button.dataset.demand);
   render();
 }));
+panel.insertAdjacentHTML('beforeend', `<figure class="flow-compare"><figcaption>60-second forecast · same arrivals</figcaption><div class="flow-arm" data-arm="1"><b>1 lane</b><span class="flow-track"><i></i></span><output></output></div><div class="flow-arm" data-arm="2"><b>2 lanes</b><span class="flow-track"><i></i></span><output></output></div></figure>`);
 function updateTools() {
+  extras.querySelectorAll('[data-arm]').forEach(row => {
+    const estimate = simulateMinute(surge.waiting, arrivals, Number(row.dataset.arm));
+    row.querySelector('i').style.width = interrupted ? '0%' : estimate.waiting / 16 * 100 + '%';
+    row.querySelector('output').textContent = interrupted ? 'Unknown' : `${estimate.waiting} waiting · ${estimate.passageSeconds}s spill`;
+  });
   extras.querySelectorAll('[data-demand]').forEach(button => {
     button.disabled = interrupted;
     button.setAttribute('aria-pressed', String(Number(button.dataset.demand) === arrivals));

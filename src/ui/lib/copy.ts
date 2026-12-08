@@ -34,11 +34,22 @@ export const ACTIONS: Record<ActionId, ActionCopy> = {
   no_action: { name: 'Do nothing', icon: CircleSlash, needs: '' },
 }
 
-/** What and where, in at most six words. */
+/** The engine's rule keys (Incident.rule). The early checkout warning turns into the walkway alert in place, so the title follows the rule, not the stage. */
+const RULE_TITLES: Record<string, string> = {
+  queue_spill_forecast: 'Queue will reach walkway',
+  queue_in_walkway_10s: 'Queue blocks walkway',
+  zone_a_over_capacity_20s: 'Zone A over limit',
+  fitting_queue_4_for_30s: 'Fitting queue building',
+  store_forecast_over_capacity_5min: 'Store nearing capacity',
+  task_not_accepted_60s: 'Task not accepted',
+}
+
+/** What and where, in at most six words. A rule key this file does not know falls back to its stage. */
 export function incidentTitle(incident: Incident): string {
+  const known = RULE_TITLES[incident.rule]
+  if (known) return known
   switch (incident.stage) {
-    // The engine files the early checkout alert (more demand than open lanes) under the enter stage, with the checkout as its area.
-    case 'enter': return incident.area === 'D' ? 'Checkout needs a lane' : 'Store nearing capacity'
+    case 'enter': return 'Store nearing capacity'
     case 'browse': return incident.area === 'B' ? 'Zone B over limit' : 'Zone A over limit'
     case 'fit': return 'Fitting queue building'
     case 'pay': return 'Queue blocks walkway'
@@ -56,6 +67,7 @@ const BLOCKERS: Record<string, string> = {
   no_attendant_available: 'No attendant',
   already_open: 'Already open',
   already_active: 'Already on',
+  not_in_walkway: 'Not in walkway',
   stale_data: 'Stale data',
 }
 

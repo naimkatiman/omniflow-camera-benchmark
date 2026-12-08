@@ -31,8 +31,8 @@ Brief: cook/briefs/wave2-ui.md. Owns src/ui/**, src/scene/camera.ts, src/scene/C
 - S04: only zone C and its neighbour zone A are in frame. Zone A is 1 m in front of the waiting lane, so from any shopfront-side view its racks, people, heat patches and the side lines of its outline run under the timeline and headline. Its pill and every pin are clear of the panels.
 - S02 (unchanged): zone B's corner and outline are under the brand card in the top left.
 
-## Open question for the lead
-- The engine now files the early checkout alert under stage 'enter' with area 'D' (rule checkout_demand_over_open_lanes). The card titles it "Checkout needs a lane" (src/ui/lib/copy.ts), but opening it selects the Enter stage, so the camera and the device card show the doorway while the alert is about the checkout. Not changed here: the stage of an incident is the engine's, and the stage to camera mapping is in the frozen store.
+- Incident titles follow the engine's rule key (src/ui/lib/copy.ts, `RULE_TITLES`), with the stage as fallback: the early checkout warning (queue_spill_forecast, stage pay, area D) reads "Queue will reach walkway" and becomes "Queue blocks walkway" when the engine turns the same incident into queue_in_walkway_10s. Blocker `not_in_walkway` reads "Not in walkway".
+- With two open pay incidents (one in flight, one new) the card shows the one waiting for the manager: `openIncidents` sorts by status before age.
 
 ## Not done
 - The full live.mjs run (rail, speed, seek, link, privacy, compare, 30 seeds) was last run before the follow-ups; only its incident section was rerun after them.

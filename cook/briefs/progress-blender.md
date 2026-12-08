@@ -1,66 +1,51 @@
-# Blender builder progress (wave 3)
+# Blender builder progress (wave 4)
 
-Brief: cook/briefs/wave3.md, findings in cook/critics-r02.md ("Scene, overlays and festive"). Keep this file current, not a log.
+Brief: cook/briefs/wave4.md, findings in cook/critics-r03.md (row "blender" and every shot). Keep this file current, not a log.
 Working copy: E:/Ai/ainxt-research/omniflow only. Every command sets TEMP and TMP to .tmp (drive C: must not be written).
 
 ## Needs from others
-- perf (src/scene/live): done by perf3. SaleSign.tsx panel 1.16 by 1.54 m, turned to -0.2, hanging in front of the post. Fitting.tsx door lamp is a flat bar 0.26 x 0.06 x 0.016 m on the header face at CUBICLE.lampY (free green, reset amber, occupied ink). Nothing open.
-- ui (src/scene/camera.ts): nothing to change. For information: FESTIVE.postHeight went from 3.45 to 3.95 (camera.ts reads it for the overview subject box). The goal frames stand mid-store, so they do not set the top of the frame.
-- lead or owner of src/scene/StoreScene.tsx: the name cards now stand under the middle of each shopfront (ui reported the entrance pill covering "Baseline" at 1440x900), so `plateSide` is no longer read. StoreModel keeps it as an optional prop; drop the two `plateSide=` attributes in StoreScene.tsx and then the prop.
-- lead: docs/ART_DIRECTION.md still lists maroon as #8E1B2E and "a thin ink cap line": the token is now #6B1329 and the cap is an inlaid line (see below). Not my file.
+- perf4: stanchions (posts, belts, posts rising one after another) and the entrance air curtain are done in its files to my numbers and accepted from cook/stills/dev-perf4/S02, S06, S08 (21:27). Nothing open.
+- perf4 (SaleSign.tsx): the Sale stand keeps full colour in an outage (its faces are canvas textures; it needs a redraw with `festiveLook.saturation`). perf4 has it logged as open. Small.
+- ui4 and engine4: asked at 21:28 for a message when cameras and src/sim are final. The T renders wait for both.
+- lead (docs/ART_DIRECTION.md line 40): it still lists ceiling pucks among the sensors. The pucks are removed from the model (see below).
+- lead: I edited four files outside my list because the finding sat in them and nobody owns them this wave: src/scene/shadowFilter.ts (shadow filter, part of the light), src/scene/dims.ts (WALL.capWidth, two dead constants), src/scene/FloorMarkings.tsx (door words hide when too small to read), src/scene/PrivacyNotice.tsx (print turns into bars when too small to read). New file src/scene/detail.ts.
+- figures4: nothing open. Its files are frozen (21:20, one tone correction 21:28); the exporter needs no change when the pose changes.
 
 ## State (update this line first)
-19:38: wave 3 list done. Bake final (18:54, "bake gate passed", checked again 19:36). T01 to T08 rendered 19:22 to 19:35 from exports taken 19:14 to 19:20 with the 18:46 cameras; T07 is the live outage, T04 curtains are fixed. Review stills: cook/stills/dev-blender (real engine, 19:08). Nothing running. Any later change in src/scene/build needs a new bake; any later camera change needs the targets again (see Commands for S07).
+22:08: everything on my list is written and checked except the final T renders. Bake final for this geometry (20:53; "bake gate passed" again at 21:52). tsc clean, slop gate passed, `npx vitest run src/scene` 37 of 37. Cameras final at 21:50 (ui4), figures frozen 21:28 (figures4). Still waiting for engine4's "src/sim frozen": it is changing how people stand and walk, which moves every shot's people. Until then the live page breaks off and on (the 21:53 capture in cook/stills/dev-blender has blank S02 to S05 for that reason; capture again before trusting it). Good review frames from before that: .tmp/scratch/bl4/b/S01.png, S03.png, S07.png and the page.png in blender/work/shots/S02, S06, S07. When the engine is frozen: `node scripts/capture-stills.mjs --round dev-blender`, then for each shot `node .tmp/scratch/bl4-live-shot.mjs <id>` (check the printed counts and that page.png shows the model) and `node scripts/blender-targets.mjs --reuse`. Trial targets exist for T02 (21:12, 64 samples), T06 (21:43, 48) and T07 (21:28, 48); the other five in cook/refs are still wave 3. The wave 3 set is kept in .tmp/scratch/bl4/refs-r03/.
 
-## What changed in wave 3 (so a successor does not redo it)
-- Festive colour: token `maroon` is #6B1329 (src/theme/tokens.ts). Lantern silk is the plain token (build/ornaments.ts), banner and curtain hems follow the token. Nothing festive is close to `blocked` #E5352B any more.
-- Garland: FESTIVE in scene/dims.ts. Posts 3.95 m, threads sag to 3.62 m, ornaments at 0.78 and 0.64 of their modelled size, lowest tassel about 2.75 m above the floor. Each end is a goal frame (two posts on weighted feet, cross bar, knee braces, gold eyes where the threads tie off) in build/fixtures.ts festiveRigging. Ornaments cast no shadow, in the page and in the targets: a shadow 1.7 m away from a small ornament reads as a stain on the floor (tried, removed).
-- Wall caps: WALL.cap is the 6 mm height and WALL.capWidth the 6.5 cm width of an ink line inlaid down the middle of every cut wall (build/shell.ts). The wall top itself is white. Lines of neighbouring walls abut and never overlap (baked faces in one plane flicker).
-- Cubicles (build/fitting.ts): the same inlaid line, 2.6 cm, on partitions, back panel and header. Nothing is mounted over a door: a white plate with a dark round lamp read as a camera lens, which the fitting zone must never suggest. The live lamp is a flat bar on the header face (perf).
-- Name cards in the comparison (StoreModel.tsx): flat white card in an ink rim, identical under both stores, under the middle of each shopfront between the doors (clear of the entrance pill and the walkway tag). They use their own material because they have no lightmap coordinates.
-- Door words (FloorMarkings.tsx): Entrance and Exit are lettered on the lip of the base slab outside each door, 0.3 m, material `slabWordPaint`. They are not floor paint, so the shot export sends them to the overlay, not into the floor texture.
-- Wall props (build/props.ts, new): feature display and mirror on the back wall between the cubicles and zone B, roll cage and cartons between zone B's shelving and the lockers, carton stacks, gift-wrap bin and hand truck on the east wall north of the counters, basket stacks inside the entrance. All hug a wall: the engine does not know them as obstacles.
-- Credenza (build/checkout.ts): white top over an ink shadow line, bags vary in size and paper, flat piles and ribbon spools between them.
-- Light (lighting.ts): key 2.85 (was 2.5) and warmer (12 percent gold, was 7), sky 1.75 (was 2.0), fill 0.8 (was 0.9). Open-floor exposure is unchanged, so paint() holds; shade is about 13 percent deeper. CONTACT_SHADE 0.5: half of the baked sky occlusion is also taken off the direct light (addContactShade, used by matte, satin and the floor), which is what darkens the floor under racks and along wall bases.
-- Shot export (bake/exportScene.ts): a solid that casts no shadow in the page is exported with the name prefix `ns__` and render_targets.py turns its shadow off, so page and target agree. Curtain cloth (isCloth) is exported with its pleats relaxed to at most 0.3 of their pitch (relaxPleats): a bunched open curtain rendered as a dark slab in Cycles.
+## What changed in wave 4 (so a successor does not redo it)
+- The "floating discs" and the shadows with no caster in S01, S02, S05, S07 were the white ceiling sensor pucks (one hung over the spill patch at 10.4, 7), not the stanchion tops. `cameraPucks` is deleted from build/fixtures.ts, with CEILING_Y and CAMERA_PUCK_Y from dims.ts. Nothing in the live layers used them any more.
+- Entrance counter (build/fixtures.ts entranceCounter): a portal. Two 7 cm ink posts on weighted feet, a white housing bar 0.11 high and 0.18 deep over an ink shadow line, gold end caps. Underside still at COUNTER_BAR_Y (the live curtain hangs from it).
+- Garland frames (festiveRigging): pale brass instead of ink, and everything above the ink feet is in the `fine` batch, which casts no shadow. The threads were hairline shadows across the whole floor.
+- Wall cap: WALL.capWidth 0.065 to 0.03. One hairline on store walls, cubicle panels (fitting.ts reads the same value) and the feature wall.
+- Cubicles (build/fitting.ts): a three-legged stool in every room and a garment on a peg in three of four. West wall (build/props.ts fittingReturns): a return rail with sparse stock and a pouf, so zone C is not an empty rectangle.
+- Garments (build/garments.ts): pieces taper from shoulder to hem, vary in thickness, length, spacing and neck height, and about one in eight hangs turned. `hangOnPeg` for single pieces.
+- Light: the rig in lighting.ts is unchanged (it feeds the targets). The page gets three things the path tracer has for free, each tuned on S02 against a target rendered from the same instant (page.png beside T02, .tmp/scratch/bl4/pair_s02_*.png; `python .tmp/scratch/bl4/shade.py page.png target.png` prints shadow depths). (1) Shadow filter, src/scene/shadowFilter.ts: sixteen taps on a fixed 4 by 4 grid, no noise pattern, penumbra about 9 cm (SHADOW_RADIUS 1.2 in Studio.tsx). (2) BOUNCE in lighting.ts: a key-light shadow keeps 19 percent of the key, tinted 40 percent gold, instead of none. (3) UPRIGHT_SHADE 0.3 in lighting.ts: an upright face keeps only 30 percent of the baked occlusion, a face that looks up keeps all of it. Before, the wall behind the counters, the counter sides and the cubicle panels were mid grey (195) where the target has them white (240); now about 220. CONTACT_SHADE went from 0.5 to 0.4. Open floor matches the target within two levels (236 against 235).
+- Compare plates (StoreModel.tsx): a wedge block whose face leans 0.7 rad to meet the compare camera square on; one weight (FONT.semibold), 0.8 m letters. The old flat card under a 50 degree camera was what made the type look stretched and slanted. StoreModel takes `arm`.
+- Small print (src/scene/detail.ts `useDetailSwap`): a group is shown only while one metre at that point covers a set number of pixels. Privacy notice: print above 50 px per metre, grey bars below. Door words: shown above 34.
+- Outage (materials.ts `festiveLook`, `withFestiveSaturation`; tokens.ts FESTIVE_SATURATION_UNSEEN 0.6): lanterns, ketupat, banners and gold print lose colour while `store.quality` is not good. Festive.tsx drives it from the main arm. The token is a share of the paint before light and tone curve; 0.7 measured 15 percent less saturated on screen (banner 0.76 to 0.65), so it is 0.6 for a fifth. The shot export writes the number into each festive material's note (`saturation`) and render_targets.py applies it, so T07 follows.
+- Figure export (src/scene/bake/exportFigures.ts): no longer a hand-kept copy of the pose. The figure material's own shader code is compiled into a small program on a second WebGL context and the posed vertices and tones are read back through transform feedback. Checked on S02: page and target show the same people in the same poses (.tmp/scratch/bl4/pair_s02_a.png). It needs three names from figureShader.ts: `figPose`, `figTone`, `vFigTone`.
+- Garland frames are thicker (posts 4 to 5 cm radius, bar 3 cm): at 3 cm they were one pixel wide in the overview. They are in the `fine` batch, which is not part of the bake hash, so no new bake.
 
-## Design decisions kept from wave 2
-- The lightmap unwrap is done in TypeScript, not Blender: src/scene/bake/atlas.ts cuts every GeoBatch part into up to
-  six facing charts and shelf-packs them into one 4096 atlas; GeoBatch writes attribute `uv1`. Blender only fills
-  pixels. public/bake holds only sky.png + manifest.json.
-- Encoding: aoMap (texture.channel = 1) on matte, satin and floorMaterial. Texel = baked sky+bounce light divided by
-  what the flat hemisphere gives that normal, smoothed inside each chart, raised to the power 1.5 (--contrast),
-  clamped 0..1. Open surfaces = 1. Key light and shadow stay realtime.
-- Bake is tiled (4x4 tiles of 1024). 96 samples takes 5 minutes when nothing else uses the GPU.
-- Shot export for T renders (src/scene/bake/exportScene.ts, dev only, ?export=1): solids to GLB (instances expanded);
-  floor pattern rendered top-down to an albedo texture; figures posed and dressed on the CPU (exportFigures.ts mirrors
-  figPose/figTone in src/scene/figures/figureShader.ts: if that shader's structure changes, change the mirror);
-  every other shader-drawn layer rendered from the shot camera to a linear premultiplied EXR that render_targets.py
-  lays over the Cycles frame before the tone curve. The light rig reaches Blender through shot.json, so a change in
-  lighting.ts changes the targets too.
-- Shadow filter: src/scene/shadowFilter.ts, nine hardware-filtered taps with tent weights. Map 2048, bias -0.0002,
-  normal bias 0.02. Key at 63 degrees.
-- Target materials use a quarter of the usual sheen; the Cycles key is a 2.5 degree sun.
+## Kept from earlier waves
+- Lightmap unwrap is TypeScript (src/scene/bake/atlas.ts); Blender only fills pixels. public/bake holds sky.png + manifest.json. aoMap on matte, satin and floorMaterial; a mesh without `uv1` needs its own material (`satinUnbaked` for the fine batch, the plates have theirs).
+- Shot export for T renders (src/scene/bake/exportScene.ts, dev only, ?export=1): solids to GLB, floor pattern to an albedo texture, figures posed on the CPU (exportFigures.ts mirrors the figure shader), every shader-drawn layer to a linear EXR laid over the Cycles frame. A solid that casts no shadow in the page is exported as `ns__name` and render_targets.py turns its shadow off. The light rig reaches Blender through shot.json.
+- Festive colour: maroon #6B1329. Ornaments cast no shadow in page or target.
 
 ## Traps found
-- Two faces in one plane each get their own baked value and flicker: keep static parts from sharing a plane.
-- The floor albedo render for the shot export is lit by ambient light, which the baked aoMap scales: exportScene.ts
-  zeroes floorMaterial.aoMapIntensity for that render.
-- A contrast curve on an unsmoothed bake shows sampling grain; smooth first (bake.py smooth()).
+- Two faces in one plane each get their own baked value and flicker.
 - Editing a src file while an export page is open reloads it and can break that export. Export, then edit.
-- Any geometry change in src/scene/build invalidates the bake: run node scripts/blender-bake.mjs again, then --check.
-- A shot export taken while another builder saves a live file comes out without figures or with a third of the solids (the page hot-reloads). The export line prints the counts: 33 solids and 84 figures for one store (70 and 168 for S06). Export that shot again if they are lower.
-- With a stale bake the model looks bleached or blotchy (the atlas no longer fits). That is the bake, not the light.
-- When another builder's live file is half-written the live layers drop out (error boundary) and stills show the bare
-  model. Wait and capture again.
-- A mesh without `uv1` on the shared matte or satin material samples one arbitrary lightmap texel: give such a mesh
-  its own material (the name cards do).
+- Any geometry change in src/scene/build invalidates the bake: with a stale bake the model looks bleached or blotchy.
+- A shot export taken while another builder saves a live file comes out without figures or with fewer solids. The export line prints the counts (21:10: 33 solids and 90 figures for S02 live; the figure count follows the moment).
+- When another builder's live file is half-written the live layers drop out (error boundary) and stills show the bare model. Wait and capture again.
+- A background command that redirects output to a relative path is rejected by the shell hook. Pipe to `tail` instead.
 
 ## Commands (Git Bash, from the project root)
 - export TEMP=E:/Ai/ainxt-research/omniflow/.tmp TMP=E:/Ai/ainxt-research/omniflow/.tmp
 - node scripts/blender-bake.mjs [--samples 96] [--reuse]   export + bake + write public/bake (about 6 min)
 - node scripts/blender-bake.mjs --check                    prints "bake gate passed" when the bake fits the geometry
 - node scripts/blender-targets.mjs [--only S02,S05] [--samples 128] [--reuse] [--export-only]   (about 10 min for eight)
-- node .tmp/scratch/bl3-shots.mjs <absolute outDir> S01,S04 [--noui] [--live]   fixture stills for a quick look
-- node .tmp/scratch/bl3-live-shot.mjs S07   exports S07 from the live engine (the fixture has no outage); then node scripts/blender-targets.mjs --only S07 --reuse. A plain `node scripts/blender-targets.mjs` exports S07 from the fixture again and loses the outage.
+- node .tmp/scratch/bl3-shots.mjs <absolute outDir> S01,S04 [--noui] [--live] [--query "nobake=1"]   fixture stills for a quick look
+- node .tmp/scratch/bl4-live-shot.mjs S07   exports one shot from the live engine and saves the page frame as blender/work/shots/S07/page.png; then node scripts/blender-targets.mjs --only S07 --reuse. A plain `node scripts/blender-targets.mjs` exports from the fixture again.
 - python .tmp/scratch/bl3-crop.py --pair a.png b.png out.png x0 y0 x1 y1 [scale]   same crop of two images, one above the other

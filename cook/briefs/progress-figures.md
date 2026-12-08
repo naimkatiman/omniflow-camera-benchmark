@@ -1,25 +1,85 @@
 # Figures builder: progress
 
-Wave 3 (round 3), last updated 2026-12-08 evening. One owner: the wave 3 figures builder. Nothing is committed; the lead commits.
+Wave 4 (round 4), last updated 2026-12-08 22:00. Owner: figures4. Nothing is committed; the lead commits.
+`src/scene/live/crowd.ts` is mine this wave by agreement with perf4 (lead informed); its public arrays and `update()` are kept.
 
 ## Needs from others
 
-**Blender builder (`src/scene/bake/exportFigures.ts`, read by the T renders).** The offline pose no longer matches the shader in `src/scene/figures/figureShader.ts`. The names it reads are all still there, so it runs, but it will pose people differently from the screen:
-- Step length now follows pace. `aState.z` is the stride share (0.4 to 1, see `strideShare` in `src/scene/figures/crowd.ts`); the shader multiplies the half step, knee bend (`0.45 + 0.55 * stride`), arm swing, shoulder twist and sway by it. The exporter still poses every walker at the full step, which is the "lunge" the critics named.
-- Walk strength moved from the per-instance `aGait.y` to the global uniform `uFigGait` (`walk = aGait.y * uFigMotion * uFigGait`). `aGait.y` is now the raw 0 to 1 walking share.
-- `ELBOW_REST` is 0.12 and `ELBOW_SWING` 0.22 (were larger); `IDLE_SWAY` 0.042 and `IDLE_TWIST` 0.07 now scale a held weight shift (`figHold`), not a sine.
-- Standing people have a pose the exporter does not know: weight on one leg with the other knee slack (`IDLE_KNEE`), head turn and nod about a new pivot `uNeck` (manifest `pivots.neck`, weight in `_fig.y` on trunk vertices: 1 on head, hair and headwear, fading down the neck, long hair and scarf), a phone held in front of the chest for some queue members, a reach towards the rack for browsers. `aState.w` says what they are doing (1 browsing, -1 queueing). All of it runs off `uFigTime`, which is now the standing clock (`standingTime()` in `src/scene/live/stepClock.ts`), reset to the simulated time after a seek, so a still at a given moment is the same every run.
-- Tones: skin is no longer one tone. `aLook.w` carries a tone index 17 to 21 (five skin tones, `SKIN_HEX` in `palette.ts`, `TONE_COUNT` is 22). The exporter follows `aLook`, so this should carry over; check one render.
-- Ghost look: the ghost tone (index 16) is a darker mid grey, `uFigGhost` is 0.88 (`GHOST_FLATTEN`), opacity is 1 and the material keeps `transparent: true` (your `exportScene.ts` picks ghosts by that flag). Ghosts do not move (`uFigLive` is 0 for them).
-- The instance matrix is no longer a uniform scale: x and z carry a per-person girth of up to 7 percent either way (`GIRTH_SPREAD`).
-- Mesh: 768 to 840 triangles per figure (was 622 to 694), 12-sided heads and torsos. `figures.glb` is 270676 bytes.
+**engine4 (`src/sim`).** Nothing open. Answers received 21:55:
+- Standing distance is 0.50 m centre to centre (`MOVE.keepApartM` in `src/sim/params.ts`, was 0.44). Queue pitch stays 0.75 m along the line and 1.4 m between serpentine lanes. engine4 measures 55 to 199 pair-seconds of two stopped people under 0.50 m in a 1500 s run (was 193 to 628), most of it a browser asked to make room beside a staff post. My half step at a rack was cut from 0.15 to 0.11 m sideways so two rack neighbours (0.72 m apart) stepping towards each other stay 0.50 m apart.
+- Fitting attendant post moved from (-13.2, -6.9) to (-13.9, -7.0): 1.36 m from the queue head (`FITTING_ATTENDANT_POST` in `src/sim/layout.ts`). Seen in `cook/stills/dev-figures/S04.png`: the attendant stands beside the first booth, clear of the line.
+- Sign. engine4 confirmed the sign diverts 45 percent of new arrivals at the door and moves nobody already in zone A. So "people who visibly leave A along the chevrons" is not something the engine does, and I draw nothing the engine does not report. If the lead wants that movement on screen it is an engine change.
 
-**Lead (`src/sim`, `scripts`).**
-- Two people stand 0.19 m apart at the head of the checkout line for seconds at a time, in the engine, not in the drawing: at t=701.75 to 705.25 (seed 7) two shoppers in phase payQueue are reported at z 0.14 and z 0.20, 0.20 m apart, with the next member at 1.70. `node .tmp/scratch/fig3/queue-trace.mjs 700 16 1` prints it; the drawn place equals the engine's on those rows.
-- The store-10x sheet samples every 0.5 s, which is 5 simulated seconds: a walker is 6 m further on in the next cell whatever is drawn. Per rendered frame the motion is continuous (numbers below). `everyMs: 100` in `scripts/capture-motion.mjs` for that sequence would let a sheet show it.
-- The frame-time gate passed at exactly the limit (p95 33.4 ms, mean 17.9 ms) in a run where other captures were using the GPU and S04 came out blank. Please re-run it on a quiet machine. My `--only` captures also overwrote `cook/stills/latest/report.json` with a one-shot report.
+**perf4 (`src/scene/live` except my files).** Nothing open.
+- Withdrawn: at 21:24 I reported the stanchion rope crossing the held queue in S07. perf4 checked the live page: the rail is straight and was never re-laid; in that one frame the figures stood fanned out across it. The frame was taken about a minute after a hot reload of the figure shader (the capture before it had no figures at all) and I cannot reproduce it. Settled state, `node .tmp/scratch/fig4/drawn-vs-engine.mjs S07 3`: 66 held people, every one drawn exactly where the engine has them, three loads out of three; the 21:29 still shows a straight rope beside a straight line.
+- Left alone by both of us: if the queue is re-laid while zone D cannot be seen, the posts follow the new layout at once and held people stay where last seen. No judged shot reaches it; engine4 would decide first whether the snapshot reports the layout as last seen.
 
-**perf3** has been told about `queueRipple.ts`, the new `Crowd.update` argument and the changed meaning of `tx/tz`.
+**blender4 (`src/scene/bake/exportFigures.ts`).** Nothing open. The exporter now runs the page's own figure shader, so it follows every pose and tone change by itself. The full list of changes went to blender4 at 21:20 with one correction at 21:24. Only one thing does not export: the pale edge on held figures is added in the fragment shader (`uFigRim`).
+
+**Lead.**
+- Every still is taken paused. Until now a paused store drew every walker standing (see finding 2). Stills now show walkers in mid stride; the T renders will too once blender4 re-exports.
+- My `--round dev-figures` captures still overwrite `cook/stills/latest/report.json` (the script writes both).
+- Figure cost was measured while other builders were capturing; two of three runs had stalls of up to 2 s. The clean run is quoted below. Re-run on a quiet machine before the perf gate is trusted.
+
+## What changed on screen (wave 4), finding by finding
+
+1. **Close range: done.** Heads have a flat face plane that catches the light (no features), a narrower jaw, and hair that closes in on the head at its edge with a hairline and a parting: eight cuts (short, full, crop, fringe, long, bob, bun, ponytail) plus hijab, songkok and cap. Hands are their own shape: wrist, palm, a blunt finger block curled in, a thumb. Three new bodies: a youth with a backpack, a woman in a skirt with a ponytail, a stout man. 13 meshes, 796 to 898 triangles (limit 900). 18 outfits and four hair tones, picked per person; the body is picked per person too, so two neighbours rarely match. Measured in S02, S03 and S08 (`pairs.mjs`): of 58, 37 and 69 pairs standing within 1.2 m, 0, 0 and 1 share body and outfit. Garments on racks are blender4's and read as hanging garments in the dev stills.
+2. **Standing people: done, and the cause was not only the pose.** Arms now hang relaxed (elbow 9 degrees, 6 to 14 degrees out from the body, chosen per body so the hand clears the cloth), feet are set a little apart, and each person has a habit: hands folded in front, hands behind the back, phone in a queue, a garment held low at a rack. The second cause: in a paused store the crowd read "walking" off what was drawn, nothing drawn moves while paused, so within half a second every walker settled into a half-decayed stride, and browsers walking between racks got rack gestures in the aisle. A paused store is now a frozen moment: walk, pace and activity are read from the engine on a seek and held while paused (`Crowd.update(..., playing)`, same in `Staff.tsx`). Test: `src/scene/live/crowd.test.ts`.
+3. **Walking: done for pace and stop; phase is random per person, not checked against neighbours.** Each person starts somewhere else in the cycle and takes steps up to 13 percent longer or shorter than the next person at the same pace, on top of different leg lengths per body, so two people side by side drift out of step within a few strides. It is a random draw: of 331 pairs within 3 m in S02, 4 start within 6 percent of a cycle and 2 percent of step length of each other. Someone the engine halts dead is drawn decelerating at 2 m/s2 over the step they trail and ends exactly at the engine's place about half a second later (test: 0.18 s before, over 0.3 s now).
+4. **Zone A movement: partly.** Browsers at a rack take a half step (up to 0.11 m sideways) every 4 to 11 s (was 6 to 15) and walkers between racks are now drawn walking in stills. People leaving A for B along the chevrons: not done, the engine does not move them (see Needs from others).
+5. **Queue: partly.** Each member stands up to 6 cm to one side of the line and is turned up to 0.24 rad while standing; height differs by up to 4 percent on top of the body's own; bodies and outfits differ. Spacing along the line is the engine's and stays 0.75 m; the engine now keeps standing people 0.50 m apart everywhere (was 0.44).
+6. **Staff in a queue: done on the drawing side.** Staff stand with their hands behind the back, wear a white band right round the body (waist on the apron body, hem on the vest body) and a lanyard, and nobody else wears saturated blue. The attendant's post is now 1.36 m from the queue head (engine4).
+7. **Held figures: done.** A held person keeps the light and dark of their own clothes (dark cloth is pulled 30 percent toward the uncertain grey, the palest 62 percent), so the crowd separates by value; a pale edge keeps one grey body apart from the next. One thin ring per person, radius 0.42 (perf4's mark, dashes close up, one ring from a distance).
+8. **Half-transparent figures: done.** They were tones, not fades: a pale top at the value of the floor (S03), and 44 percent emphasis on pale cloth, which stops at pink (S05). Pale cloth now moves 86 percent toward the blocked red; slate and stone tones are darker. The red ring under someone in the walkway is full strength or absent (radius 0.46, grows into place).
+
+## Measured (wave 4)
+
+- Triangles: 796 to 898 per figure, `figures.glb` 372556 bytes (wave 3: 768 to 840, 270676 bytes).
+- Figure cost, preview, cap lifted (`node .tmp/scratch/fig-perf.mjs 300 1`), clean run: 300 walking figures mean 2.06 ms, p95 2.9 ms, per-frame write 0.37 ms; one figure mean 1.21 ms, p95 1.3 ms. Wave 3: 1.97 ms and 3.4 ms.
+- `npx tsc --noEmit`: exit 0, no output. `node scripts/gate.mjs slop`: "slop gate passed: 5 banned patterns absent, controls tripped". `npx vitest run src/scene`: "Test Files 4 passed (4), Tests 37 passed (37)".
+
+## API changes (wave 4)
+
+- `FigureInstance.person?: number`: a stable number per person. Looks, size, step length and start phase hang off it. `Crowd.person[s]` is a one-way hash of the engine id.
+- `Crowd.update(view, uncertain, dt, timeS, rate, layout, playing = true)`.
+- Manifest: `variant.arm { shoulderX, elbowX, abductDeg }`. Shader: new uniform `uSide` (vec3), `uFigRim` (fragment), `uFigGhost` is 0 or 1.
+- Palette: `TONE_COUNT` 26 (cream 22, taupe 23, hairBrown 24, hairGrey 25), `hairTone(pick)`, `Outfit` has no `hair`, `GHOST_FLATTEN` 0.3, `GHOST_FLATTEN_PALE` 0.62, `GHOST_RIM` 0.1, `EMPHASIS_STRENGTH_PALE` 0.86.
+- Preview flags: `y`, `tilt`, `z` (camera), 13 figures on the sheet.
+
+## Stills and sheets (wave 4)
+
+- `cook/stills/dev-figures/S01.png` to `S08.png`, `cook/motion/dev-figures/walk-pay.jpg`, `walk-browse.jpg`, `store-10x.jpg`.
+- Preview: `.tmp/scratch/fig4/final-sheet.png` (all 13 bodies), `final-close.png`, `final-ghost.png`, `final-heads.png`.
+- Crops looked at: `.tmp/scratch/fig4/s02-q.png`, `s04-q.png`, `s05-h.png`, `s07-q.png`, `s07-a.png`, `s08-a.png`, `s08-b.png`, `pay-tail.png`.
+
+## Own review, as a strict critic
+
+- S04 (fitting queue, close): 7 customers, 7 different silhouettes and tones, relaxed arms, staff apart at the head. Fails: two neighbours both hold a forearm forward (phone and folded hands look alike from the side); heads are still plain ovals at this size, the face plane shows only where the light hits it.
+- S08 (entrance): people walk in mid stride with arms swinging. Zone A behind is mostly grey and dark tones; warm tones (tan, maroon, cream) are about one person in four.
+- S02 and S05 (checkout): the line reads as separate people; at 0.75 m spacing shoulders still overlap backs from this camera. The blocked people are clearly red; four rings in a row overlap into a chain.
+- S07 (outage): held people separate by value and each has a ring; the palest tops are still close to the floor value.
+- walk-pay: the ripple and the stop read; one walker joins the tail without freezing. walk-browse: several people cross the aisles in every frame.
+
+## Not done, and why
+
+- People leaving zone A along the chevrons: the engine does not do it.
+- A guarantee that no two neighbours ever share a phase: it is a random draw (numbers above). A neighbour check each frame would cost more than the fault is worth.
+- Queue pitch stays 0.75 m (engine4's decision), so from the S02 camera shoulders still overlap backs.
+- Faces: none, by art direction.
+
+## Commands (Git Bash, from E:/Ai/ainxt-research/omniflow)
+
+- `export TEMP=E:/Ai/ainxt-research/omniflow/.tmp TMP=E:/Ai/ainxt-research/omniflow/.tmp` first, always.
+- Export meshes and capture preview views: `bash .tmp/scratch/fig4/iter.sh --export "name=view=sheet&t=14"` (without `--export`: captures only).
+- Triangles and body size: `python .tmp/scratch/fig4/tris.py`.
+- Drawn place against the engine's in a paused shot: `node .tmp/scratch/fig4/drawn-vs-engine.mjs S07 3`.
+- Neighbour variety in a shot: `node .tmp/scratch/fig4/pairs.mjs S02`. Who stands where: `node .tmp/scratch/fig3/who.mjs S04 0 0 40`.
+- Captures: `node scripts/capture-stills.mjs --round dev-figures`, `node scripts/capture-motion.mjs --round dev-figures --only walk-pay,walk-browse,store-10x`.
+- Gates: `npx tsc --noEmit`, `node scripts/gate.mjs slop`, `npx vitest run src/scene`.
+
+---
+
+# Wave 3 record (as written then; the wave 4 notes above override it where they differ)
 
 ## What changed on screen (wave 3)
 

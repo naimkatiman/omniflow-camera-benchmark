@@ -1,0 +1,590 @@
+{
+  "meta": {
+    "what": "Every number and claim that appears on a slide of the v2 submission deck, plus the text carried into the speaker notes from the previous deck. build_deck.py refuses to put a number on a slide that is not a fact in this file.",
+    "status_values": {
+      "verified": "Traced today to the file, still or record named in source. check says how. A fact with a shot was read off that picture: when the picture is replaced the build stops until the value is re-read and the hash re-stamped (python -I scripts/deck/build_deck.py --stamp-shots).",
+      "carried": "Copied from the previous deck (.tmp/scratch/proof/deck.pptx). Not re-measured.",
+      "carried, lead re-measures": "Copied from the previous deck, known to come from an engine that has changed since. The lead replaces the value before submission."
+    },
+    "previous_deck": "E:/Ai/ainxt-research/omniflow/.tmp/scratch/proof/deck.pptx (sha256 2df2de3c147f8280..., same bytes as the copy in the proof folder)",
+    "written": "2026-12-08",
+    "dashes": "Carried text is word for word. Em dashes in the previous deck are written as commas here, because the deck rules ban em dashes."
+  },
+  "facts": {
+    "event": {
+      "value": "AI NXT 2026, Challenge 01",
+      "source": "previous deck slide 1, text box 'AI NXT 2026 / CHALLENGE 01'",
+      "status": "carried",
+      "slides": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    },
+    "tagline": {
+      "value": "Smarter festive sale operations",
+      "source": "previous deck slide 1, text box 'Smarter festive / sale operations'",
+      "status": "carried",
+      "slides": [1]
+    },
+
+    "stages": {
+      "value": 5,
+      "source": "cook/stills/r03/S01.png, journey rail on the left edge; src/ui/chrome/Rail.tsx:8",
+      "status": "verified",
+      "check": "Counted five stage buttons in the still (Enter, Browse, Fit, Pay, Staff); Rail.tsx:8 reads 'Left edge: the five journey stages'.",
+      "shot": "02-journey.png",
+      "shot_sha256": "2a816e919bd17945",
+      "slides": [2]
+    },
+    "stage_names": {
+      "value": "Enter, browse, fit, pay, staff",
+      "source": "cook/stills/r03/S01.png, journey rail button labels",
+      "status": "verified",
+      "check": "Read the five labels off the still.",
+      "shot": "02-journey.png",
+      "shot_sha256": "2a816e919bd17945",
+      "slides": [2]
+    },
+    "claim_one_screen": {
+      "value": "One screen for the whole trip",
+      "source": "cook/stills/r03/S01.png; docs/DECK_COVERAGE.md:8 (slide 2, status met)",
+      "status": "verified",
+      "check": "The still shows the rail, all four zones and the store gauge on one screen; the reviewer marked the row met.",
+      "slides": [2]
+    },
+    "claim_zone_state": {
+      "value": "Live state on every zone",
+      "source": "cook/stills/r03/S01.png, gauges on zones A, B, C, D and at the entrance",
+      "status": "verified",
+      "check": "Each gauge in the still carries a count and a state word (Blocked, Clear, Building).",
+      "slides": [2]
+    },
+
+    "entrance_forecast": {
+      "value": 115,
+      "unit": "people inside the store, forecast",
+      "source": "cook/stills/r03/S08.png, Entrance card, '+5 min 115'; docs/DECK_COVERAGE.md:9",
+      "status": "verified",
+      "check": "Read off the still; DECK_COVERAGE.md:9 quotes the same figure ('a dashed forecast of 115 with band 95 to 134').",
+      "shot": "03-entrance.png",
+      "shot_sha256": "f964e78d95df641d",
+      "slides": [3]
+    },
+    "forecast_horizon_min": {
+      "value": 5,
+      "unit": "minutes",
+      "source": "cook/stills/r03/S08.png, Entrance card '+5 min'; cook/stills/r03/S02.png, incident card 'next 5 min'",
+      "status": "verified",
+      "check": "Read off both stills.",
+      "slides": [3, 6]
+    },
+    "entrance_inside": {
+      "value": 81,
+      "unit": "people inside the store now",
+      "source": "cook/stills/r03/S08.png, Entrance card gauge '81 / 120'",
+      "status": "verified",
+      "check": "Read off the still; DECK_COVERAGE.md:9 quotes '81 of 120'.",
+      "shot": "03-entrance.png",
+      "shot_sha256": "f964e78d95df641d",
+      "slides": [3]
+    },
+    "store_capacity": {
+      "value": 120,
+      "unit": "people",
+      "source": "cook/stills/r03/S08.png, Entrance card gauge '81 / 120'",
+      "status": "verified",
+      "check": "Read off the still.",
+      "shot": "03-entrance.png",
+      "shot_sha256": "f964e78d95df641d",
+      "slides": [3]
+    },
+    "entrance_in_per_min": {
+      "value": 15,
+      "source": "cook/stills/r03/S08.png, Entrance card 'In 15'",
+      "status": "verified",
+      "check": "Read off the still. Notes only.",
+      "shot": "03-entrance.png",
+      "shot_sha256": "f964e78d95df641d",
+      "slides": []
+    },
+    "entrance_out_per_min": {
+      "value": 8,
+      "source": "cook/stills/r03/S08.png, Entrance card 'Out 8 /min'",
+      "status": "verified",
+      "check": "Read off the still. Notes only.",
+      "shot": "03-entrance.png",
+      "shot_sha256": "f964e78d95df641d",
+      "slides": []
+    },
+    "entrance_band": {
+      "value": "95 to 134",
+      "source": "cook/stills/r03/S08.png, Entrance card '95-134' under the forecast",
+      "status": "verified",
+      "check": "Read off the still. Notes only.",
+      "shot": "03-entrance.png",
+      "shot_sha256": "f964e78d95df641d",
+      "slides": []
+    },
+
+    "claim_heat": {
+      "value": "Heat shows where movement slows",
+      "source": "previous deck slide 4 ('A heatmap reveals where movement slows down.'); cook/stills/r03/S03.png, heat on the floor of zone A",
+      "status": "verified",
+      "check": "Heat contours are visible under the racks in the still; DECK_COVERAGE.md:10 confirms 'S03 has the heat'.",
+      "slides": [4]
+    },
+    "claim_sign": {
+      "value": "Same sale, signed to zone B",
+      "source": "cook/stills/r03/S03.png, Sign card 'More styles. Same sale. Zone B' and the floor chevrons",
+      "status": "verified",
+      "check": "Read off the still.",
+      "slides": [4]
+    },
+    "claim_sign_guard": {
+      "value": "Only when B has stock and room",
+      "source": "src/sim/actions.ts:101 (refuses 'no_stock_in_b') and :104 (refuses 'zone_b_full')",
+      "status": "verified",
+      "check": "Read both guards in planSign today. Line numbers drift: other builders are editing src.",
+      "slides": [4]
+    },
+    "zone_a_now": {
+      "value": 33,
+      "source": "cook/stills/r03/S03.png, zone A gauge '33 / 24 Blocked'",
+      "status": "verified",
+      "check": "Read off the still. Notes only.",
+      "shot": "04-sale-floor.png",
+      "shot_sha256": "1013ed055ae833fe",
+      "slides": []
+    },
+    "zone_a_limit": {
+      "value": 24,
+      "source": "src/sim/layout.ts:48 (capacity: 24); cook/stills/r03/S03.png",
+      "status": "verified",
+      "check": "Read in the source and off the still. Notes only.",
+      "slides": []
+    },
+    "sign_forecast_with": {
+      "value": 40,
+      "source": "cook/stills/r03/S03.png, incident card chart, 'Predicted' end value",
+      "status": "verified",
+      "check": "Read off the still. Notes only. DECK_COVERAGE.md:10 quotes 43 against 46 from an earlier round.",
+      "shot": "04-sale-floor.png",
+      "shot_sha256": "1013ed055ae833fe",
+      "slides": []
+    },
+    "sign_forecast_without": {
+      "value": 44,
+      "source": "cook/stills/r03/S03.png, incident card chart, 'Do nothing' end value",
+      "status": "verified",
+      "check": "Read off the still. Notes only.",
+      "shot": "04-sale-floor.png",
+      "shot_sha256": "1013ed055ae833fe",
+      "slides": []
+    },
+    "sign_follow_share": {
+      "value": "45 percent",
+      "source": "src/sim/params.ts:45 (signDivertShare: 0.45), used at src/sim/journey.ts:60",
+      "status": "verified",
+      "check": "Read in the source today. Notes only.",
+      "slides": []
+    },
+
+    "claim_no_cameras": {
+      "value": "Room sensors, no cameras inside rooms",
+      "source": "previous deck slide 5 ('Use room occupancy sensors and camera counts outside fitting rooms, never cameras inside.') and its notes ('No cameras inside rooms.')",
+      "status": "carried",
+      "note": "Design rule. The engine counts the lane outside the rooms with a node named cam-C (src/sim/layout.ts:126); the scene draws no camera in zone C (docs/DECK_COVERAGE.md:11).",
+      "slides": [5]
+    },
+    "fit_queue": {
+      "value": 7,
+      "unit": "people waiting for a room",
+      "source": "cook/stills/r03/S04.png, Fitting card 'Queue 7'",
+      "status": "verified",
+      "check": "Read off the still; DECK_COVERAGE.md:11 quotes '7 waiting'.",
+      "shot": "05-fitting-rooms.png",
+      "shot_sha256": "2779f90089dbe976",
+      "slides": [5]
+    },
+    "fit_free": {
+      "value": 0,
+      "unit": "rooms free",
+      "source": "cook/stills/r03/S04.png, Fitting card '0 / 8 free'",
+      "status": "verified",
+      "check": "Read off the still.",
+      "shot": "05-fitting-rooms.png",
+      "shot_sha256": "2779f90089dbe976",
+      "slides": [5]
+    },
+    "fit_rooms": {
+      "value": 8,
+      "unit": "rooms",
+      "source": "cook/stills/r03/S04.png, Fitting card '0 / 8 free'; src/sim/layout.ts:50 (capacity: 8)",
+      "status": "verified",
+      "check": "Read off the still and in the source.",
+      "slides": [5]
+    },
+    "claim_attendant": {
+      "value": "Attendant checks a room before reuse",
+      "source": "src/sim/fitting.ts:58 (markRoomReady: 'A member of staff has checked the room: it can be used again'); docs/DECK_COVERAGE.md:11",
+      "status": "verified",
+      "check": "Read the function today; a room in state 'reset' becomes 'free' only there.",
+      "slides": [5]
+    },
+
+    "checkout_reorganise_s": {
+      "value": 53,
+      "unit": "seconds the walkway stays blocked in the next five minutes if the queue is re-laid, forecast",
+      "group": "checkout_forecast",
+      "source": "previous deck slide 6 ('53 seconds') and its notes ('53 seconds blocked after reorganising the queue')",
+      "status": "carried, lead re-measures",
+      "note": "The r03 still (cook/stills/r03/S02.png) shows 0:53 for Reorganise queue, so this one still agrees with the current picture.",
+      "slides": [6]
+    },
+    "checkout_counter3_s": {
+      "value": 293,
+      "unit": "seconds blocked if counter 3 is opened, forecast",
+      "group": "checkout_forecast",
+      "source": "previous deck slide 6 ('Opening counter 3: 4 min 53 sec.') and its notes ('293 after opening counter 3')",
+      "status": "carried, lead re-measures",
+      "note": "The r03 still shows 5:00 for Open counter 3, not 4:53. Notes only until re-measured.",
+      "slides": []
+    },
+    "checkout_no_action_s": {
+      "value": 299,
+      "unit": "seconds blocked with no action, forecast",
+      "group": "checkout_forecast",
+      "source": "previous deck slide 6 ('Keeping the line: 4 min 59 sec.') and its notes ('299 with no action')",
+      "status": "carried, lead re-measures",
+      "note": "The r03 still shows 5:00 for Do nothing, not 4:59. Notes only until re-measured.",
+      "slides": []
+    },
+    "claim_relay": {
+      "value": "walkway blocked if the queue is re-laid",
+      "source": "previous deck slide 6 ('Fold the line back into the checkout zone.'; 'changing the line layout reopens the walkway sooner'); cook/stills/r03/S02.png, option 'Reorganise queue', Recommended",
+      "status": "carried",
+      "slides": [6]
+    },
+    "claim_forecast_simulated": {
+      "value": "five-minute forecast, simulated",
+      "source": "previous deck slide 6 ('SIMULATED FORECAST'; 'forecasts five minutes of checkout demand'); cook/stills/r03/S02.png 'Walkway blocked, next 5 min'",
+      "status": "carried",
+      "slides": [6]
+    },
+
+    "claim_cashier": {
+      "value": "Cashier-trained staff only",
+      "source": "previous deck slide 7 ('Cashier-trained staff only.'); cook/stills/r03/S05.png, staff phone 'Cashier trained'; src/sim/actions.ts:187",
+      "status": "verified",
+      "check": "Read off the still; the skill check is in the source (a member of staff without the cashier skill is skipped).",
+      "slides": [7]
+    },
+    "claim_accept": {
+      "value": "Accept on the phone",
+      "source": "cook/stills/r03/S05.png, staff phone, task 'Open counter 3' with an Accept button",
+      "status": "verified",
+      "check": "Read off the still.",
+      "slides": [7]
+    },
+    "claim_same_workforce": {
+      "value": "Same workforce, better deployment",
+      "source": "previous deck slide 7 ('RESULT / Same workforce, better deployment.'); src/sim/compare.ts:6-8 and :17",
+      "status": "verified",
+      "check": "compare.ts computes staff-hours as STAFF_COUNT * duration / 3600 in every arm, so both runs use the same staff.",
+      "slides": [7]
+    },
+    "staff_pool": {
+      "value": 6,
+      "source": "src/sim/layout.ts:134 (STAFF_COUNT = 6)",
+      "status": "verified",
+      "check": "Read in the source today. Notes only.",
+      "slides": []
+    },
+
+    "counts_mb": {
+      "value": 1.1,
+      "unit": "MB of counts sent so far in the run",
+      "source": "cook/stills/r03/S07.png, link panel 'Counts 1.1 MB'",
+      "status": "verified",
+      "check": "Read off the still; DECK_COVERAGE.md finding 7 quotes '1.1 MB of counts against 929 MB of video' from an earlier round.",
+      "shot": "08-link.png",
+      "shot_sha256": "f5b7f9743d44c36c",
+      "slides": [8]
+    },
+    "video_mb": {
+      "value": 923,
+      "unit": "MB the five cameras would have sent as video",
+      "source": "cook/stills/r03/S07.png, link panel 'Video 923 MB'",
+      "status": "verified",
+      "check": "Read off the still. The earlier round read 929; the figure depends on the moment of the capture.",
+      "shot": "08-link.png",
+      "shot_sha256": "f5b7f9743d44c36c",
+      "slides": [8]
+    },
+    "claim_uncertain": {
+      "value": "Link lost: zones turn Uncertain",
+      "source": "cook/stills/r03/S07.png, chip 'Link lost 0:30' and all four gauges reading 'Uncertain' with a dash for the count",
+      "status": "verified",
+      "check": "Read off the still.",
+      "slides": [8]
+    },
+    "claim_delay_assumed": {
+      "value": "Delay figures are assumptions",
+      "source": "cook/stills/r03/S07.png, link panel 'Source: illustrative assumption'; src/sim/layout.ts:185-190",
+      "status": "verified",
+      "check": "Read off the still and in the source ('Every one of them is simulated and must be shown as such').",
+      "slides": [8]
+    },
+
+    "saving_per_day": {
+      "value": 96,
+      "unit": "RM a day, gross, hypothetical",
+      "source": "previous deck slide 9 ('RM96 / day', 'HYPOTHETICAL GROSS SAVINGS')",
+      "status": "carried",
+      "note": "8 x 12 = 96 checks. No screen of the product supports it (docs/DECK_COVERAGE.md:15).",
+      "slides": [9]
+    },
+    "avoided_hours": {
+      "value": 8,
+      "unit": "staff-hours",
+      "source": "previous deck slide 9 ('8 staff-hours x RM12/hour') and its notes ('Fixed 48 staff-hours versus 40')",
+      "status": "carried",
+      "note": "48 - 40 = 8 checks.",
+      "slides": [9]
+    },
+    "hourly_cost": {
+      "value": 12,
+      "unit": "RM an hour, assumed",
+      "source": "previous deck slide 9 notes ('RM12 is an assumed fully variable hourly labour cost')",
+      "status": "carried",
+      "slides": [9]
+    },
+    "claim_hypothetical": {
+      "value": "a day, hypothetical gross saving",
+      "source": "previous deck slide 9 ('HYPOTHETICAL GROSS SAVINGS', 'RM96 / day') and its notes ('Savings are gross and hypothetical.')",
+      "status": "carried",
+      "slides": [9]
+    },
+    "claim_not_simulated": {
+      "value": "Not a simulation result",
+      "source": "previous deck slide 9 ('This separate scheduling example estimates possible gross savings.'); docs/DECK_COVERAGE.md:15 (left out of the product: the engine keeps head count equal in both arms)",
+      "status": "verified",
+      "check": "src/sim/compare.ts:17 gives both arms the same staff-hours, so the simulation cannot produce a staff-hours saving.",
+      "slides": [9]
+    },
+
+    "uplink_samples": {
+      "value": "16 of 16",
+      "unit": "samples acknowledged by the production relay",
+      "source": "E:/Ai/ainxt-research/omniflow-sites/live/README.md:46 ('Browser replay of saved Lisbon detections | 16 of 16 | 30.5 ms | 26-45 ms'), public deployment check of 8 December 2026 over Wi-Fi",
+      "status": "verified",
+      "check": "Traced to the run record. The run itself was not repeated today. Same figure as previous deck slide 10 ('Wi-Fi replay delivered 16 of 16 samples.').",
+      "slides": [10]
+    },
+    "claim_uplink": {
+      "value": "samples delivered over Wi-Fi",
+      "source": "previous deck slide 10 ('Wi-Fi replay delivered 16 of 16 samples.'); E:/Ai/ainxt-research/omniflow-sites/live/README.md:42 ('Both runs below reached the production relay through the test computer's Wi-Fi connection ... No physical 5G handset took part.')",
+      "status": "verified",
+      "check": "Read the run record.",
+      "slides": [10]
+    },
+    "codebuddy_timeout_s": {
+      "value": 240,
+      "unit": "seconds",
+      "source": "proof folder 04-CodeBuddy-test-fix.png ('{ timeout: 240_000 }', 'from 60s to 240s'); src/sim/acceptance.test.ts:149",
+      "status": "verified",
+      "check": "Read in the screenshot; the option is in the test today. Notes only.",
+      "slides": []
+    },
+    "codebuddy_seeds": {
+      "value": 8,
+      "source": "proof folder 04-CodeBuddy-test-fix.png ('Keep all eight seeds', 'All eight seeds ... untouched')",
+      "status": "verified",
+      "check": "Read in the screenshot. Notes only.",
+      "slides": []
+    },
+
+    "url_twin": {
+      "value": "https://omniflow.m-naim.workers.dev/",
+      "label": "Store twin",
+      "source": "cook/briefs/sites1.md:9",
+      "status": "verified",
+      "check": "HTTP 200 on 2026-12-08 (curl).",
+      "slides": [10]
+    },
+    "url_concourse": {
+      "value": "https://omniflow-camera-benchmark.pages.dev/",
+      "label": "Concourse",
+      "source": "cook/briefs/sites1.md:8",
+      "status": "verified",
+      "check": "HTTP 200 on 2026-12-08 (curl).",
+      "slides": [10]
+    },
+    "url_console": {
+      "value": "https://omniflow-camera-benchmark.pages.dev/console",
+      "label": "Console",
+      "source": "cook/briefs/sites1.md:10",
+      "status": "verified",
+      "check": "HTTP 200 on 2026-12-08 (curl).",
+      "slides": [10]
+    },
+    "url_evidence": {
+      "value": "https://omniflow-camera-benchmark.pages.dev/benchmark",
+      "label": "Camera evidence",
+      "source": "cook/briefs/sites1.md:11",
+      "status": "verified",
+      "check": "HTTP 200 on 2026-12-08 (curl).",
+      "slides": [10]
+    },
+    "url_analysis": {
+      "value": "https://omniflow.m-naim.workers.dev/analysis/",
+      "label": "Checkout analysis",
+      "source": "cook/briefs/sites1.md:12",
+      "status": "verified",
+      "check": "HTTP 200 on 2026-12-08 (curl).",
+      "slides": [10]
+    },
+    "url_trial": {
+      "value": "https://omniflow-live-uplink.m-naim.workers.dev/",
+      "label": "Mobile trial",
+      "source": "cook/briefs/sites1.md:13",
+      "status": "verified",
+      "check": "HTTP 200 on 2026-12-08 (curl).",
+      "slides": [10]
+    }
+  },
+
+  "carried": {
+    "1": {
+      "notes": [
+        "Open with a relatable busy festive weekend. H&M is an illustrative retailer, not a partner."
+      ],
+      "slide_text": [
+        "Keep the walkway clear and shorten waits with the same staff.",
+        "H&M-style fashion retail • CNY / Hari Raya sales",
+        "Illustrative virtual store • not an H&M deployment"
+      ]
+    },
+    "2": {
+      "notes": [
+        "Follow the shopper journey; each stage has a distinct problem and its own operational response."
+      ],
+      "slide_text": [
+        "On a busy festive weekend, congestion moves with the customer, from entry to browsing, fitting and checkout.",
+        "Enter: Crowd builds: People counters",
+        "Browse: Sale racks jam: AI heatmap",
+        "Try on: Room queues grow: Occupancy sensors",
+        "Pay: Checkout backs up: Queue + POS data",
+        "Operate: Staff in wrong zones: Demand + skills",
+        "The store manager needs one view of the entire journey, not five disconnected tools."
+      ]
+    },
+    "3": {
+      "notes": [
+        "The 86/120 example assumes 12 arrivals and 5 departures per minute. Forecast is illustrative."
+      ],
+      "slide_text": [
+        "A people-counting sensor at the entrance supplies live arrival and departure counts.",
+        "More shoppers enter than leave. Staff only notice when the store feels crowded.",
+        "Track entries, exits and occupancy. Forecast the next five minutes.",
+        "Warn the manager to prepare staff and review entry flow under approved safety procedures.",
+        "ILLUSTRATIVE FORECAST: 86 / 120. Projected: 121 in 5 min. Prepare peak-hour operations.",
+        "PILOT MEASURE / How much warning does a manager get before a surge?"
+      ]
+    },
+    "4": {
+      "notes": [
+        "Alternative guidance requires confirmed eligible stock and safe capacity. Do not force redirection."
+      ],
+      "slide_text": [
+        "A heatmap reveals where movement slows down. An inventory check makes guidance relevant.",
+        "AI checks density and movement. If the same promotion is available in Zone B, recommend that alternative.",
+        "CUSTOMER DIGITAL SIGN: MORE STYLES. SAME SALE. Additional sale stock → Zone B. Less crowded right now",
+        "Illustrative zone map",
+        "PILOT MEASURE / Check whether shoppers follow the sign and the crowded zone clears."
+      ]
+    },
+    "5": {
+      "notes": [
+        "No cameras inside rooms. Door status alone may not prove readiness."
+      ],
+      "slide_text": [
+        "Use room occupancy sensors and camera counts outside fitting rooms, never cameras inside.",
+        "Customers queue even when some rooms are vacant or not ready.",
+        "Combine queue counts with verified room occupancy and readiness.",
+        "Show available rooms; request an attendant to verify readiness and guide the next shopper.",
+        "ILLUSTRATIVE DISPLAY: 2 available. 8 rooms total. 10 waiting. Staff verifying readiness",
+        "RESULT / Use existing fitting-room capacity more effectively."
+      ]
+    },
+    "6": {
+      "notes": [
+        "The 8 December evidence for the five-minute spill scenario gives {checkout_reorganise_s} seconds blocked after reorganising the queue, {checkout_counter3_s} after opening counter 3 and {checkout_no_action_s} with no action. These are predictions from one simulation. The staff dispatch shown on slide 7 is a separate action."
+      ],
+      "slide_text": [
+        "The store simulation forecasts five minutes of checkout demand and compares three responses.",
+        "Customers finish browsing and arrive at checkout together. The line spills into an aisle.",
+        "Use simulated arrivals and service rates to forecast how long shoppers will block the aisle.",
+        "Fold the line back into the checkout zone. An extra cashier is a separate option when the priority is wait time.",
+        "BLOCKED WALKWAY: {checkout_reorganise_s} seconds. Opening counter 3: {checkout_counter3_s|minsec}. Keeping the line: {checkout_no_action_s|minsec}.",
+        "SIMULATED FORECAST / In this incident, changing the line layout reopens the walkway sooner."
+      ]
+    },
+    "7": {
+      "notes": [
+        "Reallocation is not payroll savings by itself. Protect minimum coverage and staff breaks."
+      ],
+      "slide_text": [
+        "A common staff pool connects all zones, so fixing one problem does not create another.",
+        "Checkout is overloaded while another task can safely wait.",
+        "Review staff skills, availability, workload and minimum coverage.",
+        "Send a staff task. Recheck all zones and return staff when demand falls.",
+        "STAFF MOBILE TASK: Open counter 3. Cashier-trained staff only. Accept task → mark ready.",
+        "RESULT / Same workforce, better deployment. Payroll does not automatically fall."
+      ]
+    },
+    "8": {
+      "notes": [
+        "The zone counts on this diagram are illustrative. The simulator does not reproduce these four values. Across the previously reviewed runs, total time above zone capacity was roughly unchanged."
+      ],
+      "slide_text": [
+        "The store model tests feasible actions and compares the forecast with subsequent simulated observations.",
+        "SENSE: Cameras • counters • room sensors • POS",
+        "CONNECT: Counts uplink tested on Wi-Fi. Handset 5G trial pending.",
+        "PREDICT: Forecast occupancy, queues and demand",
+        "OPTIMISE: Compare actions, staffing, stock and capacity",
+        "ACT + VERIFY: Send staff tasks and track simulated outcomes",
+        "ILLUSTRATIVE DASHBOARD: A Main sale 22 / 24. B Same sale stock 16 / 20. C Fitting 7 / 8. D Checkout 9 / 12. Example task: verify fitting room readiness",
+        "Continuous cycle: observe → predict → optimise → act → verify → adapt"
+      ]
+    },
+    "9": {
+      "notes": [
+        "Fixed 48 staff-hours versus 40. RM12 is an assumed fully variable hourly labour cost. Savings are gross and hypothetical."
+      ],
+      "slide_text": [
+        "Both simulation runs use the same staff-hours. This separate scheduling example estimates possible gross savings.",
+        "ILLUSTRATIVE 8-HOUR SALE PERIOD. Fixed schedule: 6 6 6 6 6 6 6 6 = 48. Demand-based: 4 4 6 6 6 6 4 4 = 40.",
+        "Each block = staffing level for one hour; totals = staff-hours.",
+        "HYPOTHETICAL GROSS SAVINGS: RM96 / day. 8 staff-hours × RM12/hour. RM1,152 over 12 sale days per outlet",
+        "The pilot must verify avoided paid hours or overtime, minimum coverage and service quality. Technology costs reduce any net saving."
+      ]
+    },
+    "10": {
+      "notes": [
+        "CodeBuddy applied a 240-second timeout to the eight-seed comparison only, preserving the seeds and assertions. The screenshot shows the code edit in its native desktop session. The production uplink trial used Wi-Fi. A physical handset run is needed before attributing any effect to 5G. Team roles: one developer and three learners."
+      ],
+      "slide_text": [
+        "Open the virtual store to compare checkout decisions. Use the mobile trial to send camera counts to a floor supervisor.",
+        "Tencent CodeBuddy fixed the timeout in the eight-seed comparison test. It also added comparison measures for time over capacity, people served and staff-hours.",
+        "Wi-Fi replay delivered 16 of 16 samples.",
+        "Physical 5G handset trial pending.",
+        "Pilot checks: queue accuracy and paid hours."
+      ]
+    }
+  },
+
+  "original_pitch_notes": {
+    "source": "C:/Users/thinkpad/Downloads/OmniFlow_Festive_Retail_Pitch.pptx, speaker notes that differ from the previous deck",
+    "6": "Counter activation requires a trained available employee and confirmation.",
+    "8": "Use a single decision engine, not five apps. Actual AI forecast and action evaluation must run on synthetic data.",
+    "10": "Simulation first; no actual 5G or business performance claims. Compare equivalent scenarios; measure wait, congestion, staff-hours and service completion."
+  }
+}

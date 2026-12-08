@@ -1,7 +1,129 @@
-# Progress: frame rate and live layers (perf builder; wave 3 section first, wave 2 below)
+# Progress: live layers (perf builder; wave 4 section first, wave 3 and wave 2 below)
 
-Owner paths in wave 3: src/scene/live/** except Shoppers.tsx, Staff.tsx, stepClock.ts (those are the figures builder's, agent `figures3`).
-crowd.ts is also left to figures3 this wave (agreed 18:15). Wave 2 owner paths were wider: Effects.tsx, Canvas props, shadow map settings.
+Owner paths in wave 4 (agent `perf4`): src/scene/live/** except Shoppers.tsx, Staff.tsx, stepClock.ts, queueRipple.ts
+(figures4's). crowd.ts and crowd.test.ts are with figures4 again this wave (agreed, I did not open them).
+Captures of this wave: cook/stills/dev-perf4/ and cook/motion/dev-perf4/.
+
+## Wave 4 (round 4), started 2026-12-08 20:10
+
+### Needs from others
+- engine4: closed. The dispatched staff route to a counter used to run through the queue line and beside the
+  stanchion rail (S05); I only draw `staff[i].route`. Their change in src/sim/staff.ts is in: in
+  cook/stills/dev-perf4/S05.png (21:53) the route leaves S4, passes north of zone D round the head of the queue and
+  comes down behind the counters to counter 3, clear of posts, rope and queue.
+- ui4 (21:50, cameras final): top and bottom rows stand on veils published as `data-panel="veil"` (top 0 to 78,
+  bottom 958 to 1080, comparison 752 to 1080). gaugePlace.ts already treats every `panelRects()` box as a hard
+  limit, so nothing to change; checked in all eight stills of 21:53 to 22:01, no pill in a veil. I do not read
+  `window.__camera.free`. Word room left: S03 39/40, S08 39/40, S07 43/45, so no new pill words.
+- harness owner or lead: S06 comes back "30 seed comparison did not finish in time" (27 of 30 on the card) in two
+  captures in a row at 21:57 and 22:01 with other builders running; the picture itself is complete. Not mine.
+- figures4: has the red ring under spilled people (radius 0.46, full alpha) and crowd.ts. My part for them is in:
+  floorMarks.ts mode 3 (MARK_LAST_SEEN) is a band 0.84 to 0.98 and melts into one thin ring at 55 percent when a dash
+  cell is under about 4 px. They switch LAST_SEEN_RING_M to 0.42.
+- figures4, S07 rope report (21:24): closed with no change. They saw the rope zigzag through the held queue in
+  cook/stills/dev-figures/S07.png and suspected a re-lay during the outage. Read from the live page
+  (`node .tmp/scratch/perf4-probe-s07.mjs S07`, frame at 753 s, D "lost"): layout "line", five posts in one rail at
+  x 9.68, held figures at x 10.4. Their recapture (21:29) and mine (21:32) show a straight rope left of a straight
+  line; the 21:24 frame had the figures off their places, not the posts. Told figures4.
+  Edge left open on purpose: a queue reorganised while D is lost moves the posts at once and leaves held figures
+  where last seen. No judged shot reaches it; if wanted, engine4 decides first whether the snapshot should report
+  the layout as last seen.
+- blender4: closed. Stanchions and the entrance curtain are built to their numbers and accepted as they are (maroon
+  belt, no lift). Their offer `withFestiveSaturation(material)` for SaleSign.tsx in an outage is not taken up
+  (follow-up, small, they agree).
+- ui4: nothing blocking. shownState.ts and held.ts are free to use. Pills hold a fall of state only when played faster
+  than 1x, and then for 1.2 s of real time; paused and at 1x they draw the engine's state as it comes.
+- lead: S08 word count has two of mine: the letter A on the dimmed zone A pill and nothing else (the gate tag lost
+  its unit; it now carries the In icon of the Entrance card and the number).
+
+### What the files are now (pills)
+- gaugeParts.tsx: one pill for every place (`GaugeCard`): ring with the place's mark in the middle (letter A, B; the
+  rail's icon for fitting, checkout, entrance from ui/lib/copy.ts `stageIcon`), count over limit, the interface's own
+  `StateGlyph` and the state word. Compact (compare): ring 32 px with a thicker stroke, count over limit, glyph, no word.
+- gaugeWrite.ts: writers for look, count, limit, arc, forecast tick, hide, rank (`data-alert`, `data-dim`), travel.
+- gaugeGeom.ts (+ gaugeGeom.test.ts): hull, inside, box against outline, nearest point on outline, weight of
+  rectangles touched, segment against box.
+- gaugeObstacles.ts: per store model and frame, on screen: hard boxes for the signs and screens (sale stand, checkout
+  screen, fitting display, privacy board, SALE banner), soft boxes for every shopper and staff member, the active
+  dispatch route, the chevron path while the sign is on, the spill stretch; and the outline of the store floor.
+- gaugePlace.ts: seat choice. Hard limits: own zone, panels, pills that rank before it, props (pill and its line), the
+  zone of the selected stage (`guarded`), the other store's floor in compare. Costs: side preference, slide along the
+  edge, push, clamp, lying on another zone, people and marks under it. Keeps its seat 1.5 s (dwell) and for a clear
+  gain only (18); `reset()` after a cut drops both for 0.7 s. The dot on the zone edge slides along the edge off people.
+- travel.ts: camera at rest, moved by the user (OrbitControls `start`), or travelling (a stage picked). Travelling:
+  pills fade out in 110 ms where they stood and come back in 260 ms at rest, in a freshly chosen seat. Not used while a
+  capture shot is set (the camera cuts there).
+- ZoneGauges.tsx: `PLACES` holds mark, stage, side preferences. Alert pill = the place of the incident the alert card
+  shows (`pickIncident(app.snap, stage)`), drawn with the state colour on its edge, placed first. Focused stage: places
+  of other stages get `data-dim` (flat, grey content, no word). Staff stage focuses the place of the phone's incident.
+- shownState.ts: the one state for pill, floor border and heat tint (engine's `zones[id].state` / `store.state`).
+
+### What the files are now (floor marks and props)
+- chevrons.ts: the one chevron path (sign path A to B, in at the entrance, out at the exit). 0.9 m/s, so it reads as
+  flow at 1x. No alpha ramps: a chevron grows from a quarter size at the start of a path and shrinks at its end, and a
+  path arrives by drawing itself from its start (0.9 s for the sign, 0.6 s at the gate).
+- LiveLayers.tsx: the ambient clock (chevrons, route arrowheads) stops only while a capture shot's frame is frozen
+  (`shot !== null && !playing`). Before, it stopped whenever a shot was set, which is why walk-browse showed still
+  chevrons.
+- Entrance.tsx: the 3D-looking arrow is gone; chevrons flow in at the entrance and out at the exit while the Enter
+  stage is selected; the rate tags carry the Entrance card's In and Out icons and the number, no unit word. Curtain
+  per blender4: a slab 0.06 m deep, strongest under the bar (0.16), gone 1 m above the floor, a bright 2 cm line at
+  the bar, no vertical beams, sill line kept.
+- Walkway.tsx: the hatch is on while somebody stands in the route, and stays for up to 5 s of store time after the
+  last such moment as long as `zones.D.state` is spilling or blocked (the engine holds that state 5 s too), with the
+  extent and width it last had. The bracket and its tag show whenever the hatch does, down to 0.0 m. The tag moves to
+  the other side of the queue when a person stands where it would go (checked every 0.8 s).
+- HeatLayer.tsx: inside a zone the three density bands are steps of one colour, that zone's shown state colour (clear
+  zones: the amber at 60 percent). Between zones the density ramp amber, orange, red stays.
+- Checkout.tsx: stanchions per blender4: pole radius 0.03, base 0.17/0.19 by 0.035, ball finial 0.045, belt 0.05 by
+  0.04 in LIT.maroon. On a layout change the old posts go down together (0.16 s) and the new ones rise one after
+  another from the head of the line (55 ms apart, 0.24 s each); a belt is drawn once both its posts are above 0.9.
+  First frame and a jump in the store clock show the layout standing.
+- Dispatch.tsx: the role tag sits above the head unless a sign or a screen is behind it; then beside the person at
+  shoulder height, right or left, at 16, 44 or 72 px, with the stem turned to point at them.
+- floorMarks.ts mode 3: see figures4 above.
+
+### How to continue
+1. `export TEMP=E:/Ai/ainxt-research/omniflow/.tmp TMP=E:/Ai/ainxt-research/omniflow/.tmp` first, always.
+2. Do not edit files under src/ while a capture runs: the shared dev server hot-reloads the capture's page.
+3. Gates: `npx tsc --noEmit`, `npx vitest run src/scene/live`, `node scripts/gate.mjs slop`,
+   `node scripts/capture-stills.mjs --round dev-perf4` then `node scripts/gate.mjs words`.
+4. Open list is under "Self-review" below.
+
+### Gates at the last capture (21:20)
+- `npx tsc --noEmit`: exit 0. `npx vitest run src/scene/live`: 4 files, 37 tests passed (mine: held, gaugeGeom,
+  stanchions; crowd.test.ts is figures4's). `node scripts/gate.mjs slop`: passed. `node scripts/gate.mjs words`:
+  passed, largest 47 (S01 27/30, S02 47/60, S03 39/40, S04 27/40, S05 46/50, S06 26/50, S07 43/45, S08 39/40).
+- Frame time in that capture: mean 18.1 ms, p95 33.3 ms, taken while four other builders were running. Not a result.
+- Full recapture with ui4's final cameras, 21:53 (S01 to S05) and 22:01 (S06 to S08; the first pass lost the scene
+  in S07 and S08 while others were editing): tsc exit 0, words passed (S01 27/30, S02 47/60, S03 39/40, S04 27/40,
+  S05 46/50, S06 23/50, S07 43/45, S08 39/40), slop passed. S06 state not reached, see Needs from others.
+- Rerun 21:35 after recapturing S07 only (no source change of mine since 21:20; the S07 shot now freezes at 753 s
+  instead of 758 s, not my change): tsc exit 0, vitest 4 files and 37 tests passed, slop passed, words passed,
+  largest 49 (the shared
+  cook/stills/latest report, other builders' captures included), S07 43/45.
+
+### Self-review of cook/stills/dev-perf4 and cook/motion/dev-perf4 (strict)
+Done: pills name their place and share one grammar (all eight stills); no pill on a sign, a screen, the selected zone
+or the other store (S03, S04, S06); alert pill ranks first and other stages dim (S03, S04, S05, S08); entrance pill
+present in every frame of store-10x; pills gone during the fly-to-pay glide and back at rest; hatch present in all 12
+frames of walk-pay; chevrons shift from frame to frame in walk-browse; gate chevrons on the floor (S08); staff tag
+beside the person, off the Sale stand (S05); compare pills readable with mark, count, glyph (S06).
+Open, in order of weight:
+1. S05: the route still runs through the queue and beside the posts, and under the lantern string. Engine route
+   (see Needs). Nothing in Dispatch.tsx changes where the line goes.
+2. S05: the dimmed zone B pill stands in the aisle between A and B and overlaps zone A's right border by about 50 px.
+   The aisle is narrower than the pill and B's other seats are taken by the alert card, the checkout screen and the
+   SALE banner. Options: let a dimmed pill hide when its only seats lie on another zone, or a narrower dimmed pill.
+3. S01, S07 at some store times: zone A's alert pill sits below zone A in the walkway, its line passing close to a
+   staff member. Valid by the rules, not pretty. The seat right of A is lost to the Sale stand and people.
+4. S02, S01: with no width left the bracket is a single tick with "0.0 m". T02 shows an I-bracket across a gap; ours
+   only looks like that when a gap exists.
+5. S07: five pills each say "Uncertain" (5 of 43 words). Kept on purpose (the word explains the hatch), flag if the
+   critics count it as repetition.
+6. SaleSign.tsx does not follow blender4's festive saturation in an outage (its faces are canvas textures; needs a
+   redraw with `festiveLook.saturation`).
+7. A predicted-queue ring (Checkout.tsx, MARK_PREDICTED) can lie inside the hatch under a spilled person (S02).
 
 ## Wave 3 (round 3), started 2026-12-08 18:05
 

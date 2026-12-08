@@ -33,7 +33,9 @@ export interface LiveLayersProps { arm: Arm }
 /** Advances the idle-motion clock. Mounted first so every layer below reads this frame's value. */
 function AmbientClock(): null {
   useFrame((state, dt) => {
-    tickAmbient(state.gl.info.render.frame, Math.min(dt, 0.1), useApp.getState().shot !== null)
+    // A capture shot holds idle motion still only while its frame is frozen: once it plays, floor marks flow again.
+    const app = useApp.getState()
+    tickAmbient(state.gl.info.render.frame, Math.min(dt, 0.1), app.shot !== null && !app.playing)
   })
   return null
 }

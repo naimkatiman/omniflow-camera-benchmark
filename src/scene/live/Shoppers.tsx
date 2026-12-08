@@ -18,9 +18,11 @@ import { gaitStrength, standingTime, tickStandingClock } from './stepClock'
 export interface ShoppersProps { arm: Arm }
 
 /** Wide enough to clear the feet, so the ring reads as drawn around the person and not under them. */
-const BLOCK_RING_M = 0.44
+const BLOCK_RING_M = 0.46
+/** The ring is there at full strength or not at all: it grows into place and is never drawn half faded. */
+const BLOCK_RING_FROM = 0.3
 /** The ring under someone held at their last seen place. */
-const LAST_SEEN_RING_M = 0.38
+const LAST_SEEN_RING_M = 0.42
 
 interface Rig {
   crowd: Crowd
@@ -65,7 +67,7 @@ export function Shoppers({ arm }: ShoppersProps): ReactNode {
     fillUncertain(snap, uncertain)
     const app = useApp.getState()
     const rate = app.speed
-    crowd.update(snap.shoppers, uncertain, dt, snap.timeS, rate, snap.checkout.layout)
+    crowd.update(snap.shoppers, uncertain, dt, snap.timeS, rate, snap.checkout.layout, app.playing)
     tickStandingClock(state.gl.info.render.frame, dt, app.playing, snap.timeS)
     setFigureGaitStrength(gaitStrength(rate))
 
@@ -82,6 +84,7 @@ export function Shoppers({ arm }: ShoppersProps): ReactNode {
       figure.z = crowd.z[s]
       figure.heading = crowd.heading[s]
       figure.variant = crowd.variant[s]
+      figure.person = crowd.person[s]
       figure.walk = crowd.walk[s]
       figure.walkedM = crowd.walked[s]
       figure.speed = crowd.pace[s]
@@ -91,8 +94,8 @@ export function Shoppers({ arm }: ShoppersProps): ReactNode {
       figure.bag = crowd.bag[s]
       ;(isGhost ? ghost : solid).write(s, figure)
       // An outline only: a filled disc under a group reads as a stain on the floor.
-      if (blocking > 0.02 && !isGhost) {
-        marks.add(crowd.x[s], LAYER.disc, crowd.z[s], BLOCK_RING_M * (0.7 + 0.3 * blocking), C.blocked, blocking, MARK_STANDING, 0)
+      if (blocking > BLOCK_RING_FROM && !isGhost) {
+        marks.add(crowd.x[s], LAYER.disc, crowd.z[s], BLOCK_RING_M * (0.7 + 0.3 * blocking), C.blocked, 1, MARK_STANDING, 0)
       }
       if (isGhost) marks.add(crowd.x[s], LAYER.disc, crowd.z[s], LAST_SEEN_RING_M, C.uncertain, 1, MARK_LAST_SEEN, 0.1)
     }

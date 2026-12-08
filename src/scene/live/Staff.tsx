@@ -15,6 +15,8 @@ import { StepClock, gaitShare, gaitStrength, headingLambda, smoothLambda, standi
 
 export interface StaffProps { arm: Arm }
 
+/** The pace a member of staff on the way to a task is drawn at when nothing drawn says otherwise, m/s. */
+const ON_THE_WAY_MPS = 1.2
 /** Further than this from the held place when sight returns, a figure reappears where it is instead of sliding there. */
 const REAPPEAR_BEYOND_M = 1
 
@@ -123,6 +125,10 @@ export function Staff({ arm }: StaffProps): ReactNode {
         rig.known[i] = 1
         rig.x[i] = s.x; rig.z[i] = s.z; rig.heading[i] = s.heading
         rig.ix[i] = s.x; rig.iz[i] = s.z; rig.fx[i] = s.x; rig.fz[i] = s.z
+        // Nothing drawn before to go by: on the way to a task they are walking, otherwise standing.
+        const onTheWay = s.taskState === 'moving' && s.route.length > 0
+        rig.walk[i] = onTheWay ? 1 : 0
+        rig.pace[i] = onTheWay ? ON_THE_WAY_MPS : 0
       } else if (clock.stepped) {
         rig.fx[i] = rig.ix[i]
         rig.fz[i] = rig.iz[i]
@@ -136,10 +142,13 @@ export function Staff({ arm }: StaffProps): ReactNode {
       const stepM = Math.hypot(mx, mz)
       rig.walked[i] += stepM * share
       rig.heading[i] = dampAngle(rig.heading[i], s.heading, turn, dt)
-      // Walking if the drawn figure is covering ground at more than a shuffle.
-      const moving = stepM > 0.12 * dt * rate
-      rig.walk[i] = damp(rig.walk[i], moving ? 1 : 0, 8, dt)
-      rig.pace[i] = damp(rig.pace[i], stepM / simFrameS, 7, dt)
+      // Walking if the drawn figure is covering ground at more than a shuffle. Paused, nothing drawn moves:
+      // a paused store is a frozen moment, and whoever was walking stays in mid stride.
+      if (app.playing) {
+        const moving = stepM > 0.12 * dt * rate
+        rig.walk[i] = damp(rig.walk[i], moving ? 1 : 0, 8, dt)
+        rig.pace[i] = damp(rig.pace[i], stepM / simFrameS, 7, dt)
+      }
       figure.x = rig.x[i]
       figure.z = rig.z[i]
       figure.heading = rig.heading[i]

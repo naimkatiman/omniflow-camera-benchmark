@@ -13,12 +13,13 @@ import { Navigation } from 'lucide-react'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
-import { Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, type BufferGeometry } from 'three'
+import { Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, type BufferGeometry, type Camera } from 'three'
 import { COUNTERS, COUNTER_SIZE } from '../../sim/layout'
 import type { StaffTask, StaffView } from '../../sim/types'
 import { liveSnapshot, type Arm } from '../../state/store'
 import { crispPosition } from './dom'
 import { FloorMarks, MARK_LAST_SEEN, MARK_STANDING, MARK_TARGET } from './floorMarks'
+import { obstaclesOf, type Obstacles } from './gaugeObstacles'
 import { createRibbonGeometry, roundCornersInto, writeRibbon } from './ribbon'
 import { C, GLSL_OUTPUT, LAYER, ambientTime, damp } from './shared'
 import { MAX_STAFF, staffPose } from './staffPose'
@@ -38,6 +39,20 @@ const LAST_SEEN_RING_M = 0.38
 const END_GAP_M = 0.5
 /** Where the role tag floats: clear of the tallest staff figure's head. */
 const TAG_Y = 2.02
+/** When a sign or a screen is behind the head, the tag moves beside the person instead, at shoulder height. */
+const TAG_SIDE_Y = 1.4
+type TagSide = 'top' | 'right' | 'left'
+/** The places tried, in order: above the head, then beside the person, nearer first. away is the extra length of the stem in pixels. */
+const TAG_SEATS: readonly { side: TagSide; away: number }[] = [
+  { side: 'top', away: 0 },
+  { side: 'right', away: 0 }, { side: 'left', away: 0 },
+  { side: 'right', away: 28 }, { side: 'left', away: 28 },
+  { side: 'right', away: 56 }, { side: 'left', away: 56 },
+]
+/** Offsets the stylesheet gives the tag from its anchor (dom.ts), and the clear space kept round a prop. */
+const TAG_LIFT_PX = 13
+const TAG_ASIDE_PX = 16
+const TAG_PROP_GAP_PX = 4
 const SLOTS = Array.from({ length: MAX_STAFF }, (_, i) => i)
 const COUNTER_OF: Partial<Record<StaffTask, number>> = { counter1: 0, counter2: 1, counter3: 2 }
 /** Outline round a counter and the place its cashier stands, east of it. */
@@ -228,19 +243,45 @@ function collectRoute(x: number, z: number, route: [number, number][]): number {
   return n
 }
 
+const tagPoint = new Vector3()
+
+/** Would the tag, in this seat beside a person at (x, z), lie on a sign or a screen? */
+function tagOnProp(
+  seat: number, x: number, z: number, w: number, h: number, anchor: Group, camera: Camera, size: { width: number; height: number }, props: Obstacles,
+): boolean {
+  const { side, away } = TAG_SEATS[seat]
+  tagPoint.set(x, side === 'top' ? TAG_Y : TAG_SIDE_Y, z)
+  if (anchor.parent) tagPoint.applyMatrix4(anchor.parent.matrixWorld)
+  tagPoint.project(camera)
+  const px = (tagPoint.x * 0.5 + 0.5) * size.width
+  const py = (-tagPoint.y * 0.5 + 0.5) * size.height
+  const left = side === 'top' ? px - w / 2 : side === 'right' ? px + TAG_ASIDE_PX + away : px - TAG_ASIDE_PX - away - w
+  const top = side === 'top' ? py - TAG_LIFT_PX - h : py - h / 2
+  for (let i = 0; i < props.propN; i++) {
+    const o = i * 4
+    if (
+      left < props.props[o + 2] + TAG_PROP_GAP_PX && left + w > props.props[o] - TAG_PROP_GAP_PX
+      && top < props.props[o + 3] + TAG_PROP_GAP_PX && top + h > props.props[o + 1] - TAG_PROP_GAP_PX
+    ) return true
+  }
+  return false
+}
+
 export function Dispatch({ arm }: DispatchProps): ReactNode {
   const rig = useMemo(createRig, [])
   const anim = useMemo(() => ({ stamp: -1 }), [])
   const tagAnchors = useRef<(Group | null)[]>([])
   const tags = useRef<(HTMLDivElement | null)[]>([])
   const tagLabels = useRef<(HTMLSpanElement | null)[]>([])
-  const tagState = useMemo(() => SLOTS.map(() => ({ text: '', show: '', tone: '' })), [])
+  const tagSides = useRef<(HTMLDivElement | null)[]>([])
+  const tagState = useMemo(() => SLOTS.map(() => ({ text: '', show: '', tone: '', seat: 0, w: 0, h: 0 })), [])
   useEffect(() => rig.dispose, [rig])
   const showRoutes = arm === 'main'
 
-  useFrame((_, rawDt) => {
+  useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.1)
     const staff = liveSnapshot(arm).staff
+    const props = obstaclesOf(arm)
     const pose = staffPose(arm)
     // Nothing is drawn until the staff layer reports where its figures are: a ring beside the feet is worse than none.
     const posed = pose.stamp !== anim.stamp
@@ -282,14 +323,40 @@ export function Dispatch({ arm }: DispatchProps): ReactNode {
       const tagged = showRoutes && onDispatchedTask(s)
       // A hidden tag stays where it was: moving it would cost a style write per person per frame for nothing.
       const anchor = tagAnchors.current[i]
-      if (anchor && tagged) anchor.position.set(x, TAG_Y, z)
       const tag = tags.current[i]
       const label = tagLabels.current[i]
       if (tag && label) {
         const st = tagState[i]
         const show = tagged ? '1' : '0'
         const tone = s.taskState === 'assigned' ? 'asked' : 'going'
-        if (st.text !== s.id) { st.text = s.id; label.textContent = s.id }
+        if (st.text !== s.id) {
+          st.text = s.id
+          label.textContent = s.id
+          st.w = tag.offsetWidth
+          st.h = tag.offsetHeight
+        }
+        if (anchor && tagged) {
+          // Above the head unless that would cover a sign or a screen. A seat beside the person is kept while it
+          // stays clear and the place above the head is still taken, so the tag does not hop about.
+          let seat = st.seat
+          if (!tagOnProp(0, x, z, st.w, st.h, anchor, state.camera, state.size, props)) {
+            seat = 0
+          } else if (tagOnProp(seat, x, z, st.w, st.h, anchor, state.camera, state.size, props)) {
+            seat = 0
+            for (let k = 1; k < TAG_SEATS.length; k++) {
+              if (!tagOnProp(k, x, z, st.w, st.h, anchor, state.camera, state.size, props)) { seat = k; break }
+            }
+          }
+          if (seat !== st.seat) {
+            st.seat = seat
+            const holder = tagSides.current[i]
+            if (holder) {
+              holder.dataset.side = TAG_SEATS[seat].side
+              holder.style.setProperty('--ofl-away', `${TAG_SEATS[seat].away}px`)
+            }
+          }
+          anchor.position.set(x, TAG_SEATS[seat].side === 'top' ? TAG_Y : TAG_SIDE_Y, z)
+        }
         if (st.show !== show) { st.show = show; tag.dataset.show = show }
         if (st.tone !== tone) { st.tone = tone; tag.dataset.tone = tone }
       }
@@ -318,7 +385,7 @@ export function Dispatch({ arm }: DispatchProps): ReactNode {
       {showRoutes && SLOTS.map((i) => (
         <group key={i} ref={(g) => { tagAnchors.current[i] = g }}>
           <Html zIndexRange={[0, 0]} calculatePosition={crispPosition} style={{ pointerEvents: 'none' }}>
-            <div className="ofl-anchor">
+            <div className="ofl-anchor" data-side="top" ref={(el) => { tagSides.current[i] = el }}>
               <div className="ofl-tag" data-show="0" data-tone="going" ref={(el) => { tags.current[i] = el }}>
                 <Navigation size={12} strokeWidth={2.6} />
                 <span ref={(el) => { tagLabels.current[i] = el }} />

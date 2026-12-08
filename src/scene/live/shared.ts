@@ -3,6 +3,7 @@
  * allocation-free at call time so it is safe inside useFrame.
  */
 import { MathUtils, type Color } from 'three'
+import type { Pt } from '../../sim/layout'
 import type { DataQuality, Snapshot, WalkwayLight, ZoneState } from '../../sim/types'
 import { color, stateColor } from '../../theme/tokens'
 import { COUNTER, COUNTER_BAR_Y, CUBICLE, STAND } from '../dims'
@@ -40,6 +41,9 @@ export const PROP = {
   /** Top of the display posts: screens mount from here up. */
   standTopY: STAND.postTop,
 } as const
+
+/** Where the chevrons to zone B run: along the cross aisle of zone A, up the centre aisle, and into zone B beside its first rail. */
+export const GUIDE_PATH: Pt[] = [[-4.8, 2.05], [-0.6, 2.05], [-0.6, -2.7], [1.7, -4.7]]
 
 export const TAU = Math.PI * 2
 

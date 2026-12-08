@@ -6,7 +6,8 @@
  * standing on the queue's line, a drawn place along that line and lets it
  * follow the engine's place under that one rule, head first. Nobody is ever
  * drawn ahead of where the engine has them, and nobody closes in on the
- * person in front.
+ * person in front. Nobody stands exactly on the line either: each member
+ * keeps a few centimetres to one side of it, their own, the whole way.
  *
  * It runs once per engine report and works in simulated seconds, so the
  * ripple is the same at every playback speed.
@@ -30,6 +31,8 @@ const EASE_IN = 0.5
 const REACT_MIN_M = 0.16
 const REACT_SPREAD_M = 0.24
 const ARRIVED_M = 0.02
+/** How far to either side of the line a member stands. Small against the lane, enough that a line of backs is not a ruled row. */
+const ASIDE_M = 0.06
 
 // Result of the last nearest() call.
 let nearArc = 0
@@ -63,6 +66,12 @@ function spread(slot: number): number {
   return v - Math.floor(v)
 }
 
+/** Which side of the line a slot keeps to and how far, metres. */
+function aside(slot: number): number {
+  const v = Math.sin(slot * 37.3 + 1.9) * 43758.5453
+  return ((v - Math.floor(v)) * 2 - 1) * ASIDE_M
+}
+
 export class QueueRipple {
   /** Drawn place of each slot along the line, metres from the head. NaN while the slot is not standing on the line. */
   private readonly arc: Float32Array
@@ -83,6 +92,11 @@ export class QueueRipple {
   reset(): void {
     this.arc.fill(Number.NaN)
     this.stepping.fill(0)
+  }
+
+  /** True while the slot is being drawn stepping forward along the line. */
+  moving(slot: number): boolean {
+    return this.stepping[slot] !== 0
   }
 
   /** The slot left the queue. */
@@ -154,16 +168,19 @@ export class QueueRipple {
     }
   }
 
-  /** Writes the point at arc length a of the polyline into tx, tz of the slot. */
+  /** Writes the point at arc length a of the polyline, moved to the slot's own side of it, into tx, tz of the slot. */
   private place(path: readonly Pt[], a: number, s: number, tx: Float32Array, tz: Float32Array): void {
     let left = Math.max(0, a)
+    const side = aside(s)
     for (let i = 0; i < path.length - 1; i++) {
       const p = path[i]
       const q = path[i + 1]
       const len = Math.hypot(q[0] - p[0], q[1] - p[1])
       if (left <= len && len > 0) {
-        tx[s] = p[0] + ((q[0] - p[0]) * left) / len
-        tz[s] = p[1] + ((q[1] - p[1]) * left) / len
+        const ux = (q[0] - p[0]) / len
+        const uz = (q[1] - p[1]) / len
+        tx[s] = p[0] + ux * left - uz * side
+        tz[s] = p[1] + uz * left + ux * side
         return
       }
       left -= len

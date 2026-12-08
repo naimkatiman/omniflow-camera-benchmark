@@ -38,22 +38,23 @@ export interface GaugeMemo {
   cap: number
   arc: number
   tick: number
-  forecast: number
-  show: number
   hide: number
+  dim: number
+  alert: number
+  travel: number
 }
 
 export function createMemo(): GaugeMemo {
   return {
     primed: false, look: '', pulse: false, held: createHeld(), shown: 0, num: NaN, cap: NaN, arc: NaN, tick: NaN,
-    forecast: NaN, show: -1, hide: -1,
+    hide: -1, dim: -1, alert: -1, travel: -1,
   }
 }
 
 /**
- * Colour, icon shape and word for the state, or the uncertain look when data
- * is stale or lost. Ring, icon and word always take the same colour. A change
- * of state after the first frame gives the pill one short pulse. Returns true
+ * Colour, glyph and word for the state, or the uncertain look when data is
+ * stale or lost. Ring, glyph and word always change together. A change of
+ * state after the first frame gives the pill one short pulse. Returns true
  * when blind.
  */
 export function writeLook(sink: GaugeSink, memo: GaugeMemo, state: ZoneState, quality: DataQuality): boolean {
@@ -75,12 +76,10 @@ export function writeLook(sink: GaugeSink, memo: GaugeMemo, state: ZoneState, qu
   if (sink.arc) sink.arc.style.stroke = look.color
   if (sink.over) sink.over.style.stroke = look.color
   for (let i = 0; i < STATE_ORDER.length; i++) {
-    const icon = sink.icons[i]
-    if (!icon) continue
-    icon.style.opacity = !blind && STATE_ORDER[i] === state ? '1' : '0'
-    icon.style.color = look.color
+    const glyph = sink.glyphs[i]
+    if (glyph) glyph.style.display = !blind && STATE_ORDER[i] === state ? '' : 'none'
   }
-  if (sink.blind) sink.blind.style.opacity = blind ? '1' : '0'
+  if (sink.blind) sink.blind.style.display = blind ? '' : 'none'
   if (sink.word) {
     sink.word.textContent = blind ? UNCERTAIN_WORD : look.word
     sink.word.style.color = blind ? color.uncertain : WORD_COLOR[state]
@@ -172,25 +171,30 @@ export function writeTick(sink: GaugeSink, memo: GaugeMemo, count: number, forec
   sink.aheadOut.style.opacity = outer ? '1' : '0'
 }
 
-export function writeForecast(sink: GaugeSink, memo: GaugeMemo, forecast: number, blind: boolean): void {
-  const n = blind ? -1 : Math.round(forecast)
-  if (n === memo.forecast || !sink.forecast || !sink.forecastChip) return
-  memo.forecast = n
-  sink.forecast.textContent = String(Math.max(n, 0))
-  sink.forecastChip.style.display = blind ? 'none' : ''
-}
-
-export function writeShow(sink: GaugeSink, memo: GaugeMemo, show: boolean): void {
-  const n = show ? 1 : 0
-  if (n === memo.show || !sink.root) return
-  memo.show = n
-  sink.root.dataset.show = show ? '1' : '0'
-}
-
 /** Takes the gauge off the screen at once, with no fade: its detail card is open and shows the same numbers. */
 export function writeHide(sink: GaugeSink, memo: GaugeMemo, hide: boolean): void {
   const n = hide ? 1 : 0
   if (n === memo.hide || !sink.root) return
   memo.hide = n
   sink.root.dataset.hide = hide ? '1' : '0'
+}
+
+/**
+ * Where the pill stands in the picture. alert: its place has the open alert the alert card shows, so it is the one
+ * pill drawn with a full edge in its state colour. dim: another stage is selected, so it steps back.
+ */
+export function writeRank(sink: GaugeSink, memo: GaugeMemo, alert: boolean, dim: boolean): void {
+  if (!sink.root) return
+  const a = alert ? 1 : 0
+  const d = dim ? 1 : 0
+  if (a !== memo.alert) { memo.alert = a; sink.root.dataset.alert = alert ? '1' : '0' }
+  if (d !== memo.dim) { memo.dim = d; sink.root.dataset.dim = dim ? '1' : '0' }
+}
+
+/** Fades the pill out while the camera travels, so it never slides across the model or a card, and back in at rest. */
+export function writeTravel(sink: GaugeSink, memo: GaugeMemo, travelling: boolean): void {
+  const n = travelling ? 1 : 0
+  if (n === memo.travel || !sink.root) return
+  memo.travel = n
+  sink.root.dataset.travel = travelling ? '1' : '0'
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createHeld, flushHeld, hold, holdLevel } from './held'
+import { FAST_FALL_HOLD_S, createHeld, flushHeld, hold, holdLevel } from './held'
 
 /** Feeds one value per frame at 60 frames a second and returns what was drawn at each frame. */
 function play(values: (t: number) => number, seconds: number, band: number): number[] {
@@ -65,10 +65,10 @@ describe('held value', () => {
 })
 
 /** Feeds one level per frame at 60 frames a second and returns what was drawn at each frame. */
-function playLevel(levels: (t: number) => number, seconds: number): number[] {
+function playLevel(levels: (t: number) => number, seconds: number, holdS = FAST_FALL_HOLD_S): number[] {
   const h = createHeld()
   const drawn: number[] = []
-  for (let f = 0; f < seconds * 60; f++) drawn.push(holdLevel(h, levels(f / 60), f / 60))
+  for (let f = 0; f < seconds * 60; f++) drawn.push(holdLevel(h, levels(f / 60), f / 60, holdS))
   return drawn
 }
 
@@ -88,9 +88,22 @@ describe('held level', () => {
 
   it('falls once the lower state has lasted', () => {
     const drawn = playLevel((t) => (t < 1 ? 3 : 1), 4)
-    expect(drawn[Math.round(2.9 * 60)]).toBe(3)
-    expect(drawn[Math.round(3.1 * 60)]).toBe(1)
+    expect(drawn[Math.round((0.9 + FAST_FALL_HOLD_S) * 60)]).toBe(3)
+    expect(drawn[Math.round((1.1 + FAST_FALL_HOLD_S) * 60)]).toBe(1)
     expect(changes(drawn)).toBe(1)
+  })
+
+  it('never draws a level the source did not have', () => {
+    // Blocked, then clear for a moment, then building: the picture may stay on blocked, it must not pass through clear.
+    const source = (t: number): number => (t < 1 ? 3 : t < 1.5 ? 0 : 1)
+    const drawn = playLevel(source, 5)
+    expect(new Set(drawn)).toEqual(new Set([3, 1]))
+  })
+
+  it('follows the source frame for frame when there is no hold (paused, or playing at 1x)', () => {
+    const source = (t: number): number => (Math.floor(t * 5) % 2 === 0 ? 1 : 2)
+    const drawn = playLevel(source, 2, 0)
+    for (let f = 0; f < drawn.length; f++) expect(drawn[f]).toBe(source(f / 60))
   })
 
   it('never shows two changes closer together than the fall time when a state flickers', () => {

@@ -1,6 +1,7 @@
 /**
- * Live state of the checkout: queue stanchions that glide into the new
- * arrangement when the queue is reorganised, the lane lamp on each counter,
+ * Live state of the checkout: queue stanchions that are taken up and set out
+ * again, post by post from the head of the line, when the queue is
+ * reorganised, the lane lamp on each counter,
  * the screen that calls the open counters, and the predicted queue five
  * minutes ahead drawn on the floor as dashed outlines continuing the line.
  */
@@ -19,6 +20,7 @@ import { publishDiag } from './diag'
 import { FloorMarks, MARK_PREDICTED } from './floorMarks'
 import { pointAlong } from './ribbon'
 import { createScreen, drawCheckout, whenTypeReady, type Screen } from './screens'
+import { CUT_STORE_S } from './held'
 import { C, LAYER, LIT, PROP, ambientTime, damp, isUncertain } from './shared'
 import { MAX_BELTS, MAX_POSTS, planStanchions, type StanchionPlan } from './stanchions'
 
@@ -26,7 +28,15 @@ export interface CheckoutProps { arm: Arm }
 
 const POST_HEIGHT_M = 0.96
 const BELT_Y = 0.87
-const GLIDE_LAMBDA = 2.6
+/** Sized to read as posts and a rope from the overview camera, not as hairlines. */
+const POST = { poleR: 0.03, baseTopR: 0.17, baseBottomR: 0.19, baseH: 0.035, ballR: 0.045 }
+const BELT = { height: 0.05, width: 0.04 }
+/** A new layout: the old posts are taken up together, then the new ones are set out one after another from the head of the line. */
+const TAKE_UP_S = 0.16
+const SET_OUT_GAP_S = 0.055
+const RISE_S = 0.24
+/** A belt is hooked on once both its posts stand: it is drawn from this much of a post's full size, and is taut at full size. */
+const BELT_FROM = 0.9
 const MAX_FORECAST_MARKS = 18
 const FORECAST_RADIUS_M = 0.33
 /** Predicted people who no longer fit along the path turn along the south wall instead of standing outside the store. */
@@ -34,12 +44,12 @@ const TAIL_LIMIT_Z = STORE.z1 - 1
 const SCREEN = { w: 0.86, h: 0.56, tilt: -0.1 }
 
 function createPostGeometry(): BufferGeometry {
-  const base = new CylinderGeometry(0.13, 0.15, 0.03, 20)
-  base.translate(0, 0.015, 0)
-  const pole = new CylinderGeometry(0.02, 0.02, POST_HEIGHT_M - 0.03, 10)
-  pole.translate(0, 0.03 + (POST_HEIGHT_M - 0.03) / 2, 0)
-  const head = new CylinderGeometry(0.036, 0.036, 0.075, 12)
-  head.translate(0, POST_HEIGHT_M - 0.03, 0)
+  const base = new CylinderGeometry(POST.baseTopR, POST.baseBottomR, POST.baseH, 24)
+  base.translate(0, POST.baseH / 2, 0)
+  const pole = new CylinderGeometry(POST.poleR, POST.poleR, POST_HEIGHT_M - POST.baseH, 12)
+  pole.translate(0, POST.baseH + (POST_HEIGHT_M - POST.baseH) / 2, 0)
+  const head = new SphereGeometry(POST.ballR, 14, 10)
+  head.translate(0, POST_HEIGHT_M, 0)
   const merged = mergeGeometries([base, pole, head])
   base.dispose()
   pole.dispose()
@@ -61,15 +71,17 @@ interface Rig {
   pz: Float32Array
   /** 0 put away to 1 standing, per post. */
   out: Float32Array
+  /** Seconds after the set-out starts at which each post begins to rise. */
+  due: Float32Array
   dispose: () => void
 }
 
 function createRig(): Rig {
   const postGeometry = createPostGeometry()
   const ink = new MeshStandardMaterial({ color: LIT.ink, roughness: 0.38, metalness: 0 })
-  const beltMaterial = new MeshStandardMaterial({ color: LIT.inkSoft, roughness: 0.85, metalness: 0 })
+  const beltMaterial = new MeshStandardMaterial({ color: LIT.maroon, roughness: 0.85, metalness: 0 })
   const posts = new InstancedMesh(postGeometry, ink, MAX_POSTS)
-  const beltGeometry = new BoxGeometry(1, 0.05, 0.012)
+  const beltGeometry = new BoxGeometry(1, BELT.height, BELT.width)
   const belts = new InstancedMesh(beltGeometry, beltMaterial, MAX_BELTS)
   for (const mesh of [posts, belts]) {
     mesh.instanceMatrix.setUsage(DynamicDrawUsage)
@@ -108,6 +120,7 @@ function createRig(): Rig {
     px: new Float32Array(MAX_POSTS),
     pz: new Float32Array(MAX_POSTS),
     out: new Float32Array(MAX_POSTS),
+    due: new Float32Array(MAX_POSTS),
     dispose: () => {
       postGeometry.dispose()
       beltGeometry.dispose()
@@ -136,9 +149,12 @@ export function Checkout({ arm }: CheckoutProps): ReactNode {
   const rig = useMemo(createRig, [])
   const anim = useMemo(() => ({
     plan: null as StanchionPlan | null,
+    /** The layout being set out next, while the posts of the last one are taken up. */
+    next: null as StanchionPlan | null,
     layout: '',
     settled: false,
-    tension: 1,
+    clock: 0,
+    timeS: 0,
     screenKey: -1,
     forecast: 0,
     primed: false,
@@ -159,56 +175,87 @@ export function Checkout({ arm }: CheckoutProps): ReactNode {
     const checkout = snap.checkout
     const t = ambientTime()
 
-    // Stanchions. A new layout gives every post a new place; they glide there and the belts follow.
-    if (anim.plan === null || anim.layout !== checkout.layout) {
-      const first = anim.plan === null
-      anim.layout = checkout.layout
-      anim.plan = planStanchions(checkout.layout, checkout.path)
-      anim.settled = false
-      if (first) {
+    // Stanchions. The first frame, and the frame after a jump in the store clock, show the layout as it stands.
+    const cut = Math.abs(snap.timeS - anim.timeS) > CUT_STORE_S
+    anim.timeS = snap.timeS
+    if (anim.plan === null || cut || anim.layout !== checkout.layout) {
+      const plan = planStanchions(checkout.layout, checkout.path)
+      if (anim.plan === null || cut) {
+        anim.plan = plan
+        anim.next = null
         for (let i = 0; i < MAX_POSTS; i++) {
-          rig.px[i] = anim.plan.posts[i * 2]
-          rig.pz[i] = anim.plan.posts[i * 2 + 1]
-          rig.out[i] = i < anim.plan.used ? 1 : 0
+          rig.px[i] = plan.posts[i * 2]
+          rig.pz[i] = plan.posts[i * 2 + 1]
+          rig.out[i] = i < plan.used ? 1 : 0
+          rig.due[i] = -RISE_S
+        }
+        anim.clock = 0
+      } else {
+        anim.next = plan
+      }
+      anim.layout = checkout.layout
+      anim.settled = false
+    }
+    if (anim.plan && !anim.settled) {
+      if (anim.next) {
+        // Taking up: every post of the old layout goes down together.
+        let standing = 0
+        for (let i = 0; i < MAX_POSTS; i++) {
+          rig.out[i] = Math.max(rig.out[i] - dt / TAKE_UP_S, 0)
+          standing = Math.max(standing, rig.out[i])
+        }
+        if (standing === 0) {
+          const plan = anim.next
+          anim.plan = plan
+          anim.next = null
+          anim.clock = 0
+          // Setting out: nearest the head of the line first.
+          const [hx, hz] = checkout.path[0] ?? [0, 0]
+          for (let i = 0; i < MAX_POSTS; i++) {
+            rig.px[i] = plan.posts[i * 2]
+            rig.pz[i] = plan.posts[i * 2 + 1]
+            let before = 0
+            const d = Math.hypot(rig.px[i] - hx, rig.pz[i] - hz)
+            for (let j = 0; j < plan.used; j++) {
+              const dj = Math.hypot(plan.posts[j * 2] - hx, plan.posts[j * 2 + 1] - hz)
+              if (dj < d || (dj === d && j < i)) before++
+            }
+            rig.due[i] = before * SET_OUT_GAP_S
+          }
         }
       } else {
-        anim.tension = 0
+        anim.clock += dt
       }
-    }
-    const plan = anim.plan
-    if (plan && !anim.settled) {
-      const k = 1 - Math.exp(-GLIDE_LAMBDA * dt)
-      let far = 0
+      const plan = anim.plan
+      let done = anim.next === null
       for (let i = 0; i < MAX_POSTS; i++) {
-        const dx = plan.posts[i * 2] - rig.px[i]
-        const dz = plan.posts[i * 2 + 1] - rig.pz[i]
-        far = Math.max(far, Math.abs(dx), Math.abs(dz))
-        rig.px[i] += dx * k
-        rig.pz[i] += dz * k
-        // Spare posts shrink away as they reach the store point and grow as they leave it.
-        const out = i < plan.used ? 1 : 0
-        far = Math.max(far, Math.abs(out - rig.out[i]))
-        rig.out[i] += (out - rig.out[i]) * (1 - Math.exp(-(out ? 9 : 2.2) * dt))
+        if (anim.next === null) {
+          const u = i < plan.used ? Math.min(Math.max((anim.clock - rig.due[i]) / RISE_S, 0), 1) : 0
+          rig.out[i] = 1 - (1 - u) * (1 - u) * (1 - u)
+          if (i < plan.used && u < 1) done = false
+        }
         matrix.makeScale(rig.out[i], rig.out[i], rig.out[i]).setPosition(rig.px[i], 0, rig.pz[i])
         matrix.toArray(rig.posts.instanceMatrix.array, i * 16)
       }
-      // Belts are pulled out as the posts arrive.
-      anim.tension = damp(anim.tension, 1, 3, dt)
+      let drawn = 0
       for (let j = 0; j < plan.beltCount; j++) {
         const a = plan.belts[j * 2]
         const b = plan.belts[j * 2 + 1]
+        const taut = (Math.min(rig.out[a], rig.out[b]) - BELT_FROM) / (1 - BELT_FROM)
+        if (taut <= 0) continue
         const dx = rig.px[b] - rig.px[a]
         const dz = rig.pz[b] - rig.pz[a]
         position.set((rig.px[a] + rig.px[b]) / 2, BELT_Y, (rig.pz[a] + rig.pz[b]) / 2)
         rotation.setFromAxisAngle(up, -Math.atan2(dz, dx))
-        scale.set(Math.max(Math.hypot(dx, dz), 0.001), anim.tension, 1)
+        scale.set(Math.max(Math.hypot(dx, dz), 0.001), Math.min(taut, 1), 1)
         matrix.compose(position, rotation, scale)
-        matrix.toArray(rig.belts.instanceMatrix.array, j * 16)
+        matrix.toArray(rig.belts.instanceMatrix.array, drawn * 16)
+        drawn++
       }
-      rig.belts.count = plan.beltCount
+      rig.belts.count = drawn
       rig.posts.instanceMatrix.needsUpdate = true
       rig.belts.instanceMatrix.needsUpdate = true
-      anim.settled = far < 0.002 && anim.tension > 0.995
+      anim.settled = done
     }
 
     // Lane lamps: dark when closed, pulsing system blue while opening, white when open.

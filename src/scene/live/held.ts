@@ -10,8 +10,11 @@
 const FAR_HOLD_S = 1
 /** A change inside the dead band is shown once the source has stayed off the shown value this long. */
 const SETTLE_S = 2
-/** A level (how bad a state is) drops on screen once the lower level has lasted this long. */
-const FALL_HOLD_S = 2
+/**
+ * A level (how bad a state is) drops on screen once the lower level has lasted this long. Only used while the store
+ * plays faster than real time: there the engine's own five seconds of calm pass in a fraction of a second.
+ */
+export const FAST_FALL_HOLD_S = 1.2
 /**
  * A step in the store clock larger than this between two frames is a cut (the timeline was dragged, a still was
  * set up), not playback: whatever is held belongs to another moment and is dropped. Playback at 60x moves the
@@ -55,12 +58,13 @@ export function hold(h: Held, target: number, nowS: number, band: number): numbe
 
 /**
  * The level to draw now, for something ranked from calm to bad. A rise shows at once, because a worse state must
- * never be late. A fall shows only once the source has stayed below the shown level for a while, so a state that
- * hovers on a threshold does not make the picture blink.
+ * never be late. A fall shows only once the source has stayed below the shown level for holdS seconds, so a state
+ * that hovers on a threshold does not make the picture blink. With holdS 0 the source is drawn as it comes. What is
+ * drawn is always a level the source had: the hold delays a fall, it never invents a state.
  */
-export function holdLevel(h: Held, target: number, nowS: number): number {
-  if (!h.primed || target >= h.shown) return flushHeld(h, target)
+export function holdLevel(h: Held, target: number, nowS: number, holdS: number): number {
+  if (!h.primed || target >= h.shown || holdS <= 0) return flushHeld(h, target)
   if (h.offSince < 0) h.offSince = nowS
-  if (nowS - h.offSince >= FALL_HOLD_S) return flushHeld(h, target)
+  if (nowS - h.offSince >= holdS) return flushHeld(h, target)
   return h.shown
 }

@@ -1,25 +1,36 @@
 /**
  * Crowd pressure on the floor, drawn like a contour map: three quantised
- * bands (building amber, spilling orange, blocked red) that step into each
- * other over a soft edge, with no outline. The engine's grid goes into one
- * small texture that is reused every frame and resampled smoothly in the
- * shader.
+ * bands that step into each other over a soft edge, with no outline. Inside
+ * a zone the bands are steps of one colour, the colour of that zone's state,
+ * so a zone never shows a second state hue under its border; on the open
+ * floor between zones they run building amber, spilling orange, blocked red.
+ * The engine's grid goes into one small texture that is reused every frame
+ * and resampled smoothly in the shader.
  */
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
-  ClampToEdgeWrapping, DataTexture, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, UnsignedByteType,
+  ClampToEdgeWrapping, Color, DataTexture, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, UnsignedByteType,
   Vector2, Vector4,
 } from 'three'
 import { HEAT_COLS, HEAT_ROWS, STORE, ZONES, ZONE_ORDER } from '../../sim/layout'
 import { liveSnapshot, useApp, type Arm } from '../../state/store'
-import { C, GLSL_OUTPUT, LAYER, damp, isUncertain } from './shared'
+import type { ZoneState } from '../../sim/types'
+import { C, GLSL_OUTPUT, LAYER, STATE_COLOR, damp, isUncertain } from './shared'
+import { shownState } from './shownState'
 
 export interface HeatLayerProps { arm: Arm }
 
 const CELLS = HEAT_COLS * HEAT_ROWS
 /** Smooths the grid over time so the bands do not flicker when the simulation runs fast. */
 const GRID_LAMBDA = 6
+/**
+ * A clear zone carries no state colour on its floor, so the heat in it stays the quiet amber of "more people here"
+ * and is drawn lighter; from building on, heat takes the zone's own colour at full strength.
+ */
+const HEAT_TINT: Record<ZoneState, Color> = { clear: C.building, building: STATE_COLOR.building, spilling: STATE_COLOR.spilling, blocked: STATE_COLOR.blocked }
+const HEAT_GAIN: Record<ZoneState, number> = { clear: 0.6, building: 1, spilling: 1, blocked: 1 }
+const TINT_LAMBDA = 7
 
 const vertexShader = /* glsl */ `
   varying vec2 vPos;
@@ -35,6 +46,8 @@ const fragmentShader = /* glsl */ `
   uniform vec4 uStore;
   uniform vec4 uZone[4];
   uniform float uSeen[4];
+  uniform vec3 uTint[4];
+  uniform float uGain[4];
   uniform float uSeenElsewhere;
   uniform float uOpacity;
   uniform vec3 uLow;
@@ -47,6 +60,8 @@ const fragmentShader = /* glsl */ `
   const float T3 = 0.56;
   const float OUTER_FEATHER = 0.06;
   const float STEP_FEATHER = 0.018;
+  // The zone's colour takes over across this much floor at its edge, so a patch of heat lying across the edge has no seam.
+  const float ZONE_FEATHER_M = 0.25;
 
   vec4 cubic(float v) {
     vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v;
@@ -82,6 +97,11 @@ const fragmentShader = /* glsl */ `
     return step(r.x, p.x) * step(p.x, r.z) * step(r.y, p.y) * step(p.y, r.w);
   }
 
+  float nearRect(vec2 p, vec4 r) {
+    vec2 d = min(p - r.xy, r.zw - p);
+    return smoothstep(-ZONE_FEATHER_M, ZONE_FEATHER_M, min(d.x, d.y));
+  }
+
   void main() {
     vec2 uv = (vPos - uStore.xy) / (uStore.zw - uStore.xy);
     float h = heatAt(uv);
@@ -101,6 +121,9 @@ const fragmentShader = /* glsl */ `
       float m = inRect(vPos, uZone[i]);
       inAny = max(inAny, m);
       seen += m * uSeen[i];
+      float z = nearRect(vPos, uZone[i]);
+      col = mix(col, uTint[i], z);
+      alpha *= mix(1.0, uGain[i], z);
     }
     seen = mix(uSeenElsewhere, min(seen, 1.0), inAny);
 
@@ -116,6 +139,8 @@ interface HeatRig {
   bytes: Uint8Array
   smooth: Float32Array
   seen: number[]
+  tint: Color[]
+  gain: number[]
 }
 
 function createRig(): HeatRig {
@@ -132,6 +157,8 @@ function createRig(): HeatRig {
   geo.rotateX(-Math.PI / 2)
   geo.translate((STORE.x0 + STORE.x1) / 2, LAYER.heat, (STORE.z0 + STORE.z1) / 2)
   const seen = [1, 1, 1, 1]
+  const tint = ZONE_ORDER.map(() => new Color().copy(HEAT_TINT.clear))
+  const gain = ZONE_ORDER.map(() => HEAT_GAIN.clear)
   const material = new ShaderMaterial({
     vertexShader,
     fragmentShader,
@@ -141,6 +168,8 @@ function createRig(): HeatRig {
       uStore: { value: new Vector4(STORE.x0, STORE.z0, STORE.x1, STORE.z1) },
       uZone: { value: ZONE_ORDER.map((id) => new Vector4(ZONES[id].rect.x0, ZONES[id].rect.z0, ZONES[id].rect.x1, ZONES[id].rect.z1)) },
       uSeen: { value: seen },
+      uTint: { value: tint },
+      uGain: { value: gain },
       uSeenElsewhere: { value: 1 },
       uOpacity: { value: 0 },
       uLow: { value: C.building },
@@ -152,7 +181,7 @@ function createRig(): HeatRig {
   })
   const mesh = new Mesh(geo, material)
   mesh.renderOrder = 2
-  return { mesh, texture, bytes, smooth: new Float32Array(CELLS), seen }
+  return { mesh, texture, bytes, smooth: new Float32Array(CELLS), seen, tint, gain }
 }
 
 export function HeatLayer({ arm }: HeatLayerProps): ReactNode {
@@ -175,9 +204,15 @@ export function HeatLayer({ arm }: HeatLayerProps): ReactNode {
     const opacity = first ? (heatOn ? 1 : 0) : damp(u.uOpacity.value as number, heatOn ? 1 : 0, 6, dt)
     u.uOpacity.value = opacity
     rig.mesh.visible = opacity > 0.005
+    const ease = first ? 1 : 1 - Math.exp(-TINT_LAMBDA * dt)
     for (let i = 0; i < 4; i++) {
-      const target = isUncertain(snap.zones[ZONE_ORDER[i]].quality) ? 0 : 1
+      const zone = snap.zones[ZONE_ORDER[i]]
+      const target = isUncertain(zone.quality) ? 0 : 1
       rig.seen[i] = first ? target : damp(rig.seen[i], target, 6, dt)
+      // The same steadied state as the zone's border and its pill.
+      const state = shownState(arm, ZONE_ORDER[i], zone.state, snap.timeS)
+      rig.tint[i].lerp(HEAT_TINT[state], ease)
+      rig.gain[i] += (HEAT_GAIN[state] - rig.gain[i]) * ease
     }
     const elsewhere = isUncertain(snap.store.quality) ? 0 : 1
     u.uSeenElsewhere.value = first ? elsewhere : damp(u.uSeenElsewhere.value as number, elsewhere, 6, dt)

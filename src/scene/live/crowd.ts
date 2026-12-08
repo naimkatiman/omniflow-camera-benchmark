@@ -3,11 +3,17 @@
  * engine's interpolation id. The id never leaves this file: it is not drawn,
  * logged or stored anywhere else.
  *
- * Three things are added to what the engine reports, all in the drawing only:
+ * Four things are added to what the engine reports, all in the drawing only:
  * a queue steps forward as a ripple instead of as a block (queueRipple.ts),
  * people standing at a rack now and then take a half step or turn a little,
- * and each slot says what its figure is doing (browsing, queueing) so the
- * figure can be posed for it.
+ * someone the engine has stopped slows over their last half metre instead of
+ * halting between two frames, and each slot says what its figure is doing
+ * (browsing, queueing) so the figure can be posed for it.
+ *
+ * A paused store is a frozen moment. Whether someone is walking is normally
+ * read off what is drawn, and nothing drawn moves while the simulation
+ * stands still, so paused it is read off the engine once and then held:
+ * walkers stay in mid stride instead of settling into a standing pose.
  */
 import { FITTING_QUEUE_PATH } from '../../sim/layout'
 import { payPath } from '../../sim/queues'
@@ -30,24 +36,54 @@ const PHASE_FIT_QUEUE = SHOPPER_PHASES.indexOf('fitQueue')
 const PHASE_PAY_QUEUE = SHOPPER_PHASES.indexOf('payQueue')
 const PHASE_EXITING = SHOPPER_PHASES.indexOf('exiting')
 
-/** Engine speed below which a browsing shopper is standing at their rack, m/s. */
+/** Engine speed below which a shopper is standing, m/s. */
 const STANDING_BELOW_MPS = 0.05
 /**
  * The half step of someone looking along a rack: how far to either side and
  * towards or away from it, how far they turn, how often (simulated seconds)
- * and how fast. Small enough that two neighbours 0.72 m apart never touch.
+ * and how fast. Two neighbours at a rack stand 0.72 m apart and the engine keeps standing people 0.50 m apart
+ * (MOVE.keepApartM): with both stepping towards each other they are still 0.50 m apart.
  */
-const FIDGET_SIDE_M = 0.15
-const FIDGET_FORE_M = 0.04
+const FIDGET_SIDE_M = 0.11
+const FIDGET_FORE_M = 0.05
 const FIDGET_TURN_RAD = 0.5
-const FIDGET_FIRST_S = 1.5
-const FIDGET_EVERY_S = 6
-const FIDGET_SPREAD_S = 9
+const FIDGET_FIRST_S = 1
+const FIDGET_EVERY_S = 4
+const FIDGET_SPREAD_S = 7
 const FIDGET_MPS = 0.42
 /** Walking away, the offset is given back at this pace. */
 const FIDGET_RETURN_MPS = 0.9
 /** Faster than this, a half step would be over in a frame and read as jitter: people stand still at their racks. */
 const FIDGET_MAX_RATE = 4
+/**
+ * Coming to a stop. The engine halts a walker within one of its steps when the way ahead is taken; drawn like
+ * that, someone reaching the back of a queue freezes in mid stride. When the engine reports a walker stopped who
+ * is still drawn at a walking pace, the figure covers what is left (the engine step it runs behind) at a pace
+ * that falls with the distance: this deceleration, down to a last creep. It ends exactly where the engine has
+ * it, about half a second later.
+ */
+const ARRIVE_DECEL_MPS2 = 2
+const ARRIVE_CREEP_MPS = 0.1
+/** Only someone drawn at more than this pace has a stop worth easing: the engine itself slows people onto a spot, and the ripple eases a queue's shuffle. */
+const ARRIVE_FROM_MPS = 0.7
+/** A target that moved more than this since the last report is on its way again. */
+const STOPPED_M = 0.02
+const ARRIVED_M = 0.006
+/** How far someone waiting in a line stands turned from it, either way, by person: nobody queues square to the person ahead. */
+const QUEUE_TURN_RAD = 0.24
+
+/** A stable number for a person from the engine's id. One way: the id cannot be read back from it. */
+function personOf(key: number): number {
+  let h = Math.imul(key ^ 0x9e3779b9, 0x85ebca6b)
+  h ^= h >>> 13
+  h = Math.imul(h, 0xc2b2ae35)
+  return (h ^ (h >>> 16)) >>> 0
+}
+
+/** What someone standing in this phase is doing: 1 browsing, -1 queueing, 0 neither. */
+function doingIn(phase: number): number {
+  return phase === PHASE_BROWSING ? 1 : phase === PHASE_PAY_QUEUE || phase === PHASE_FIT_QUEUE ? -1 : 0
+}
 
 /** Stable pseudo-random number in [0, 1) for a slot and a count. */
 function hash(slot: number, n: number): number {
@@ -77,6 +113,8 @@ export class Crowd {
   /** 1 while the figure stands where the store cannot see: frozen at its last observed pose. */
   readonly ghost = new Uint8Array(MAX_SHOPPERS)
   readonly variant = new Uint8Array(MAX_SHOPPERS)
+  /** A stable number per person, for looks and rhythm: the same person is drawn the same in whichever slot. */
+  readonly person = new Uint32Array(MAX_SHOPPERS)
   /** The engine's phase, an index into SHOPPER_PHASES. */
   readonly phase = new Uint8Array(MAX_SHOPPERS)
 
@@ -91,11 +129,16 @@ export class Crowd {
   private readonly tx = new Float32Array(MAX_SHOPPERS)
   private readonly tz = new Float32Array(MAX_SHOPPERS)
   private readonly th = new Float32Array(MAX_SHOPPERS)
+  /** Where it was drawn towards one report earlier: a target that has not moved means the engine has stopped the figure. */
+  private readonly px = new Float32Array(MAX_SHOPPERS)
+  private readonly pz = new Float32Array(MAX_SHOPPERS)
   /** Where the figure was drawn when that report arrived, and where along the way it is now. */
   private readonly fx = new Float32Array(MAX_SHOPPERS)
   private readonly fz = new Float32Array(MAX_SHOPPERS)
   private readonly ix = new Float32Array(MAX_SHOPPERS)
   private readonly iz = new Float32Array(MAX_SHOPPERS)
+  /** Above 0 while the figure is slowing into a stop: the pace it came in at, metres per simulated second. */
+  private readonly arriving = new Float32Array(MAX_SHOPPERS)
   private readonly motion = new Uint8Array(MAX_SHOPPERS)
   private readonly zone = new Uint8Array(MAX_SHOPPERS)
   private readonly paid = new Uint8Array(MAX_SHOPPERS)
@@ -124,7 +167,12 @@ export class Crowd {
     for (let i = 0; i < MAX_SHOPPERS; i++) this.free[i] = MAX_SHOPPERS - 1 - i
   }
 
+  /** Puts a figure where the engine has it, with nothing drawn before to go by: it walks or stands as the engine says. */
   private place(s: number): void {
+    const walking = this.espeed[s] > WALKING_ABOVE_MPS ? 1 : 0
+    this.walk[s] = walking
+    this.pace[s] = this.espeed[s]
+    this.activity[s] = doingIn(this.phase[s]) * (1 - walking)
     this.x[s] = this.tx[s]
     this.z[s] = this.tz[s]
     this.ix[s] = this.tx[s]
@@ -132,6 +180,7 @@ export class Crowd {
     this.fx[s] = this.tx[s]
     this.fz[s] = this.tz[s]
     this.heading[s] = this.th[s]
+    this.arriving[s] = 0
   }
 
   /**
@@ -146,7 +195,7 @@ export class Crowd {
     }
     let pay = 0
     let fit = 0
-    const fidgeting = rate <= FIDGET_MAX_RATE && !cut
+    const unhurried = rate <= FIDGET_MAX_RATE && !cut
     for (let s = 0; s < MAX_SHOPPERS; s++) {
       if (!this.alive[s] || this.seen[s] !== stamp) continue
       const phase = this.phase[s]
@@ -156,7 +205,7 @@ export class Crowd {
       else this.fitLine.leave(s)
 
       const standing = phase === PHASE_BROWSING && this.espeed[s] < STANDING_BELOW_MPS
-      if (standing && fidgeting) {
+      if (standing && unhurried) {
         if (this.fidgetAtS[s] === 0) this.fidgetAtS[s] = timeS + FIDGET_FIRST_S + FIDGET_SPREAD_S * hash(s, 0)
         if (timeS >= this.fidgetAtS[s]) {
           const n = ++this.fidgets[s]
@@ -186,20 +235,35 @@ export class Crowd {
         this.ox[s] += (dx / d) * step
         this.oz[s] += (dz / d) * step
       }
+      this.px[s] = this.tx[s]
+      this.pz[s] = this.tz[s]
       this.tx[s] = this.ex[s] + this.ox[s]
       this.tz[s] = this.ez[s] + this.oz[s]
-      this.th[s] = this.eh[s] + this.turned[s]
+      const waiting = (phase === PHASE_PAY_QUEUE || phase === PHASE_FIT_QUEUE) && this.espeed[s] < STANDING_BELOW_MPS
+      this.th[s] = this.eh[s] + this.turned[s] + (waiting ? (hash(this.person[s] % 9973, 1) * 2 - 1) * QUEUE_TURN_RAD : 0)
     }
     this.payLine.step(payPath(layout), this.payMembers, pay, this.ex, this.ez, this.tx, this.tz, simDtS)
     this.fitLine.step(FITTING_QUEUE_PATH, this.fitMembers, fit, this.ex, this.ez, this.tx, this.tz, simDtS)
+    for (let s = 0; s < MAX_SHOPPERS; s++) {
+      if (!this.alive[s] || this.seen[s] !== stamp) continue
+      if (!unhurried) this.arriving[s] = 0
+      else if (this.arriving[s] > 0) {
+        if (Math.hypot(this.tx[s] - this.px[s], this.tz[s] - this.pz[s]) >= STOPPED_M) this.arriving[s] = 0
+      } else if (
+        this.espeed[s] < STANDING_BELOW_MPS && this.pace[s] > ARRIVE_FROM_MPS && this.ghost[s] === 0
+        // Not someone stepping forward in a queue: the ripple eases that step itself.
+        && !this.payLine.moving(s) && !this.fitLine.moving(s)
+      ) this.arriving[s] = this.pace[s]
+    }
   }
 
   /**
    * uncertain follows ShopperView.zone: 1 where that area cannot be seen right
-   * now. timeS is the snapshot's simulated time, rate the playback speed and
-   * layout the checkout queue's current layout.
+   * now. timeS is the snapshot's simulated time, rate the playback speed,
+   * layout the checkout queue's current layout and playing false while the
+   * simulation is paused.
    */
-  update(view: ShopperView, uncertain: Uint8Array, dt: number, timeS: number, rate: number, layout: QueueLayout): void {
+  update(view: ShopperView, uncertain: Uint8Array, dt: number, timeS: number, rate: number, layout: QueueLayout, playing = true): void {
     const stamp = ++this.stamp
     const clock = this.clock
     clock.tick(timeS, dt, rate)
@@ -216,15 +280,14 @@ export class Crowd {
         this.alive[s] = 1
         // The crowd that is already there when the page opens does not animate in.
         this.scale[s] = this.primed ? 0 : 1
-        this.walk[s] = 0
         this.walked[s] = 0
-        this.pace[s] = 0
         this.blocking[s] = 0
-        this.activity[s] = 0
         // Someone who is already leaving when first seen carries the bag from the start.
         this.bag[s] = view.phase[i] === PHASE_EXITING ? 1 : 0
         this.ghost[s] = 0
         this.variant[s] = view.variant[i] & 7
+        this.person[s] = personOf(key)
+        this.arriving[s] = 0
         this.ox[s] = 0
         this.oz[s] = 0
         this.gx[s] = 0
@@ -307,23 +370,45 @@ export class Crowd {
           this.fz[s] = this.iz[s]
         }
       }
-      this.ix[s] = this.fx[s] + (this.tx[s] - this.fx[s]) * clock.progress
-      this.iz[s] = this.fz[s] + (this.tz[s] - this.fz[s]) * clock.progress
-      const mx = (this.ix[s] - this.x[s]) * smooth
-      const mz = (this.iz[s] - this.z[s]) * smooth
-      this.x[s] += mx
-      this.z[s] += mz
-      const stepM = Math.hypot(mx, mz)
+      let stepM: number
+      if (this.arriving[s] > 0) {
+        const ax = this.tx[s] - this.x[s]
+        const az = this.tz[s] - this.z[s]
+        const left = Math.hypot(ax, az)
+        if (left <= ARRIVED_M) {
+          stepM = left
+          this.x[s] = this.tx[s]
+          this.z[s] = this.tz[s]
+          this.arriving[s] = 0
+        } else {
+          const pace = Math.min(this.arriving[s], Math.sqrt(2 * ARRIVE_DECEL_MPS2 * left) + ARRIVE_CREEP_MPS)
+          stepM = Math.min(left, pace * simFrameS)
+          this.x[s] += (ax / left) * stepM
+          this.z[s] += (az / left) * stepM
+        }
+        // The straight-line pose follows along, so walking on from here starts where the figure is drawn.
+        this.ix[s] = this.x[s]
+        this.iz[s] = this.z[s]
+        this.fx[s] = this.x[s]
+        this.fz[s] = this.z[s]
+      } else {
+        this.ix[s] = this.fx[s] + (this.tx[s] - this.fx[s]) * clock.progress
+        this.iz[s] = this.fz[s] + (this.tz[s] - this.fz[s]) * clock.progress
+        const mx = (this.ix[s] - this.x[s]) * smooth
+        const mz = (this.iz[s] - this.z[s]) * smooth
+        this.x[s] += mx
+        this.z[s] += mz
+        stepM = Math.hypot(mx, mz)
+      }
       this.walked[s] += stepM * share
-      this.pace[s] = damp(this.pace[s], simFrameS > 0 ? stepM / simFrameS : 0, 7, dt)
       this.heading[s] = dampAngle(this.heading[s], this.th[s], turn, dt)
       this.scale[s] = damp(this.scale[s], 1, 12, dt)
-      this.walk[s] = damp(this.walk[s], stepM > walkingStepM ? 1 : 0, 8, dt)
-
-      const phase = this.phase[s]
-      const doing = phase === PHASE_BROWSING ? 1 : phase === PHASE_PAY_QUEUE || phase === PHASE_FIT_QUEUE ? -1 : 0
-      // A gesture belongs to standing: it lets go as soon as the figure steps off.
-      this.activity[s] = snapNow ? doing : damp(this.activity[s], doing * (1 - this.walk[s]), 3, dt)
+      if (playing) {
+        this.pace[s] = damp(this.pace[s], simFrameS > 0 ? stepM / simFrameS : 0, 7, dt)
+        this.walk[s] = damp(this.walk[s], stepM > walkingStepM ? 1 : 0, 8, dt)
+        // A gesture belongs to standing: it lets go as soon as the figure steps off.
+        this.activity[s] = damp(this.activity[s], doingIn(this.phase[s]) * (1 - this.walk[s]), 3, dt)
+      }
 
       const blocking = this.motion[s] === MOTION_BLOCKING ? 1 : 0
       this.blocking[s] = snapNow ? blocking : damp(this.blocking[s], blocking, 9, dt)

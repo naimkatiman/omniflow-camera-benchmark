@@ -67,7 +67,9 @@ const fragmentShader = /* glsl */ `
       float cell = abs(fract(turn * 6.0) - 0.5);
       float cellAa = fwidth(turn * 6.0);
       float dash = 1.0 - smoothstep(0.3 - cellAa, 0.3, cell);
-      alpha = band(r, 0.76, 0.98, aa) * dash + disc * vStyle.y;
+      // Seen from far away a dash is under a few pixels and the ring would sparkle: there it becomes one thin, lighter ring.
+      dash = mix(dash, 0.55, smoothstep(0.12, 0.3, cellAa));
+      alpha = band(r, 0.84, 0.98, aa) * dash + disc * vStyle.y;
     }
     gl_FragColor = vec4(vTint.rgb, vTint.a * alpha);
     if (gl_FragColor.a < 0.004) discard;

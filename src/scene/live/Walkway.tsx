@@ -2,23 +2,27 @@
  * The walkway obstruction, the reason the product exists. Where the checkout
  * line stands in the through-route the intruded stretch is drawn as a red
  * hatched footprint, and the clear width that is left for people to pass is
- * drawn as a dimension line with its measurement, like on a floor plan. When
- * the walkway is clear nothing is drawn, and when no width is left there is
- * nothing to measure: the footprint reaching right across says so.
+ * drawn as a dimension bracket with its measurement, like on a floor plan,
+ * down to 0.0 m when the footprint reaches right across. When the walkway is
+ * clear nothing is drawn.
  *
- * The measured width is held steady against flicker (held.ts): a queue member
- * stepping in and out of the route twice a second does not redraw it.
+ * Neither flickers. The measured width is held steady (held.ts), so a queue
+ * member stepping in and out of the route twice a second does not redraw it,
+ * and the footprint stays where it was while the line is momentarily out of
+ * the route but the checkout is still spilling. The bracket lets go sooner
+ * than the footprint, so it never shows an old width for long.
  */
 import { MoveHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
-import { Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } from 'three'
+import { Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, type Camera, type Object3D } from 'three'
 import { WALKWAY } from '../../sim/layout'
-import { MOTION_BLOCKING, type WalkwayLight } from '../../sim/types'
+import { MOTION_BLOCKING, type WalkwayLight, type ZoneState } from '../../sim/types'
 import { liveSnapshot, type Arm } from '../../state/store'
 import { color } from '../../theme/tokens'
 import { crispPosition, inkedText } from './dom'
+import { WEIGHT_PERSON, obstaclesOf, type Obstacles } from './gaugeObstacles'
 import { CUT_STORE_S, createHeld, hold } from './held'
 import { C, GLSL_OUTPUT, LAYER, LIGHT_COLOR, damp } from './shared'
 
@@ -32,8 +36,21 @@ const DIM_QUAD_W = 1.5
 const DIM_MARGIN_M = 0.3
 /** The width is drawn in tenths of a metre; a change of up to this many tenths has to last before it is shown. */
 const WIDTH_BAND_DM = 2
-/** Below this many tenths there is no gap worth a dimension line. */
-const MEASURABLE_DM = 2
+/**
+ * The footprint outlasts the last moment someone stood in the route by up to this long, in store time, as long as
+ * the checkout zone is still in a spilling state. The engine holds that state for the same time, so both let go together.
+ */
+const HOLD_STORE_S = 5
+/**
+ * The bracket and its number are a measurement, and the card beside the model shows the live one: they outlast the
+ * last moment someone stood in the route only long enough to bridge one person stepping out and the next stepping in.
+ */
+const MEASURE_HOLD_STORE_S = 2
+const SPILLING: Record<ZoneState, boolean> = { clear: false, building: false, spilling: true, blocked: true }
+/** Size of the width tag on screen and its distance from its anchor (dom.ts), for keeping it off people. */
+const TAG_PX = { w: 66, h: 24, gap: 9 }
+/** How often the tag looks whether somebody stands under it: often enough to follow a walker, not so often that it hops. */
+const PEOPLE_CHECK_S = 0.8
 const LABEL_COLOR: Record<WalkwayLight, string> = {
   green: inkedText(color.clear, 82),
   amber: inkedText(color.building, 62),
@@ -144,12 +161,30 @@ function createRig(): Rig {
 }
 
 const eye = new Vector3()
+const tagPoint = new Vector3()
+
+/** Would the width tag, on this side of the floor point (x, z), lie on a person? */
+function tagOnPerson(
+  side: number, x: number, z: number, parent: Object3D, camera: Camera, size: { width: number; height: number }, o: Obstacles,
+): boolean {
+  tagPoint.set(x, 0.06, z).applyMatrix4(parent.matrixWorld).project(camera)
+  const px = (tagPoint.x * 0.5 + 0.5) * size.width
+  const py = (-tagPoint.y * 0.5 + 0.5) * size.height
+  const left = side > 0 ? px + TAG_PX.gap : px - TAG_PX.gap - TAG_PX.w
+  const top = py - TAG_PX.h / 2
+  for (let i = 0; i < o.softN; i++) {
+    const at = i * 5
+    if (o.soft[at + 4] !== WEIGHT_PERSON) continue
+    if (o.soft[at] < left + TAG_PX.w && o.soft[at + 2] > left && o.soft[at + 1] < top + TAG_PX.h && o.soft[at + 3] > top) return true
+  }
+  return false
+}
 
 export function Walkway({ arm }: WalkwayProps): ReactNode {
   const rig = useMemo(createRig, [])
   const anim = useMemo(() => ({
     primed: false, alpha: 0, x0: 0, x1: 0, depth: 0, north: true, side: 1, sideFade: 1, shownDm: -1, shownLight: '', show: '', shownSide: 0,
-    width: createHeld(), measure: 0, timeS: 0,
+    width: createHeld(), timeS: 0, dm: 0, light: 'green' as WalkwayLight, standingS: -Infinity, peopleAt: -Infinity, swap: false, measure: 0,
   }), [])
   const labelAnchor = useRef<Group>(null)
   const labelSide = useRef<HTMLDivElement>(null)
@@ -179,14 +214,23 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
     const cut = Math.abs(snap.timeS - anim.timeS) > CUT_STORE_S
     anim.timeS = snap.timeS
     if (!seen || cut || anim.alpha < 0.02) anim.width.primed = false
-    const dm = hold(anim.width, Math.round(walkway.clearWidthM * 10), performance.now() / 1000, WIDTH_BAND_DM)
+    if (cut) anim.standingS = -Infinity
+    // Somebody stands in the route right now: measure. Otherwise the last measurement stands for as long as the footprint does.
+    const standing = seen && n > 0 && walkway.clearWidthM < walkway.fullWidthM - 0.05
+    if (standing) {
+      anim.dm = hold(anim.width, Math.round(walkway.clearWidthM * 10), performance.now() / 1000, WIDTH_BAND_DM)
+      anim.light = walkway.light
+      anim.standingS = snap.timeS
+    }
+    const dm = anim.dm
     const intrusion = Math.min(Math.max(walkway.fullWidthM - dm / 10, 0), walkway.fullWidthM)
-    const active = n > 0 && intrusion > 0.05 && seen
+    const since = snap.timeS - anim.standingS
+    const active = seen && intrusion > 0.05 && (standing || (SPILLING[snap.zones.D.state] && since >= 0 && since < HOLD_STORE_S))
 
     const first = !anim.primed
     const snapNow = first || anim.alpha < 0.02
     anim.primed = true
-    if (active) {
+    if (standing) {
       const k = snapNow ? 1 : 1 - Math.exp(-8 * dt)
       anim.x0 += (minX - BODY_PAD_M - anim.x0) * k
       anim.x1 += (maxX + BODY_PAD_M - anim.x1) * k
@@ -202,10 +246,24 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
     const width = anim.x1 - anim.x0
     const cx = (anim.x0 + anim.x1) / 2
 
-    // The measurement is drawn on the side of the queue that faces the camera, so the line of people never hides it.
+    // The measurement is drawn on the side of the queue that faces the camera, so the line of people never hides it,
+    // unless somebody stands right where its tag would go and the other side is free.
+    const parent = rig.footprint.parent
     eye.copy(state.camera.position)
-    rig.footprint.parent?.worldToLocal(eye)
-    const facing = eye.x >= cx ? 1 : -1
+    parent?.worldToLocal(eye)
+    let facing = eye.x >= cx ? 1 : -1
+    const nowS = performance.now() / 1000
+    if (visible && parent && (snapNow || nowS - anim.peopleAt > PEOPLE_CHECK_S)) {
+      anim.peopleAt = nowS
+      const reach = Math.max(anim.depth, 0.02)
+      const free = Math.max(walkway.fullWidthM - anim.depth, 0)
+      const tagZ = anim.north ? WALKWAY.z0 + reach + free / 2 : WALKWAY.z1 - reach - free / 2
+      const out = width / 2 + DIM_OFFSET_M + 0.1
+      const people = obstaclesOf(arm)
+      anim.swap = tagOnPerson(facing, cx + facing * out, tagZ, parent, state.camera, state.size, people)
+        && !tagOnPerson(-facing, cx - facing * out, tagZ, parent, state.camera, state.size, people)
+    }
+    if (anim.swap) facing = -facing
     if (snapNow) {
       anim.side = facing
       anim.sideFade = 1
@@ -216,9 +274,9 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
       anim.sideFade = damp(anim.sideFade, 1, 9, dt)
     }
 
-    const measurable = dm >= MEASURABLE_DM
-    anim.measure = first ? (measurable ? 1 : 0) : damp(anim.measure, measurable ? 1 : 0, 8, dt)
-    const show = visible && active && measurable && anim.sideFade > 0.5 ? '1' : '0'
+    const measuring = active && (standing || since < MEASURE_HOLD_STORE_S)
+    anim.measure = first ? (measuring ? 1 : 0) : damp(anim.measure, measuring ? 1 : 0, 8, dt)
+    const show = visible && measuring && anim.sideFade > 0.5 ? '1' : '0'
     if (label.current && anim.show !== show) { anim.show = show; label.current.dataset.show = show }
     if (!visible) return
 
@@ -242,7 +300,7 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
     ;(du.uSize.value as Vector2).set(DIM_QUAD_W, quadDepth)
     du.uGap.value = gap
     du.uAlpha.value = anim.alpha * anim.sideFade * anim.measure
-    ;(du.uColor.value as Color).lerp(LIGHT_COLOR[walkway.light], 1 - Math.exp(-8 * dt))
+    ;(du.uColor.value as Color).lerp(LIGHT_COLOR[anim.light], snapNow ? 1 : 1 - Math.exp(-8 * dt))
 
     if (labelAnchor.current) labelAnchor.current.position.set(cx + anim.side * (width / 2 + DIM_OFFSET_M + 0.1), 0.06, gapMidZ)
     if (labelSide.current && anim.shownSide !== anim.side) {
@@ -253,9 +311,9 @@ export function Walkway({ arm }: WalkwayProps): ReactNode {
       anim.shownDm = dm
       value.current.textContent = (dm / 10).toFixed(1)
     }
-    if (label.current && anim.shownLight !== walkway.light) {
-      anim.shownLight = walkway.light
-      label.current.style.color = LABEL_COLOR[walkway.light]
+    if (label.current && anim.shownLight !== anim.light) {
+      anim.shownLight = anim.light
+      label.current.style.color = LABEL_COLOR[anim.light]
     }
   })
 

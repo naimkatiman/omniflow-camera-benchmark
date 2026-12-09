@@ -189,6 +189,7 @@ export const useApp = create<AppState>((set, get) => {
       l.main?.setLink(profile)
       l.shadow?.setLink(profile)
       set({ link: profile })
+      refresh()
     },
     dropLink: (seconds) => {
       ensureLive().main?.dropLink(seconds)

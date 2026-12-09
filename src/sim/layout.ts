@@ -193,10 +193,12 @@ export const HEAT_COLS = 60
 export const HEAT_ROWS = 40
 export const HEAT_CELL_M = 0.5
 
-/** Simulated uplink profiles. Every one of them is simulated and must be shown as such. */
+/** Uplink profiles: four synthetic settings plus two empirical trace replays (SIGCOMM 2022 walking 5G and 4G LTE). */
 export const LINK_PROFILES: Record<LinkProfileId, LinkProfile> = {
   '5g': { id: '5g', label: '5G', rttMs: 31, jitterMs: 6, lossPct: 0, upMbps: 34, provenance: 'illustrative assumption' },
+  '5g_trace': { id: '5g_trace', label: '5G trace', rttMs: 14.5, jitterMs: 4.5, lossPct: 0, upMbps: 135, provenance: 'SIGCOMM 2022 mmWave walking trace', trace: '5g' },
   '4g': { id: '4g', label: '4G', rttMs: 85, jitterMs: 20, lossPct: 0.5, upMbps: 9, provenance: 'sitespeed throttle convention' },
+  '4g_trace': { id: '4g_trace', label: '4G trace', rttMs: 34.2, jitterMs: 46.5, lossPct: 0, upMbps: 45.2, provenance: 'SIGCOMM 2022 LTE walking trace', trace: '4g' },
   poor4g: { id: 'poor4g', label: 'Poor 4G', rttMs: 150, jitterMs: 60, lossPct: 2, upMbps: 0.75, provenance: 'Lighthouse mobile preset' },
   wifi: { id: 'wifi', label: 'Busy Wi-Fi', rttMs: 250, jitterMs: 150, lossPct: 3, upMbps: 1, provenance: 'illustrative assumption' },
 }

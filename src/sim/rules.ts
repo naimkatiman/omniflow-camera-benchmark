@@ -12,6 +12,7 @@ import { NODE, ruleIndex, type RuleKey, type RuleSim } from './controlState'
 import { payQueueCount } from './checkout'
 import { attendantOnDuty } from './fitting'
 import { NAV_NODES, STALE_AFTER_S, STORE_CAPACITY, ZONES, type Pt } from './layout'
+import { canStreamVideo } from './link'
 import { ageOfNode, observedFittingCount } from './observe'
 import { RULES, SIGN, STATES } from './params'
 import type { AreaId, Confidence, StageId } from './types'
@@ -190,6 +191,15 @@ export function seenOnFloor(w: World, key: RuleKey): boolean {
 export function areaStale(w: World, key: RuleKey): boolean {
   for (const node of RULE_INFO[key].nodes) if (ageOfNode(w, node) > STALE_AFTER_S) return true
   return false
+}
+
+/**
+ * True when an alert cannot be verified on live video because readings are stale or the uplink cannot carry even
+ * one 2 Mbps camera feed (Poor 4G 0.75 Mbps, Busy Wi-Fi 1 Mbps). Entrance uses a door counter, not a camera.
+ */
+export function needsFloorVerify(w: World, key: RuleKey): boolean {
+  if (areaStale(w, key)) return true
+  return key !== 'enter' && !canStreamVideo(w)
 }
 
 /**

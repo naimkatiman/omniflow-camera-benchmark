@@ -301,7 +301,7 @@ export interface Incident {
   outcome: { blockedSBefore: number; blockedSAfter: number; peakBefore: number; peakAfter: number; improved: boolean } | null
 }
 
-export type LinkProfileId = '5g' | '4g' | 'poor4g' | 'wifi'
+export type LinkProfileId = '5g' | '4g' | 'poor4g' | 'wifi' | '5g_trace' | '4g_trace'
 export interface LinkProfile {
   id: LinkProfileId
   label: string
@@ -311,6 +311,8 @@ export interface LinkProfile {
   upMbps: number
   /** Where the numbers come from. Shown next to the profile. */
   provenance: string
+  /** When set, src/sim/link.ts replays per-second empirical RTT and uplink samples from src/sim/fiveGTraces.ts. */
+  trace?: '5g' | '4g'
 }
 
 export interface LinkView {
@@ -320,6 +322,8 @@ export interface LinkView {
   /** Oldest observation age across zones, seconds. */
   ageS: number
   rttMs: number
+  /** Current uplink throughput in Mbps (live trace reading on trace profiles, profile setting otherwise). */
+  upMbps?: number
   /** Bytes of zone-count messages sent so far, and what continuous video would have sent. */
   bytesSent: number
   bytesVideoEquivalent: number

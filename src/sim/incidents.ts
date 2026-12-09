@@ -27,7 +27,7 @@ import { maybeRaise } from './raise'
 import { STREAM, randRange } from './rng'
 import { cancelScore, requestScore, scoringPending } from './rollout'
 import {
-  RULE_INFO, areaStale, clearForS, confidenceOf, ruleNameOf, seenOnFloor, tickRule, type Symptom,
+  RULE_INFO, clearForS, confidenceOf, needsFloorVerify, ruleNameOf, seenOnFloor, tickRule, type Symptom,
 } from './rules'
 import { acceptTask, markReady, onSite, setupLeftS, taskInEffect } from './staff'
 import type { ActionId, Decision, Policy, StaffReply } from './types'
@@ -64,7 +64,7 @@ function refreshOptions(w: World, inc: IncidentSim, rule: RuleSim, sym: Symptom)
   const p = inc.pub
   const now = w.timeS
   const info = RULE_INFO[rule.key]
-  if (areaStale(w, rule.key) && now >= inc.confirmedUntilS) {
+  if (needsFloorVerify(w, rule.key) && now >= inc.confirmedUntilS) {
     if (!p.withheld) {
       p.withheld = true
       inc.score = null
@@ -107,6 +107,8 @@ function standInDecides(w: World, inc: IncidentSim): void {
     inc.autoDecideAtS = inc.newSinceS + w.control.decideDelayS + randRange(w.rng, STREAM.policy, POLICY.decideMinS, POLICY.decideMaxS)
   }
   if (now < inc.autoDecideAtS) return
+  // Once data returned or a floor check confirmed the alert, wait for the fresh rollout scoring instead of re-sending verify_on_floor.
+  if (inc.score === null && inc.rule !== 'staff' && scoringPending(w, inc.rule)) return
   const recommended = p.options.find((o) => o.recommended)
   if (recommended === undefined) {
     // Nothing to take yet: wait for the scoring if one is coming, otherwise keep an eye on it.
@@ -345,7 +347,7 @@ function floorVerdict(w: World, inc: IncidentSim, reply: 'confirm' | 'not_there'
     }
   } else if (reply === 'confirm') {
     inc.confirmedUntilS = now + RULES.floorConfirmHoldsS
-    inc.lastScoredS = now
+    inc.lastScoredS = now - 1e-3
   }
   backToNew(w, inc)
 }

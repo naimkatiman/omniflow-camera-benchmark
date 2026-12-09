@@ -12,6 +12,7 @@
  */
 import { NODE_COUNT } from './controlState'
 import { logEvent } from './events'
+import { traceSampleAt } from './fiveGTraces'
 import { LINK_PROFILES } from './layout'
 import { DT_S, LINK, SENSE } from './params'
 import { STREAM, rand } from './rng'
@@ -27,9 +28,27 @@ export function linkIsDown(w: World): boolean {
   return w.timeS < w.control.linkDownUntilS
 }
 
-/** One-way delay of a reading sent now, seconds. Always draws once. */
+/** Round trip time in milliseconds at the current moment: empirical trace sample on trace profiles, profile setting otherwise. */
+export function currentRttMs(w: World): number {
+  const p = LINK_PROFILES[w.control.link]
+  return p.trace ? traceSampleAt(p.trace, w.timeS).rttMs : p.rttMs
+}
+
+/** Uplink throughput in Mbps at the current moment: empirical trace sample on trace profiles, profile setting otherwise. */
+export function currentUpMbps(w: World): number {
+  const p = LINK_PROFILES[w.control.link]
+  return p.trace ? traceSampleAt(p.trace, w.timeS).upMbps : p.upMbps
+}
+
+/** True when the uplink is up and wide enough to stream at least one live 2 Mbps verification camera. */
+export function canStreamVideo(w: World): boolean {
+  return !linkIsDown(w) && currentUpMbps(w) >= SENSE.videoMbpsPerCamera
+}
+
+/** One-way delay of a reading sent now, seconds. On trace profiles replays the measured RTT sample; otherwise draws once. */
 export function drawDelayS(w: World): number {
   const p = LINK_PROFILES[w.control.link]
+  if (p.trace) return traceSampleAt(p.trace, w.timeS).rttMs / 2000
   return (p.rttMs / 2 + p.jitterMs * rand(w.rng, STREAM.link)) / 1000
 }
 

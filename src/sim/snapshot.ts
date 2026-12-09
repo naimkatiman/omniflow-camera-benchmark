@@ -18,10 +18,10 @@ import { attendantOnDuty, averageFitWait } from './fitting'
 import { STATE_LADDER } from './forecast'
 import { copySeries } from './history'
 import {
-  HEAT_COLS, HEAT_ROWS, LINK_PROFILES, QUEUE_PATH_LINE, QUEUE_PATH_SERPENTINE, STORE_CAPACITY, WALKWAY_WIDTH_M,
+  HEAT_COLS, HEAT_ROWS, QUEUE_PATH_LINE, QUEUE_PATH_SERPENTINE, STORE_CAPACITY, WALKWAY_WIDTH_M,
   ZONES, ZONE_ORDER,
 } from './layout'
-import { linkIsDown } from './link'
+import { currentRttMs, currentUpMbps, linkIsDown } from './link'
 import { angleDelta, rectArea } from './geometry'
 import { ageOfNode, observedFittingCount, oldestAgeS, qualityOfAge } from './observe'
 import { MOVE, SENSE, WALK } from './params'
@@ -184,7 +184,7 @@ function staffViews(w: World): StaffView[] {
 function linkView(w: World): LinkView {
   const ctl = w.control
   return {
-    profile: ctl.link, down: linkIsDown(w), ageS: oldestAgeS(w), rttMs: LINK_PROFILES[ctl.link].rttMs,
+    profile: ctl.link, down: linkIsDown(w), ageS: oldestAgeS(w), rttMs: currentRttMs(w), upMbps: currentUpMbps(w),
     bytesSent: ctl.net.bytesSent, bytesVideoEquivalent: VIDEO_BYTES_PER_S * w.timeS,
     messagesSent: ctl.net.messagesSent, messagesLost: ctl.net.messagesLost, backfilling: ctl.net.backfilling,
   }

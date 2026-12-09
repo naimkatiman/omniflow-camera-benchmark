@@ -15,7 +15,7 @@ import { appendEvent, logEvent } from './events'
 import { addIncident, findIncident, optionsFromScore, ruleOf, showScore, touch, withheldOptions } from './incidentStore'
 import { OPTIMISER } from './params'
 import { cancelScore, requestScore, scoringPending } from './rollout'
-import { RULE_INFO, areaStale, confidenceOf, ruleNameOf, type Symptom } from './rules'
+import { RULE_INFO, confidenceOf, needsFloorVerify, ruleNameOf, type Symptom } from './rules'
 import type { World } from './world'
 
 /** Blockers that mean the response is already in place or does not apply yet, as opposed to nobody being free. */
@@ -121,8 +121,8 @@ export function maybeRaise(w: World, rule: RuleSim, sym: Symptom): void {
   if (rule.key === 'lane' && waitingOn(w, 'pay') !== null) return
   const info = RULE_INFO[rule.key]
   const sustainedS = now - rule.onsetS
-  if (areaStale(w, rule.key)) {
-    // Blind: the alert still goes out on what was last seen, with the recommendation withheld.
+  if (needsFloorVerify(w, rule.key)) {
+    // Blind or no uplink room for live verification video: raise with recommendation withheld until checked on the floor.
     if (sustainedS >= info.onS && sym.on) raise(w, rule, sym, true)
     return
   }

@@ -107,7 +107,7 @@ function Task({ incident, nowS, walk, onSite, auto }: TaskProps): ReactNode {
         <div className={`of-task__walk${walking ? ' is-walking' : ''}`} role="progressbar" aria-label="Walk to the task" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(walk.progress * 100)} data-tip="Walk left to the task, metres" data-tip-pos="right">
           <Ico icon={Footprints} size={16} />
           <span className="of-task__route"><i style={{ width: `${(walking ? walk.progress : 0) * 100}%` }} /></span>
-          {walk.leftM >= 1 ? <span className="of-task__dist">{Math.round(walk.leftM)} m<span className="of-label">left</span></span> : <Ico icon={action.icon} size={16} />}
+          {walk.leftM >= 1 ? <span className="of-task__dist">{Math.round(walk.leftM)} m<span className="of-label">to walk</span></span> : <Ico icon={action.icon} size={16} />}
         </div>
       )}
       {phase === 'done' && incident.actionedAtS !== null && (

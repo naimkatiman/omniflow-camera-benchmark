@@ -95,7 +95,8 @@ export function Receipt({ receipt, stage }: ReceiptProps): ReactNode {
       <figcaption className="of-receipt__legend of-label">
         {compared && <span><i className={`of-receipt__key of-receipt__key--pred${banded ? ' is-banded' : ''}`} />Predicted<b>{predEnd}</b></span>}
         {compared && <span><i className="of-receipt__key of-receipt__key--none" />{ACTIONS.no_action.name}<b>{noneEnd}</b></span>}
-        {observed && <span><i className="of-receipt__key of-receipt__key--actual" />Actual<b>{Math.round(actual[lastActual])}</b></span>}
+        {/* The two predictions are where their lines end; this one is where the solid line has got to, so it is named for the moment, not as a result to set against them. */}
+        {observed && <span><i className="of-receipt__key of-receipt__key--actual" />Now<b>{Math.round(actual[lastActual])}</b></span>}
       </figcaption>
     </figure>
   )

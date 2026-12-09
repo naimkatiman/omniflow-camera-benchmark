@@ -164,6 +164,7 @@
         "upMbps": 34,
         "provenance": "illustrative assumption",
         "videoCameras": 5,
+        "floorChecks": 0,
         "metrics": {
           "walkwayBlockedS": 97.5,
           "avgPayWaitS": 38.207,
@@ -194,6 +195,7 @@
         "upMbps": 9,
         "provenance": "sitespeed throttle convention",
         "videoCameras": 4,
+        "floorChecks": 0,
         "metrics": {
           "walkwayBlockedS": 97.5,
           "avgPayWaitS": 38.207,
@@ -224,10 +226,11 @@
         "upMbps": 0.75,
         "provenance": "Lighthouse mobile preset",
         "videoCameras": 0,
+        "floorChecks": 1,
         "metrics": {
-          "walkwayBlockedS": 97.5,
-          "avgPayWaitS": 38.207,
-          "avgFitWaitS": 95.091,
+          "walkwayBlockedS": 130.5,
+          "avgPayWaitS": 40.23,
+          "avgFitWaitS": 95.716,
           "served": 140
         },
         "ageS": {
@@ -235,8 +238,8 @@
           "worst": 2.75
         },
         "walkwayAlert": {
-          "raisedS": 1067,
-          "actionedS": 1117,
+          "raisedS": 1039,
+          "actionedS": 1137,
           "action": "reorganise_queue",
           "withheld": false
         },
@@ -254,19 +257,20 @@
         "upMbps": 1,
         "provenance": "illustrative assumption",
         "videoCameras": 0,
+        "floorChecks": 2,
         "metrics": {
-          "walkwayBlockedS": 98.5,
-          "avgPayWaitS": 37.729,
-          "avgFitWaitS": 96.614,
-          "served": 140
+          "walkwayBlockedS": 147.75,
+          "avgPayWaitS": 39.79,
+          "avgFitWaitS": 95.028,
+          "served": 143
         },
         "ageS": {
           "typical": 0.75,
           "worst": 3
         },
         "walkwayAlert": {
-          "raisedS": 1035,
-          "actionedS": 1118,
+          "raisedS": 1068,
+          "actionedS": 1168,
           "action": "reorganise_queue",
           "withheld": false
         },
@@ -325,24 +329,24 @@
           "walkwayAlertS": null,
           "actionedS": null,
           "withheld": null,
-          "floorChecks": 9,
-          "walkwayBlockedS": 281.75
+          "floorChecks": 1,
+          "walkwayBlockedS": 141.5
         },
         {
           "forS": 60,
-          "walkwayAlertS": 1261,
-          "actionedS": 1309,
-          "withheld": false,
-          "floorChecks": 6,
-          "walkwayBlockedS": 287.5
+          "walkwayAlertS": null,
+          "actionedS": null,
+          "withheld": null,
+          "floorChecks": 1,
+          "walkwayBlockedS": 139.5
         },
         {
           "forS": 120,
           "walkwayAlertS": 1059,
-          "actionedS": 1223,
+          "actionedS": 1219,
           "withheld": true,
           "floorChecks": 1,
-          "walkwayBlockedS": 203.5
+          "walkwayBlockedS": 199.5
         }
       ]
     }

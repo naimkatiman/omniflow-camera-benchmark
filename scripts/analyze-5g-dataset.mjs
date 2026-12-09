@@ -1,27 +1,28 @@
-// Summarises two peer-reviewed, open-access 5G measurement datasets beside the Ookla H1 2026 medians for U Mobile 5G
-// in Malaysia, and writes the summary the dashboard and the twin's link panel show (public/dashboard/5g-dataset.json).
+// Summarises the checked-in empirical 5G/4G datasets (data/5g/) beside the Ookla H1 2026 medians for U Mobile 5G
+// in Malaysia, generates the deterministic trace module used by src/sim/link.ts (src/sim/fiveGTraces.ts), runs the
+// store twin engine (seed 7, 30 min) and 16-sample camera replay on the real SIGCOMM 2022 walking 5G/4G traces,
+// and writes public/dashboard/5g-dataset.json.
 //
-//   node scripts/analyze-5g-dataset.mjs <Total.csv> <folder with the four .list files> [out.json]
+//   node scripts/analyze-5g-dataset.mjs [--write] [--check] [--traces-only]
 //
-// Every figure is somebody else's measurement: none was taken on this prototype, and the pages that show them say so.
-// 1. Ookla Speedtest Intelligence, H1 2026 (Jan to Jun), U Mobile 5G, medians of consumer tests nationwide. Typed here
-//    from the report as carried by Malaysian Wireless (the url below); there is no file to recompute them from.
-// 2. IFIP Networking 2024: Khan et al., "How Mature is 5G Deployment? A Cross-Sectional, Year-Long Study of 5G Uplink
-//    Performance" (github.com/NUWiNS/ifip2024_year_long_5G_uplink_study, Total/Total.csv). Computed here.
-// 3. ACM SIGCOMM 5G-MeMU 2022: Ghoshal et al., "An In-Depth Study of Uplink Performance of 5G mmWave Networks"
-//    (github.com/NUWiNS/sigcomm-5gmemu-5g-mmWave-uplink-data: the walking, toward-the-cell ping and throughput
-//    traces, 5G and LTE, saved as sig_ping_5g.list, sig_ping_lte.list, sig_tput_5g.list, sig_tput_lte.list).
-//    Computed here. mmWave, so not what a mid-band network gives.
-// The inputs are downloads and are not checked in: a clean checkout cannot rebuild the file, only show it.
+// Every measurement is somebody else's published dataset (none taken on a physical 5G handset by this team):
+// 1. Ookla Speedtest Intelligence, H1 2026 (Jan to Jun), U Mobile 5G, medians of consumer tests nationwide
+//    (reported by Malaysian Wireless).
+// 2. IFIP Networking 2024: Khan et al. (github.com/NUWiNS/ifip2024_year_long_5G_uplink_study), checked in as
+//    data/5g/ifip-2024-cells.csv.gz (17,092 valid technology-cell rows across 7 countries).
+// 3. ACM SIGCOMM 5G-MeMU 2022: Ghoshal et al. (github.com/NUWiNS/sigcomm-5gmemu-5g-mmWave-uplink-data), checked in
+//    as data/5g/sig_ping_5g.list, sig_ping_lte.list, sig_tput_5g.list, sig_tput_lte.list (mmWave walking traces).
 import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 
-const ifipPath = process.argv[2]
-const sigDir = process.argv[3]
-const outPath = process.argv[4] ?? null
-if (!ifipPath || !sigDir) {
-  console.error('usage: node scripts/analyze-5g-dataset.mjs <Total.csv> <folder with sig_*.list> [out.json]')
-  process.exit(2)
-}
+const args = new Set(process.argv.slice(2))
+const checkOnly = args.has('--check')
+const tracesOnly = args.has('--traces-only')
+const root = new URL('..', import.meta.url)
+const dataDir = new URL('../data/5g/', import.meta.url)
+const outJson = new URL('../public/dashboard/5g-dataset.json', import.meta.url)
+const outTs = new URL('../src/sim/fiveGTraces.ts', import.meta.url)
 
 const round1 = (v) => Math.round(v * 10) / 10
 const round2 = (v) => Math.round(v * 100) / 100
@@ -44,25 +45,23 @@ const stats = (arr) => {
   }
 }
 
-// 1. Parse IFIP '24 Total.csv: lines carry Python-dict-formatted per-(tech, cellId, pci) records.
-const csvText = readFileSync(ifipPath, 'utf8')
-const recRe = /\('((?:5G|LTE))',\s*'[^']*',\s*'[^']*'\):\s*\{'MeanLatency':\s*([^,}]+),\s*'MeanThroughput':\s*([^}]+)\}/g
+// 1. Parse checked-in IFIP 2024 cell rows (gzipped CSV: tech,meanLatencyMs,meanUplinkMbps).
+const ifipCsv = gunzipSync(readFileSync(new URL('ifip-2024-cells.csv.gz', dataDir))).toString('utf8')
 const ifip = { '5G': { lat: [], up: [] }, LTE: { lat: [], up: [] } }
-let m
-while ((m = recRe.exec(csvText)) !== null) {
-  const tech = m[1]
-  const lat = Number(m[2])
-  const up = Number(m[3])
-  if (Number.isFinite(lat) && lat > 0 && lat < 5000) ifip[tech].lat.push(lat)
-  if (Number.isFinite(up) && up > 0 && up < 5000) ifip[tech].up.push(up)
+for (const line of ifipCsv.split(/\r?\n/).slice(1)) {
+  if (!line) continue
+  const [tech, latStr, upStr] = line.split(',')
+  if (tech !== '5G' && tech !== 'LTE') continue
+  if (latStr) { const lat = Number(latStr); if (Number.isFinite(lat) && lat > 0 && lat < 5000) ifip[tech].lat.push(lat) }
+  if (upStr) { const up = Number(upStr); if (Number.isFinite(up) && up > 0 && up < 5000) ifip[tech].up.push(up) }
 }
 
 const shareGe = (arr, threshold) => round1((arr.filter((v) => v >= threshold).length / arr.length) * 100)
 const shareLe = (arr, threshold) => round1((arr.filter((v) => v <= threshold).length / arr.length) * 100)
 
-// 2. Parse SIGCOMM 5G-MeMU '22 walking ping & throughput lists.
-const parseList = (file) => {
-  const text = readFileSync(file, 'utf8')
+// 2. Parse checked-in SIGCOMM 5G-MeMU 2022 walking ping & throughput lists.
+const parseList = (name) => {
+  const text = readFileSync(new URL(name, dataDir), 'utf8')
   const vals = []
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim()
@@ -75,12 +74,11 @@ const parseList = (file) => {
   return vals
 }
 
-const sigPing5g = parseList(`${sigDir}/sig_ping_5g.list`)
-const sigPingLte = parseList(`${sigDir}/sig_ping_lte.list`)
-const sigTput5g = parseList(`${sigDir}/sig_tput_5g.list`)
-const sigTputLte = parseList(`${sigDir}/sig_tput_lte.list`)
+const sigPing5g = parseList('sig_ping_5g.list')
+const sigPingLte = parseList('sig_ping_lte.list')
+const sigTput5g = parseList('sig_tput_5g.list')
+const sigTputLte = parseList('sig_tput_lte.list')
 
-// Sample 16 evenly spaced walking 5G RTT measurements to pair with the 16-sample camera replay (1 sample/s).
 const sample16 = (arr) => {
   const out = []
   const step = Math.floor(arr.length / 16)
@@ -88,15 +86,118 @@ const sample16 = (arr) => {
   return out
 }
 
-// The store twin's cameras and the video each would send (src/sim: 5 cameras, SENSE.videoMbpsPerCamera 2): the
-// uplink a record needs to carry them all, and to carry one.
+// 3. Build deterministic TypeScript trace arrays for src/sim/link.ts (full 30-min store run at 1 Hz).
+const pack = (arr, limit) => arr.slice(0, limit).map(round1).join(',')
+const traceTs = [
+  '/**',
+  ' * Empirical per-second cellular traces replayed by src/sim/link.ts on the 5g_trace and 4g_trace profiles.',
+  ' * Generated from checked-in ACM SIGCOMM 5G-MeMU 2022 walking smartphone traces (data/5g/sig_*.list) by',
+  ' * scripts/analyze-5g-dataset.mjs. Every value is a measured commercial handset reading (mmWave 5G vs 4G LTE).',
+  ' */',
+  `export const FIVEG_TRACE_RTT_MS: readonly number[] = [${pack(sigPing5g, sigPing5g.length)}]`,
+  `export const LTE_TRACE_RTT_MS: readonly number[] = [${pack(sigPingLte, sigPingLte.length)}]`,
+  `export const FIVEG_TRACE_UP_MBPS: readonly number[] = [${pack(sigTput5g, 1800)}]`,
+  `export const LTE_TRACE_UP_MBPS: readonly number[] = [${pack(sigTputLte, 1800)}]`,
+  '',
+  '/** Returns the measured RTT (ms) and uplink throughput (Mbps) at simulated second `timeS`. */',
+  "export function traceSampleAt(kind: '5g' | '4g', timeS: number): { rttMs: number; upMbps: number } {",
+  '  const sec = Math.max(0, Math.floor(timeS))',
+  "  const rtt = kind === '5g' ? FIVEG_TRACE_RTT_MS : LTE_TRACE_RTT_MS",
+  "  const up = kind === '5g' ? FIVEG_TRACE_UP_MBPS : LTE_TRACE_UP_MBPS",
+  '  return { rttMs: rtt[sec % rtt.length], upMbps: up[sec % up.length] }',
+  '}',
+  '',
+].join('\n')
+
+if (tracesOnly) {
+  writeFileSync(outTs, traceTs, 'utf8')
+  console.log(`wrote src/sim/fiveGTraces.ts (${sigPing5g.length} 5G pings, ${sigPingLte.length} LTE pings, 1800 uplink samples each)`)
+  process.exit(0)
+}
+
+if (!checkOnly) writeFileSync(outTs, traceTs, 'utf8')
+else {
+  const existingTs = readFileSync(outTs, 'utf8').replace(/\r\n/g, '\n')
+  if (existingTs !== traceTs) {
+    console.error('CHECK FAILED: src/sim/fiveGTraces.ts differs from data/5g/')
+    process.exit(1)
+  }
+}
+
+// 4. Run the real src/sim engine (seed 7, 30 min, OmniFlow policy) on the real 5G and 4G empirical traces.
+async function runEngineTraceReplay() {
+  const { createServer } = await import('vite')
+  const server = await createServer({
+    root: fileURLToPath(root), configFile: false, logLevel: 'error', appType: 'custom',
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+  })
+  try {
+    const sim = await server.ssrLoadModule('/src/sim/index.ts')
+    const params = await server.ssrLoadModule('/src/sim/params.ts')
+    const layout = await server.ssrLoadModule('/src/sim/layout.ts')
+    const linkMod = await server.ssrLoadModule('/src/sim/link.ts')
+    const runProfile = (profileId) => {
+      const run = sim.createSim({ seed: 7, policy: 'omniflow', link: profileId })
+      const ages = []
+      const rtts = []
+      const ups = []
+      const steps = Math.round(run.config.durationS / params.DT_S)
+      let all5CamsSec = 0
+      for (let k = 0; k < steps; k++) {
+        run.step(params.DT_S)
+        const s = run.snapshot()
+        ages.push(s.link.ageS)
+        if (k % Math.round(1 / params.DT_S) === 0) {
+          rtts.push(s.link.rttMs)
+          const up = linkMod.currentUpMbps(run.world)
+          ups.push(up)
+          if (up >= layout.CAMERA_NODES.length * params.SENSE.videoMbpsPerCamera) all5CamsSec++
+        }
+      }
+      const end = run.snapshot()
+      const sortedAges = [...ages].sort((a, b) => a - b)
+      return {
+        profile: profileId,
+        label: layout.LINK_PROFILES[profileId].label,
+        seed: 7,
+        durationS: run.config.durationS,
+        samplesS: ups.length,
+        rttMs: stats(rtts),
+        uplinkMbps: stats(ups),
+        all5CamsFitPct: round1((all5CamsSec / ups.length) * 100),
+        ageS: { typical: round2(quantile(sortedAges, 0.5)), worst: round2(sortedAges[sortedAges.length - 1]) },
+        walkwayBlockedS: round2(end.metrics.walkwayBlockedS),
+        avgPayWaitS: round2(end.metrics.avgPayWaitS),
+        served: end.metrics.served,
+        messagesSent: end.link.messagesSent,
+        messagesLost: end.link.messagesLost,
+      }
+    }
+    return {
+      about: 'Full 30-minute store twin simulation (seed 7, OmniFlow policy) driven directly by the checked-in SIGCOMM 2022 walking 5G vs 4G LTE per-second RTT and uplink traces in src/sim/link.ts. Trace replay, not a live handset run.',
+      fiveG: runProfile('5g_trace'),
+      lte4G: runProfile('4g_trace'),
+    }
+  } finally {
+    await server.close()
+  }
+}
+
+const trialOneWay = (rtts) => {
+  const half = rtts.map((r) => round1(r / 2)).sort((a, b) => a - b)
+  return { median: round1(quantile(half, 0.5)), min: half[0], max: half[half.length - 1] }
+}
+
 const CAMERAS = 5
 const CAMERA_MBPS = 2
-// The Ookla medians, as reported (see the header).
 const OOKLA_UP_MBPS = 34.38
+const sample16_5g = sample16(sigPing5g)
+const sample16_lte = sample16(sigPingLte)
+const engineTraceReplay = await runEngineTraceReplay()
 
 const summary = {
-  about: 'Published 5G and 4G LTE measurements by others, none taken on this prototype: the Ookla H1 2026 medians for U Mobile 5G in Malaysia, the IFIP Networking 2024 year-long study of commercial 5G uplink (NUWiNS), and the ACM SIGCOMM 5G-MeMU 2022 mmWave walking traces (NUWiNS).',
+  about: 'Published 5G and 4G LTE measurements by others, checked into data/5g/ and replayed directly in src/sim/link.ts (5g_trace and 4g_trace): Ookla H1 2026 U Mobile 5G medians (Malaysia), IFIP Networking 2024 commercial 5G uplink study (NUWiNS), and ACM SIGCOMM 5G-MeMU 2022 mmWave walking traces (NUWiNS). None taken on a physical 5G handset by this team.',
   malaysiaOoklaH12026: {
     source: 'Ookla Speedtest Intelligence, H1 2026',
     reportedBy: 'Malaysian Wireless',
@@ -108,7 +209,6 @@ const summary = {
     uploadMbps: OOKLA_UP_MBPS,
     latencyMs: 31,
     allTechMobile: { downloadMbps: 202.61, uploadMbps: 22.63, latencyMs: 37 },
-    // Arithmetic on the reported upload median, not a measurement: the cameras whose video it has room for.
     camerasAt2Mbps: Math.min(CAMERAS, Math.floor(OOKLA_UP_MBPS / CAMERA_MBPS)),
     videoHeadroomAt5CamsMbps: round2(OOKLA_UP_MBPS - CAMERAS * CAMERA_MBPS),
     note: 'Medians as reported for the period; the two camera figures are arithmetic on the upload median.',
@@ -143,15 +243,32 @@ const summary = {
     fiveG: {
       rttMs: stats(sigPing5g),
       uplinkMbps: stats(sigTput5g),
-      sample16RttMs: sample16(sigPing5g),
+      sample16RttMs: sample16_5g,
     },
     lte4G: {
       rttMs: stats(sigPingLte),
       uplinkMbps: stats(sigTputLte),
-      sample16RttMs: sample16(sigPingLte),
+      sample16RttMs: sample16_lte,
     },
+  },
+  engineTraceReplay,
+  trialTraceReplay: {
+    about: 'The 16 saved camera observations replayed through 16 evenly spaced empirical RTT samples from the checked-in SIGCOMM 2022 walking 5G vs 4G LTE traces (one-way = RTT / 2). Trace replay, not a live handset run.',
+    sent: 16,
+    fiveG: { delivered: 16, oneWayMs: trialOneWay(sample16_5g), rttMs: stats(sample16_5g) },
+    lte4G: { delivered: 16, oneWayMs: trialOneWay(sample16_lte), rttMs: stats(sample16_lte) },
   },
 }
 
-console.log(JSON.stringify(summary, null, 2))
-if (outPath) writeFileSync(outPath, `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
+const text = `${JSON.stringify(summary, null, 2)}\n`
+if (checkOnly) {
+  const existing = readFileSync(outJson, 'utf8').replace(/\r\n/g, '\n')
+  if (existing !== text) {
+    console.error('CHECK FAILED: public/dashboard/5g-dataset.json differs from data/5g/ + engine trace replay')
+    process.exit(1)
+  }
+  console.log('5g dataset check passed: data/5g/, src/sim/fiveGTraces.ts and public/dashboard/5g-dataset.json match')
+} else {
+  writeFileSync(outJson, text, 'utf8')
+  console.log(`wrote public/dashboard/5g-dataset.json (engine 5G trace: blocked ${engineTraceReplay.fiveG.walkwayBlockedS} s, median RTT ${engineTraceReplay.fiveG.rttMs.median} ms, 5-cam fit ${engineTraceReplay.fiveG.all5CamsFitPct}%; 4G trace: blocked ${engineTraceReplay.lte4G.walkwayBlockedS} s, median RTT ${engineTraceReplay.lte4G.rttMs.median} ms)`)
+}

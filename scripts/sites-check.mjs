@@ -82,7 +82,9 @@ const PAGES = [
   // saving against the same advice acted on late, that forecast accuracy is not yet measured, how often staff were
   // sent to look in each outage, that the who-list is assumed and the link settings are not measured). Those lines
   // came to about 90 words; about 45 were cut elsewhere (1242 words).
-  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 1250 },
+  // 1360 since 10 December (5G trace replay + live-video floor-check pass): adds the SIGCOMM 2022 engine/trial trace
+  // replay summary in #ev-link and the floor-check impact sentence on 0-camera links.
+  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 1360 },
 ]
 // The twin is a built app: it is checked only against the published site. Its limit is on the words of the interface
 // (.of). The 3D floor's own marks (staff tags S1 to S6, distance units, gauge counts: up to 28 tokens) are reported

@@ -1,5 +1,5 @@
 {
-  "about": "Published 5G and 4G LTE measurements by others, none taken on this prototype: the Ookla H1 2026 medians for U Mobile 5G in Malaysia, the IFIP Networking 2024 year-long study of commercial 5G uplink (NUWiNS), and the ACM SIGCOMM 5G-MeMU 2022 mmWave walking traces (NUWiNS).",
+  "about": "Published 5G and 4G LTE measurements by others, checked into data/5g/ and replayed directly in src/sim/link.ts (5g_trace and 4g_trace): Ookla H1 2026 U Mobile 5G medians (Malaysia), IFIP Networking 2024 commercial 5G uplink study (NUWiNS), and ACM SIGCOMM 5G-MeMU 2022 mmWave walking traces (NUWiNS). None taken on a physical 5G handset by this team.",
   "malaysiaOoklaH12026": {
     "source": "Ookla Speedtest Intelligence, H1 2026",
     "reportedBy": "Malaysian Wireless",
@@ -145,6 +145,111 @@
         26.1,
         31.2
       ]
+    }
+  },
+  "engineTraceReplay": {
+    "about": "Full 30-minute store twin simulation (seed 7, OmniFlow policy) driven directly by the checked-in SIGCOMM 2022 walking 5G vs 4G LTE per-second RTT and uplink traces in src/sim/link.ts. Trace replay, not a live handset run.",
+    "fiveG": {
+      "profile": "5g_trace",
+      "label": "5G trace",
+      "seed": 7,
+      "durationS": 1800,
+      "samplesS": 1800,
+      "rttMs": {
+        "n": 1800,
+        "median": 14.5,
+        "p10": 11.7,
+        "p90": 19,
+        "min": 10,
+        "max": 282
+      },
+      "uplinkMbps": {
+        "n": 1800,
+        "median": 136.8,
+        "p10": 100.6,
+        "p90": 145.2,
+        "min": 8.2,
+        "max": 159.3
+      },
+      "all5CamsFitPct": 99.9,
+      "ageS": {
+        "typical": 0.5,
+        "worst": 1
+      },
+      "walkwayBlockedS": 97.5,
+      "avgPayWaitS": 38.21,
+      "served": 140,
+      "messagesSent": 14400,
+      "messagesLost": 0
+    },
+    "lte4G": {
+      "profile": "4g_trace",
+      "label": "4G trace",
+      "seed": 7,
+      "durationS": 1800,
+      "samplesS": 1800,
+      "rttMs": {
+        "n": 1800,
+        "median": 34.3,
+        "p10": 27.4,
+        "p90": 80.4,
+        "min": 21.7,
+        "max": 240
+      },
+      "uplinkMbps": {
+        "n": 1800,
+        "median": 44.6,
+        "p10": 42.3,
+        "p90": 65,
+        "min": 19.3,
+        "max": 65.2
+      },
+      "all5CamsFitPct": 100,
+      "ageS": {
+        "typical": 0.38,
+        "worst": 0.75
+      },
+      "walkwayBlockedS": 97.5,
+      "avgPayWaitS": 38.21,
+      "served": 140,
+      "messagesSent": 14400,
+      "messagesLost": 0
+    }
+  },
+  "trialTraceReplay": {
+    "about": "The 16 saved camera observations replayed through 16 evenly spaced empirical RTT samples from the checked-in SIGCOMM 2022 walking 5G vs 4G LTE traces (one-way = RTT / 2). Trace replay, not a live handset run.",
+    "sent": 16,
+    "fiveG": {
+      "delivered": 16,
+      "oneWayMs": {
+        "median": 8,
+        "min": 6.4,
+        "max": 141
+      },
+      "rttMs": {
+        "n": 16,
+        "median": 15.9,
+        "p10": 13.2,
+        "p90": 32.8,
+        "min": 12.8,
+        "max": 282
+      }
+    },
+    "lte4G": {
+      "delivered": 16,
+      "oneWayMs": {
+        "median": 15.6,
+        "min": 13.1,
+        "max": 40.9
+      },
+      "rttMs": {
+        "n": 16,
+        "median": 31.2,
+        "p10": 26.9,
+        "p90": 39.3,
+        "min": 26.1,
+        "max": 81.7
+      }
     }
   }
 }

@@ -312,10 +312,12 @@ async function record() {
     const walkway = actions.find((a) => a.rule === walkwayRule) ?? null
     const openAtS = walkway ? Math.max(0, walkway.raisedS - OPEN_BEFORE_S) : null
 
-    // The same OmniFlow run on every link profile the engine has. 5G is the engine's default: it must be the main run.
+    // The same OmniFlow run on every synthetic link profile. 5G is the engine's default: it must be the main run.
+    // Empirical trace-replay profiles (p.trace) are recorded by scripts/analyze-5g-dataset.mjs into 5g-dataset.json.
+    const synthProfiles = Object.entries(layout.LINK_PROFILES).filter(([, p]) => !p.trace)
     const links = []
     let fiveG = null
-    for (const [id, p] of Object.entries(layout.LINK_PROFILES)) {
+    for (const [id, p] of synthProfiles) {
       const r = recordLink(sim, params.DT_S, SEED, id, walkwayRule)
       if (id === omni.config.link) {
         const d = same(r.end.metrics, twin.omniflow.metrics, `links.${id}.metrics`) ?? same(r.end.series, twin.omniflow.series, `links.${id}.series`)
@@ -325,8 +327,8 @@ async function record() {
       // How many of the store's cameras the profile's uplink could carry as live video, for a look at a zone the
       // counts leave uncertain. Arithmetic on the engine's own settings (uplink Mbps over Mbps per camera).
       const videoCameras = Math.min(control.CAMERA_NODE_COUNT, Math.floor(p.upMbps / params.SENSE.videoMbpsPerCamera))
-      links.push({ id, label: p.label, rttMs: p.rttMs, jitterMs: p.jitterMs, lossPct: p.lossPct, upMbps: p.upMbps, provenance: p.provenance, videoCameras, ...r.out })
-      process.stderr.write(`\rlinks ${links.length}/${Object.keys(layout.LINK_PROFILES).length}`)
+      links.push({ id, label: p.label, rttMs: p.rttMs, jitterMs: p.jitterMs, lossPct: p.lossPct, upMbps: p.upMbps, provenance: p.provenance, videoCameras, floorChecks: r.floorChecks, ...r.out })
+      process.stderr.write(`\rlinks ${links.length}/${synthProfiles.length}`)
     }
     process.stderr.write('\n')
     if (!fiveG) throw new Error(`no link profile matches the main run's link ${omni.config.link}`)

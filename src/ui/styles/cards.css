@@ -948,3 +948,8 @@ button.of-inc__stack:hover {
     padding: 6px 10px 7px 8px;
   }
 }
+
+/* The rule that raised the alert, in words. It wraps on a narrow card: a cut-off condition would misstate the rule. */
+.of-inc__rule {
+  text-wrap: balance;
+}

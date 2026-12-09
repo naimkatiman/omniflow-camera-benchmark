@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Columns2, History, RadioTower } from 'lucide-react'
+import { Columns2, Gauge, History, RadioTower } from 'lucide-react'
 import { useApp } from '../../state/store'
 import { LINK_PROFILES, LOST_AFTER_S } from '../../sim/layout'
 import { zoneLook } from '../../theme/tokens'
@@ -61,12 +61,18 @@ function CompareToggle(): ReactNode {
   )
 }
 
-/** Top right: the compare toggle, the link chip, and the way to the other OmniFlow pages. */
+/** Top right: the compare toggle, the link chip, the dashboard shortcut, and the page switcher. */
 export function TopRight(): ReactNode {
   return (
     <div className="of-tr" data-panel="links">
       <CompareToggle />
       <LinkChip />
+      <a
+        className="of-iconbtn of-card of-tr__dash" href="./dashboard/" data-testid="top-dashboard"
+        aria-label="Open Dashboard" data-tip="Dashboard" data-tip-pos="below"
+      >
+        <Ico icon={Gauge} size={18} />
+      </a>
       <SiteSwitch />
     </div>
   )

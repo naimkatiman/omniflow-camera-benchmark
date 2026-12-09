@@ -7,6 +7,9 @@ import {
   UserRoundCheck, Users, type LucideIcon,
 } from 'lucide-react'
 import type { ActionId, Confidence, Incident, IncidentStatus, Measure, StaffTask, StageId } from '../../sim/types'
+import { STORE_CAPACITY, ZONES } from '../../sim/layout'
+import { FORECAST, RULES } from '../../sim/params'
+import { LANES_SHORT_RULE, RULE_INFO, STAFF_RULE_NAME } from '../../sim/rules'
 import { mmss } from './format'
 
 /** This page's name among the OmniFlow pages (cook/briefs/sites-shell-contract.md), and the tab title made from it. */
@@ -53,6 +56,30 @@ const RULE_TITLES: Record<string, string> = {
   fitting_queue_4_for_30s: 'Long fitting queue',
   store_may_reach_capacity_5min: 'Nearing capacity',
   task_not_accepted_60s: 'Task not accepted',
+}
+
+/** Minutes ahead the store-capacity forecast looks: the engine's name for the rule carries it (src/sim/rules.ts). */
+const STORE_FORECAST_MIN = Number(/_(\d+)min$/.exec(RULE_INFO.enter.name)?.[1])
+
+/**
+ * What a rule tests (symptomOf in src/sim/rules.ts), in a short line for the card. Keyed by the name an incident
+ * carries (Incident.rule), taken from the engine, and every number is one of its parameters: a retuned threshold
+ * changes the key and the words with it.
+ */
+const RULE_WORDS: Record<string, string> = {
+  [RULE_INFO.pay.name]: `Queue in the walkway for ${RULES.pay.onS} s`,
+  // Either forecast counts: the chance of a spill, or the roll-out with nothing done (ruleNameOf).
+  [RULE_INFO.lane.name]: `Queue forecast to reach the walkway within ${FORECAST.spillHorizonS / 60} min`,
+  [LANES_SHORT_RULE]: `Queue of ${RULES.lane.queueAt}+ and too few lanes for ${RULES.lane.onS} s`,
+  [RULE_INFO.browse.name]: `Zone A over ${ZONES.A.capacity} for ${RULES.browse.onS} s, room in zone B`,
+  [RULE_INFO.fit.name]: `${RULES.fit.queueAt}+ waiting ${RULES.fit.onS} s, a room not reset or no attendant`,
+  [RULE_INFO.enter.name]: `Store may reach ${STORE_CAPACITY * RULES.enter.atShare} people within ${STORE_FORECAST_MIN} min`,
+  [STAFF_RULE_NAME]: `Task not accepted in ${RULES.staff.acceptWithinS} s`,
+}
+
+/** The rule that raised an alert, in words; null for a rule name this file does not know. */
+export function ruleWords(rule: string): string | null {
+  return RULE_WORDS[rule] ?? null
 }
 
 /** What and where, in at most six words. A rule key this file does not know falls back to its stage. */

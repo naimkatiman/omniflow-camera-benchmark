@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { AlarmClock, BadgeCheck, Check, Equal, Eye, History, Layers, Pause, Send, UserRound, X, Zap, type LucideIcon } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { ActionId, Incident, IncidentStatus, StageId } from '../../sim/types'
-import { ACTIONS, FOLLOW_STEPS, METRIC, confidenceWord, followWord, incidentTitle, stageIcon, verdict } from '../lib/copy'
+import { ACTIONS, FOLLOW_STEPS, METRIC, confidenceWord, followWord, incidentTitle, ruleWords, stageIcon, verdict } from '../lib/copy'
 import { chasesDeclined, isDecided, isOnHold, openForS, type GlyphKind } from '../lib/derive'
 import { mmss } from '../lib/format'
 import { useSnap } from '../lib/hooks'
@@ -218,6 +218,7 @@ export function IncidentCard({ incident, nowS, kind, more, onNext }: IncidentCar
   const uncertain = incident.withheld && waiting
   // The clock stays under the title until the action is in effect; after that the card is about the outcome.
   const clocked = waiting || closedWord !== undefined || incident.status === 'dispatched' || incident.status === 'accepted'
+  const rule = ruleWords(incident.rule)
   return (
     <article
       className={`of-inc of-card of-in of-in--right${uncertain ? ' of-inc--uncertain' : ''}`}
@@ -228,6 +229,7 @@ export function IncidentCard({ incident, nowS, kind, more, onNext }: IncidentCar
         <div className="of-inc__text">
           <h2 className="of-inc__title">{incidentTitle(incident)}</h2>
           {clocked && <AlertAge incident={incident} nowS={nowS} />}
+          {clocked && rule && <span className="of-label of-inc__rule">{rule}</span>}
         </div>
         {more > 0 && (
           <button type="button" className="of-inc__stack" onClick={onNext} aria-label={`${more} more open. Show next`} data-tip="Next incident" data-tip-pos="left">

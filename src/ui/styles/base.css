@@ -414,8 +414,7 @@
   .of *,
   .of *::before,
   .of *::after {
-    animation-duration: 1ms !important;
-    animation-delay: 0ms !important;
+    animation: none !important;
     transition-duration: 1ms !important;
     transition-delay: 0ms !important;
   }

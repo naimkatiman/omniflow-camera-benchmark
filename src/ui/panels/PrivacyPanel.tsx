@@ -23,7 +23,7 @@ export function PrivacyPanel(): ReactNode {
   return (
     <section className="of-privacy of-card of-in of-in--left" data-testid="privacy-panel" data-panel="privacy" data-panel-grows="1" role="dialog" aria-label="Privacy">
       <header className="of-panel__head">
-        <span className="of-label">Never collected</span>
+        <span className="of-label">Never stored</span>
         <button type="button" className="of-iconbtn of-panel__close" aria-label="Close privacy panel" onClick={() => setPanel(null)}>
           <Ico icon={X} size={16} />
         </button>

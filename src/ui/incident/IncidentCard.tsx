@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { AlarmClock, BadgeCheck, Check, Equal, Eye, History, Layers, Pause, Send, UserRound, X, Zap, type LucideIcon } from 'lucide-react'
+import { AlarmClock, BadgeCheck, Check, ChevronLeft, Equal, Eye, History, Layers, Pause, Send, UserRound, X, Zap, type LucideIcon } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { ActionId, Incident, IncidentStatus, StageId } from '../../sim/types'
 import { ACTIONS, FOLLOW_STEPS, METRIC, confidenceWord, followWord, incidentTitle, ruleWords, stageIcon, verdict } from '../lib/copy'
@@ -212,19 +212,26 @@ export interface IncidentCardProps {
 /** The one incident card. It is mutated in place through its states; it never stacks. */
 export function IncidentCard({ incident, nowS, kind, more, onNext }: IncidentCardProps): ReactNode {
   const decide = useApp((s) => s.decide)
+  const setStage = useApp((s) => s.setStage)
   const waiting = incident.status === 'new' || incident.status === 'watching'
   // An alert that cleared after its check leaves on the check's result, not on the word for an alert nobody acted on.
   const closedWord = verdict(incident) === null ? CLOSED_WORD[incident.status] : undefined
   const uncertain = incident.withheld && waiting
   // The clock stays under the title until the action is in effect; after that the card is about the outcome.
   const clocked = waiting || closedWord !== undefined || incident.status === 'dispatched' || incident.status === 'accepted'
-  const rule = ruleWords(incident.rule)
+  // The walkway rule's words carry the "Alert at" setting of this run, so the card and the control agree.
+  const spillThreshold = useApp((s) => s.spillThreshold)
+  const rule = ruleWords(incident.rule, spillThreshold)
   return (
     <article
       className={`of-inc of-card of-in of-in--right${uncertain ? ' of-inc--uncertain' : ''}`}
       data-testid="incident-card" data-status={incident.status} aria-label={incidentTitle(incident)} data-panel="incident" data-panel-grows="1"
     >
       <header className="of-inc__head">
+        {/* A phone has no rail beside the open card: this folds it back to its one-line alert. Wider screens hide it. */}
+        <button type="button" className="of-iconbtn of-inc__back" aria-label="Back to the overview" onClick={() => setStage(null)}>
+          <Ico icon={ChevronLeft} size={18} />
+        </button>
         <StageDisc stage={incident.stage} kind={discKind(incident, kind)} />
         <div className="of-inc__text">
           <h2 className="of-inc__title">{incidentTitle(incident)}</h2>

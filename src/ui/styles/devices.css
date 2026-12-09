@@ -808,3 +808,14 @@
     gap: 10px;
   }
 }
+
+/* A phone: the stepper's buttons are a finger wide, and the staff phone never runs past the screen's edge. */
+@media (max-width: 480px) {
+  .of-stepper__btn {
+    width: 40px;
+    height: 40px;
+  }
+  .of-phone {
+    width: min(248px, var(--dev));
+  }
+}

@@ -410,6 +410,27 @@
   }
 }
 
+/*
+ * A phone (480 px wide and under): the rows stack instead of sharing a line. The brand takes two lines, the controls
+ * a row of their own under it (--top is where the top chrome ends), and the transport stands over the headline numbers.
+ */
+@media (max-width: 480px) {
+  .of {
+    --m: 12px;
+    --gap: 8px;
+    --pad: 14px;
+    --brand-h: 84px;
+    --top: calc(var(--m) + var(--brand-h) + var(--gap) + var(--bar));
+    --transport-h: 124px;
+    --dev: calc(100vw - var(--m) * 2 - var(--rail) - var(--gap));
+  }
+  /* Every control is at least 40 px each way under a finger. */
+  .of-iconbtn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .of *,
   .of *::before,

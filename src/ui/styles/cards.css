@@ -324,6 +324,10 @@ button.of-inc__stack:hover {
 .of-inc__snooze svg {
   color: var(--ink-soft);
 }
+/* The way back from the open card on a phone, where no rail stands beside it (shown in the phone rules below). */
+.of-inc__head > .of-inc__back {
+  display: none;
+}
 /* The card's close mark: dismissing the alert is closing it. */
 .of-inc__dismiss {
   width: 28px;
@@ -946,6 +950,57 @@ button.of-inc__stack:hover {
   .of-opts.is-dense .of-opt {
     row-gap: 3px;
     padding: 6px 10px 7px 8px;
+  }
+}
+
+/* A phone: the small controls of the cards grow to 40 px each way, a finger's width. */
+@media (max-width: 480px) {
+  .of-inc__dismiss,
+  .of-panel__close,
+  .of-panel__tool {
+    width: 40px;
+    height: 40px;
+    margin: -6px -10px -6px 0;
+  }
+  .of-panel__tool {
+    margin-right: 0;
+  }
+  /* The card's button only: the count on the one-line alert is not a control of its own. */
+  button.of-inc__stack {
+    min-width: 40px;
+    height: 40px;
+    justify-content: center;
+  }
+  /* The back mark stands where the stage disc stands, in the disc's paper, and folds the card back to its one line. */
+  .of-inc__head > .of-inc__back {
+    display: inline-flex;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: -2px 0 -2px -4px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .of-inc__back + .of-disc {
+    display: none;
+  }
+  .of-link__row {
+    height: 40px;
+  }
+  /* When the card scrolls inside its band, the two answers stay in view at its foot. */
+  .of-inc__actions {
+    position: sticky;
+    bottom: calc(var(--pad) * -1);
+    margin: 0 calc(var(--pad) * -1) calc(var(--pad) * -1);
+    padding: 6px var(--pad) var(--pad);
+    border-radius: 0 0 var(--r-card) var(--r-card);
+    background: var(--card);
+  }
+  .of-privacy {
+    width: var(--dev);
+  }
+  .of-privacy__toggle {
+    min-height: 40px;
   }
 }
 

@@ -932,17 +932,10 @@
   border-radius: 10px;
   background: var(--paper);
 }
+/* Others' figures: the plain outlined pill (the dashboard's ev-tag--plain), never the solid one of our own measurements. */
 .of-link__mtag {
   align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--card);
-  font-size: 13px;
-  font-weight: 700;
+  background: var(--card);
 }
 .of-link__mlist {
   display: flex;
@@ -1053,6 +1046,229 @@
     gap: 10px;
   }
   .of-score__more {
+    display: none;
+  }
+}
+
+/*
+ * A phone (480 px wide and under). Top: the brand on two lines (who and what, then the time and the three switches),
+ * the controls in a row under it. Bottom: the transport over the headline numbers. Between them the rail and its card;
+ * an open alert or the link panel is a sheet over that band, which steps back while the sheet is up.
+ */
+@media (max-width: 480px) {
+  .of-tl {
+    right: var(--m);
+  }
+  .of-brand {
+    flex-wrap: wrap;
+    align-content: center;
+    column-gap: 8px;
+    row-gap: 4px;
+    height: var(--brand-h);
+    padding: 0 4px 0 10px;
+  }
+  .of-brand > .of-divider {
+    display: none;
+  }
+  /* The break between the two lines; the clock and the switches come after it. */
+  .of-brand::after {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+  }
+  .of-brand__clock,
+  .of-brand__clock ~ * {
+    order: 2;
+  }
+  .of-brand > button:first-of-type {
+    margin-left: auto;
+  }
+  .of-brand .of-iconbtn + .of-iconbtn {
+    margin-left: 0;
+  }
+  .of-tr {
+    top: calc(var(--m) + var(--brand-h) + var(--gap));
+    left: var(--m);
+    min-width: 0;
+  }
+  .of-veil--top {
+    height: calc(var(--top) + var(--veil-pad));
+  }
+  /* Over the landing card the switcher stands where it stands in the controls row, not on the brand. */
+  .of-siteswitch--floating {
+    top: calc(var(--m) + var(--brand-h) + var(--gap));
+  }
+  .of-leftband {
+    top: calc(var(--top) + var(--gap));
+    bottom: calc(var(--m) + var(--timeline-h) + var(--transport-h) + var(--gap) * 2);
+  }
+  .of-leftband > :not(.of-rail) {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  /* The staff phone scrolls its screen, not its frame, so the side key on the frame's edge stays whole. */
+  .of-leftband > .of-phone {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+  .of-leftband .of-phone__screen {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: static;
+    overflow-y: auto;
+  }
+  /* Held by the frame now, the home bar stays at the foot of the screen while the screen scrolls. */
+  .of-leftband .of-phone__home {
+    bottom: 16px;
+  }
+  /* A one-line alert runs the full width over the band: the rail and its card start under it. */
+  .of:has(.of-right > .of-incpill) .of-leftband {
+    top: calc(var(--top) + var(--gap) * 2 + 58px);
+  }
+  /* The privacy panel, opened over an alert, takes the band back; the alert waits under it until the panel closes. */
+  .of:has(.of-right > .of-inc, .of-right > .of-panel):not(:has(.of-privacy)) .of-leftband {
+    visibility: hidden;
+  }
+  .of:has(.of-privacy) .of-right > .of-inc {
+    visibility: hidden;
+  }
+  /* The right column becomes the band between the top and the transport; the headline numbers sit under the transport. */
+  .of-right {
+    top: calc(var(--top) + var(--gap));
+    left: var(--m);
+    bottom: calc(var(--m) + var(--timeline-h) + var(--transport-h) + var(--gap) * 2);
+    width: auto;
+  }
+  .of-right > :not(.of-headline) {
+    flex-shrink: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  /* The one-line alert keeps its height, the 58 px the band under it allows for; a sheet under it takes the rest. */
+  .of-right > .of-incpill {
+    flex: none;
+    min-height: 58px;
+  }
+  /* A sheet taller than the band scrolls inside; its rows keep their height. */
+  .of-right > :not(.of-headline) > * {
+    flex-shrink: 0;
+  }
+  .of-right > .of-headline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc((var(--timeline-h) + var(--transport-h) + var(--gap) * 2) * -1);
+  }
+  .of-bottom {
+    right: var(--m);
+    bottom: calc(var(--m) + var(--timeline-h) + var(--gap));
+  }
+  .of-veil--bottom {
+    bottom: calc((var(--m) * 2 + var(--timeline-h) + var(--gap)) * -1);
+  }
+  .of--compare .of-bottom {
+    bottom: var(--m);
+  }
+  .of--compare .of-veil--bottom {
+    bottom: calc(var(--m) * -1);
+  }
+  /* The transport on its own line; the chart and the autopilot switch share the second. */
+  .of-timeline {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    column-gap: 8px;
+    row-gap: 0;
+    height: var(--transport-h);
+    padding: 6px 10px 0;
+  }
+  .of-tl__transport {
+    flex: 0 0 100%;
+    gap: 6px;
+  }
+  .of-seg {
+    padding: 0;
+  }
+  .of-seg button {
+    min-width: 40px;
+    height: 40px;
+  }
+  .of-tl__chart {
+    order: 1;
+    flex: 1 1 0;
+    align-self: auto;
+    height: 40px;
+    margin: 16px 2px 22px;
+  }
+  .of-tl__end {
+    order: 2;
+    align-self: center;
+  }
+  .of-switch__label {
+    min-width: 0;
+  }
+  .of-headline {
+    margin-top: 0;
+  }
+  /* The comparison: the two store names under the top chrome, the scoreboard's key on as many lines as it needs. */
+  .of-arms {
+    top: calc(var(--top) + var(--gap));
+  }
+  /* An alert in the comparison: the names step under its one line, and a sheet hides them while it is up. */
+  .of--compare:has(.of-right > .of-incpill) .of-arms {
+    top: calc(var(--top) + var(--gap) * 2 + 58px);
+  }
+  .of--compare:has(.of-right > .of-inc, .of-right > .of-panel) .of-arms {
+    visibility: hidden;
+  }
+  /* The alert and the link panel stop above the scoreboard. Without anchor positioning: above the tallest scoreboard. */
+  .of--compare .of-score {
+    anchor-name: --of-score;
+  }
+  .of--compare .of-right {
+    bottom: calc(var(--m) + var(--transport-h) + var(--gap) * 2 + 268px);
+    bottom: calc(anchor(--of-score top) + var(--gap));
+  }
+  .of-arms__name {
+    gap: 6px;
+    padding: 0 10px 0 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .of-score__head {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .of-score__caveat {
+    margin-left: 0;
+  }
+  .of-score__run {
+    flex: none;
+    min-width: 40px;
+    height: 40px;
+  }
+}
+/* A short phone: the rail drops its names (each disc keeps its label for a screen reader) and its padding. */
+@media (max-width: 480px) and (max-height: 800px) {
+  .of-rail {
+    padding: 4px 0;
+  }
+  .of-rail__btn {
+    padding: 2px 0;
+  }
+  .of-rail__label {
+    display: none;
+  }
+}
+/* Up to 840 px tall, a one-line alert leaves the rail too little height for its names: it drops them the same way. */
+@media (max-width: 480px) and (max-height: 840px) {
+  .of:has(.of-right > .of-incpill) .of-rail {
+    padding: 4px 0;
+  }
+  .of:has(.of-right > .of-incpill) .of-rail__btn {
+    padding: 2px 0;
+  }
+  .of:has(.of-right > .of-incpill) .of-rail__label {
     display: none;
   }
 }

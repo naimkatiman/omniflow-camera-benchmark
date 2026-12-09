@@ -148,7 +148,8 @@ export function LinkPanel(): ReactNode {
           </p>
           {/* Others' published measurements, for scale. This prototype has not measured 5G, and the panel says so. */}
           <div className="of-link__measured" role="group" aria-label="5G measured by others">
-            <span className="of-link__mtag">5G measured by others</span>
+            {/* Outlined: the outline marks other people's figures, so these cannot be read as this prototype's own. */}
+            <span className="of-pill of-pill--line of-link__mtag">5G measured by others</span>
             <ul className="of-link__mlist">
               {MEASURED_5G.map((row) => (
                 <li key={row.label} tabIndex={0} data-tip={row.tip} data-tip-pos="left">

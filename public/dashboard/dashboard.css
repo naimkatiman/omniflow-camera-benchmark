@@ -246,6 +246,14 @@ body[data-state='failed'] .ev {
 .db-typical:empty {
   display: none;
 }
+/* The fairer comparison, linked to its rows in the benefit card. */
+.db-typical__late {
+  color: var(--system);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 .db-tag {
   flex: none;
   white-space: nowrap;
@@ -668,6 +676,17 @@ body[data-state='failed'] .ev {
   font-size: var(--fs-name);
   font-weight: 700;
   line-height: 1.25;
+}
+/* The key of the short clock times, and those times: only where a short screen swaps them in (see the end). */
+.db-acts__key,
+.db-act__short {
+  display: none;
+}
+.db-acts__key {
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  color: var(--system);
+  white-space: nowrap;
 }
 .db-acts__list {
   --act-gap: clamp(2px, 4.4vh - 32px, 40px);
@@ -1364,6 +1383,11 @@ td.ev-links__video.is-none {
   height: 22px;
   padding: 0 8px;
 }
+/* A second block under the first in the same column: ruled off, so its tag is not read as the first one's. */
+.ev-sub--next {
+  padding-top: 12px;
+  border-top: 1px dashed var(--ink-faint);
+}
 .ev-runs,
 .ev-run {
   display: flex;
@@ -1577,12 +1601,19 @@ td.ev-links__video.is-none {
   .db-act__time {
     line-height: 1.25;
   }
-  /* Room for one moment beside the alert's name: the action's, where the chart's mark stands. */
-  .db-act__raised {
+  /* Room for the two clock times beside the alert's name; the title's key says which is which. */
+  .db-act__long {
     display: none;
   }
-  .db-act__time::first-letter {
-    text-transform: uppercase;
+  .db-act__short,
+  .db-acts__key {
+    display: inline;
+  }
+  .db-acts__title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
   }
   .db-acts__list li:not(:last-child)::before {
     top: 34px;

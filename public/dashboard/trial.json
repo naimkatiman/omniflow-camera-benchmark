@@ -20,5 +20,28 @@
         "holdS": 3
       }
     }
+  ],
+  "simulatedAbout": "Not measurements. The same saved counts through the store twin engine's own model of the link (src/sim/layout.ts LINK_PROFILES): one seeded draw of loss and one-way delay a count. No phone and no mobile network took part.",
+  "simulated": [
+    {
+      "label": "Simulated 5G",
+      "simulatedBy": "scripts/measure-trial.mjs --simulate 5g",
+      "date": "2026-12-09",
+      "link": "5g",
+      "seed": 7,
+      "model": {
+        "rttMs": 31,
+        "jitterMs": 6,
+        "lossPct": 0,
+        "provenance": "illustrative assumption"
+      },
+      "sent": 16,
+      "delivered": 16,
+      "oneWayMs": {
+        "median": 18.2,
+        "min": 15.6,
+        "max": 21
+      }
+    }
   ]
 }

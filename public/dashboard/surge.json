@@ -435,6 +435,60 @@
       }
     ]
   },
+  "late": {
+    "about": "The OmniFlow arm of every run again, with the stand-in manager deciding on each alert a set time late (SimConfig.decideDelayS): the same staff, alerts and actions, started later. No delay is days.omniflow; never is days.baseline. Simulated.",
+    "seeds": 30,
+    "levels": [
+      {
+        "delayS": 60,
+        "run": {
+          "walkwayBlockedS": 121,
+          "avgPayWaitS": 41.009,
+          "avgFitWaitS": 106.17,
+          "served": 141
+        },
+        "median": {
+          "walkwayBlockedS": 129.5,
+          "avgPayWaitS": 42.951,
+          "avgFitWaitS": 69.735,
+          "served": 131
+        },
+        "walkwayBetter": 28
+      },
+      {
+        "delayS": 120,
+        "run": {
+          "walkwayBlockedS": 200,
+          "avgPayWaitS": 42.743,
+          "avgFitWaitS": 99.327,
+          "served": 134
+        },
+        "median": {
+          "walkwayBlockedS": 186.625,
+          "avgPayWaitS": 47.573,
+          "avgFitWaitS": 73.32,
+          "served": 130
+        },
+        "walkwayBetter": 28
+      },
+      {
+        "delayS": 300,
+        "run": {
+          "walkwayBlockedS": 381,
+          "avgPayWaitS": 48.812,
+          "avgFitWaitS": 138.78,
+          "served": 128
+        },
+        "median": {
+          "walkwayBlockedS": 369.625,
+          "avgPayWaitS": 60.773,
+          "avgFitWaitS": 95.216,
+          "served": 124
+        },
+        "walkwayBetter": 24
+      }
+    ]
+  },
   "days": {
     "seeds": [101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130],
     "measures": ["walkwayBlockedS","avgPayWaitS","avgFitWaitS","served"],

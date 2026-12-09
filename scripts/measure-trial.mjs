@@ -11,7 +11,13 @@
 // What it measures is the application round trip over the network this computer is on. It is not a radio
 // measurement, and the label is what the operator declares, as on the trial page.
 // A run with the same label replaces the earlier one. Nothing about the network operator is written.
+//
+//   node scripts/measure-trial.mjs --simulate 5g --out <file>
+//       NOT a measurement: the same saved counts through the store twin's own model of that link
+//       (src/sim/layout.ts LINK_PROFILES, src/sim/link.ts drawDelayS), one seeded draw a count. Written under
+//       "simulated", apart from the measured runs, so the page can never show it as measured.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const ORIGIN = 'https://omniflow.m-naim.workers.dev'
 const REPLAY = `${ORIGIN}/trial/replay.json`
@@ -24,11 +30,14 @@ function arg(name) {
 const out = arg('--out')
 const runLabel = arg('--run')
 const csvFile = arg('--csv')
+const simulateLink = arg('--simulate')
 const label = runLabel ?? arg('--label')
-if (!out || !label || (!runLabel && !csvFile)) {
-  console.error('usage: node scripts/measure-trial.mjs --run "<who sent it>" --out <file>\n       node scripts/measure-trial.mjs --csv <trial csv> --label "<who sent it>" --out <file>')
+if (!out || (!simulateLink && (!label || (!runLabel && !csvFile)))) {
+  console.error('usage: node scripts/measure-trial.mjs --run "<who sent it>" --out <file>\n       node scripts/measure-trial.mjs --csv <trial csv> --label "<who sent it>" --out <file>\n       node scripts/measure-trial.mjs --simulate <link id> --out <file>')
   process.exit(2)
 }
+/** The seed of the simulated draw: the run the dashboard charts. */
+const SIM_SEED = 7
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const median = (values) => {
@@ -143,14 +152,63 @@ async function fromCsv(file) {
   }
 }
 
-const run = runLabel ? await measure() : await fromCsv(csvFile)
+/**
+ * Not a measurement: the trial's saved counts through the twin engine's model of one link. For each count the engine's
+ * own two draws, in its order (src/sim/link.ts transmit()): lost or not, then the one-way delay.
+ */
+async function simulate(linkId) {
+  const replay = await replayFrames()
+  const { createServer } = await import('vite')
+  const server = await createServer({
+    root: fileURLToPath(new URL('..', import.meta.url)), configFile: false, logLevel: 'error', appType: 'custom',
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+  })
+  try {
+    const layout = await server.ssrLoadModule('/src/sim/layout.ts')
+    const setup = await server.ssrLoadModule('/src/sim/setup.ts')
+    const link = await server.ssrLoadModule('/src/sim/link.ts')
+    const rng = await server.ssrLoadModule('/src/sim/rng.ts')
+    const p = layout.LINK_PROFILES[linkId]
+    if (!p) throw new Error(`no link profile "${linkId}"; the engine has ${Object.keys(layout.LINK_PROFILES).join(', ')}`)
+    const w = setup.createWorld({ seed: SIM_SEED, policy: 'omniflow', link: linkId })
+    const delays = []
+    for (let i = 0; i < replay.frames.length; i++) {
+      const lost = rng.rand(w.rng, rng.STREAM.link) * 100 < p.lossPct
+      const delayMs = link.drawDelayS(w) * 1000
+      if (!lost) delays.push(delayMs)
+    }
+    if (!delays.length) throw new Error('every count was lost in the model')
+    const one = (v) => Math.round(v * 10) / 10
+    return {
+      label: `Simulated ${p.label}`, simulatedBy: `scripts/measure-trial.mjs --simulate ${linkId}`, date: day(Date.now()), link: linkId, seed: SIM_SEED,
+      model: { rttMs: p.rttMs, jitterMs: p.jitterMs, lossPct: p.lossPct, provenance: p.provenance },
+      sent: replay.frames.length, delivered: delays.length,
+      oneWayMs: { median: one(median(delays)), min: one(Math.min(...delays)), max: one(Math.max(...delays)) },
+    }
+  } finally {
+    await server.close()
+  }
+}
+
 const file = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : {}
-const runs = [...(file.runs ?? []).filter((r) => r.label !== run.label), run]
+const run = simulateLink ? null : runLabel ? await measure() : await fromCsv(csvFile)
+const sim = simulateLink ? await simulate(simulateLink) : null
+const runs = run ? [...(file.runs ?? []).filter((r) => r.label !== run.label), run] : file.runs ?? []
+const simulated = sim ? [...(file.simulated ?? []).filter((r) => r.link !== sim.link), sim] : file.simulated ?? []
 const data = {
   about: 'Measured by scripts/measure-trial.mjs on the live relay of the mobile trial: the saved camera counts, one message a second, each timed from send to acknowledgement. An application round trip over the declared network, not a radio measurement.',
   relay: `${ORIGIN}/trial/`,
   runs,
+  ...(simulated.length ? {
+    simulatedAbout: 'Not measurements. The same saved counts through the store twin engine\'s own model of the link (src/sim/layout.ts LINK_PROFILES): one seeded draw of loss and one-way delay a count. No phone and no mobile network took part.',
+    simulated,
+  } : {}),
 }
 writeFileSync(out, `${JSON.stringify(data, null, 2)}\n`)
-const a = run.alert
-console.log(`wrote ${out}: ${run.label}, ${run.date}: ${run.acknowledged} of ${run.sent ?? '?'} acknowledged, round trip median ${run.rttMs.median} ms (${run.rttMs.min} to ${run.rttMs.max}), network ${run.network}, alert ${a ? (a.shownToViewer ? `shown to the viewer after ${a.afterS} s` : 'not shown') : 'not in a sender CSV'}`)
+if (run) {
+  const a = run.alert
+  console.log(`wrote ${out}: ${run.label}, ${run.date}: ${run.acknowledged} of ${run.sent ?? '?'} acknowledged, round trip median ${run.rttMs.median} ms (${run.rttMs.min} to ${run.rttMs.max}), network ${run.network}, alert ${a ? (a.shownToViewer ? `shown to the viewer after ${a.afterS} s` : 'not shown') : 'not in a sender CSV'}`)
+} else {
+  console.log(`wrote ${out}: ${sim.label} (simulated, seed ${sim.seed}): ${sim.delivered} of ${sim.sent} delivered, one-way delay median ${sim.oneWayMs.median} ms (${sim.oneWayMs.min} to ${sim.oneWayMs.max}); model ${sim.model.rttMs} ms round trip, ${sim.model.jitterMs} ms jitter, ${sim.model.lossPct}% loss (${sim.model.provenance})`)
+}

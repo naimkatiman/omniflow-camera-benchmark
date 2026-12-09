@@ -30,8 +30,9 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /* The four measures, as cards and as the chart. The engine's own metric keys; the words are the page's. */
 const MEASURES = [
-  // What "blocked" means, from the engine's own setting: the clear width of the walkway under this many metres.
-  { key: 'walkwayBlockedS', name: 'Walkway blocked', meaning: (_, d) => (Number.isFinite(d?.inputs?.walkwayBlockedBelowClearM) ? `under ${d.inputs.walkwayBlockedBelowClearM} m clear` : 'in total'), time: true, less: true, chart: 'Walkway blocked so far' },
+  // What "blocked" means, from the engine's own settings: the clear width of the walkway under this many of its
+  // metres, said the way the twin's walkway gauge reads ("1.3 / 3 m"). Short enough for one line of a 1280 px card.
+  { key: 'walkwayBlockedS', name: 'Walkway blocked', meaning: (_, d) => (!Number.isFinite(d?.inputs?.walkwayBlockedBelowClearM) ? 'in total' : Number.isFinite(d.inputs.walkwayWidthM) ? `under ${d.inputs.walkwayBlockedBelowClearM} of ${d.inputs.walkwayWidthM} m` : `under ${d.inputs.walkwayBlockedBelowClearM} m clear`), time: true, less: true, chart: 'Walkway blocked so far' },
   { key: 'avgPayWaitS', name: 'Checkout wait', meaning: () => 'average per shopper', time: true, less: true, chart: 'Average checkout wait so far' },
   { key: 'avgFitWaitS', name: 'Fitting-room wait', meaning: () => 'average per shopper', time: true, less: true, chart: 'Average fitting-room wait so far' },
   { key: 'served', name: 'Shoppers served', meaning: (min) => `in ${min} minutes`, time: false, less: false, chart: 'Shoppers served so far' },
@@ -42,6 +43,11 @@ const fmt = (v, time) => (time ? mmss(v) : String(Math.round(v)))
 function intoRun(sec) {
   const t = Math.round(sec)
   return `${Math.floor(t / 60)}m ${t % 60}s`
+}
+
+/** How late a manager acts, in words: "2 minutes late". */
+function lateBy(s) {
+  return s % 60 === 0 ? `${s / 60} minute${s === 60 ? '' : 's'} late` : `${s} s late`
 }
 
 /** The twin's verdict (Scoreboard.tsx): whole seconds or whole people, level when they round the same. */
@@ -115,7 +121,13 @@ function answer(d) {
       ? `Across ${n} simulated ${min}-minute festive sale surges, ${words(typ('walkwayBlockedS'), typ('served'))} (medians).`
       : `In a simulated ${min}-minute festive sale surge, ${thisRun}.` }))
   $('figs-h').textContent = known ? `Medians of ${n} simulated runs` : 'This run'
-  $('typical').textContent = known ? 'One dot a run. Without OmniFlow: the same staff, nobody redirected.' : ''
+  // What the comparison is against, and the fairer one beside it: a manager who does the same things, late (the rows
+  // of the benefit card, which this links to).
+  const late = d.late?.levels?.find((l) => l.delayS === 120) ?? d.late?.levels?.[0]
+  $('typical').replaceChildren(...(known ? [
+    'One dot a run. Without OmniFlow: the same staff, nobody redirected. ',
+    late ? h('a', { class: 'db-typical__late', href: '#ev-benefit', text: `A manager ${lateBy(late.delayS)}: ${mmss(late.median.walkwayBlockedS)} blocked.` }) : null,
+  ].filter(Boolean) : []))
   $('run-tag').textContent = known ? `Charted run: one of the ${n}` : 'This run'
 }
 
@@ -403,12 +415,63 @@ function measuredRelay(trial) {
     stat(`${ms(r.rttMs.median)} ms`, `median round trip, ${ms(r.rttMs.min)} to ${ms(r.rttMs.max)} ms`),
     alert ? h('p', { class: 'ev-say', 'aria-hidden': 'true', text: alert }) : null)
   })
-  // Says what is still missing: no run in the file was declared as 5G by its sender.
-  const pending = trial.runs.some((r) => r.network === '5g-reported') ? null : h('p', { class: 'ev-pending', text: 'Handset 5G run: not yet done.' })
+  // No run in the file was declared as 5G by its sender: the same counts through the twin's own 5G link model stand
+  // in, under their own Simulated tag, and the line under them says what is still missing.
+  const onFiveG = trial.runs.some((r) => r.network === '5g-reported')
+  const sim = onFiveG ? null : (trial.simulated ?? []).find((r) => Number.isFinite(r.oneWayMs?.median) && Number.isFinite(r.model?.rttMs))
+  const loss = (m) => (m.lossPct === 0 ? 'no loss' : `${m.lossPct}% loss`)
+  const simBlock = sim ? [
+    h('p', { class: 'ev-sub ev-sub--next' }, h('span', { class: 'ev-tag ev-tag--sim', text: 'Simulated' }), `Same counts, ${sim.label.replace(/^Simulated /, '')} link model`),
+    h('div', {
+      class: 'ev-run', role: 'group',
+      'aria-label': `Simulated, not measured: ${sim.delivered} of ${sim.sent} counts delivered, median one-way delay ${ms(sim.oneWayMs.median)} milliseconds. The model assumes a ${sim.model.rttMs} millisecond round trip, ${sim.model.jitterMs} milliseconds of jitter, ${loss(sim.model)}.`,
+    },
+    stat(`${sim.delivered} of ${sim.sent}`, 'counts delivered'),
+    stat(`${ms(sim.oneWayMs.median)} ms`, `median one-way delay, ${ms(sim.oneWayMs.min)} to ${ms(sim.oneWayMs.max)} ms`),
+    h('p', { class: 'ev-say', 'aria-hidden': 'true', text: `The model assumes a ${sim.model.rttMs} ms round trip, ${sim.model.jitterMs} ms jitter, ${loss(sim.model)}.` })),
+  ] : []
+  const pending = onFiveG ? null : h('p', { class: 'ev-pending', text: 'A phone on a 5G network: not yet tested.' })
   return h('div', { class: 'ev-block' },
     h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--measured', text: 'Measured' }), 'Live relay'),
     h('div', { class: 'ev-runs', role: 'list' }, runs),
+    ...simBlock,
     pending)
+}
+
+/**
+ * What the early warning is worth: the repeat runs again with the manager deciding on each alert a set time late.
+ * One bar a delay, from acting on the alert down to never (the run without OmniFlow), which is the full track.
+ */
+function lateRerun(d) {
+  const L = d.late
+  const never = d.days?.baseline?.walkwayBlockedS?.median
+  const prompt = d.days?.omniflow?.walkwayBlockedS?.median
+  if (!L?.levels?.length || !(never > 0) || !Number.isFinite(prompt)) return null
+  const less = (v) => Math.round((1 - Math.round(v) / Math.round(never)) * 100)
+  const row = (name, v, lines) => rowTip(h('div', {
+    class: 'ev-bar', role: 'listitem', tabindex: '0', 'aria-label': `${name}: walkway blocked ${mmss(v)}, ${less(v)}% less than without OmniFlow`,
+  },
+  h('span', { class: 'ev-bar__name', text: name }), bar(v / never), h('span', { class: 'ev-bar__val', text: mmss(v) })),
+  [name, `Walkway blocked ${mmss(v)}, median of ${L.seeds} runs: ${less(v)}% less than without`, ...lines])
+  const rows = [
+    row('Acts on the alert', prompt, [`Shoppers served, median: ${Math.round(d.days.omniflow.served.median)}`]),
+    ...L.levels.map((l) => row(`Acts ${lateBy(l.delayS)}`, l.median.walkwayBlockedS,
+      [`Better than without OmniFlow in ${l.walkwayBetter} of ${L.seeds} runs`, `Shoppers served, median: ${Math.round(l.median.served)}`])),
+    h('div', { class: 'ev-bar is-base', role: 'listitem', 'aria-label': `Never acts, without OmniFlow: walkway blocked ${mmss(never)}` },
+      h('span', { class: 'ev-bar__name', text: 'Never: without OmniFlow' }), bar(1, 'is-base'), h('span', { class: 'ev-bar__val', text: mmss(never) })),
+  ]
+  // The cost of a minute, worked from the longest delay recorded. Said only when every later delay blocks longer.
+  const steps = [prompt, ...L.levels.map((l) => l.median.walkwayBlockedS)]
+  const rising = steps.every((v, i) => i === 0 || v > steps[i - 1])
+  const last = L.levels[L.levels.length - 1]
+  const perMin = (last.median.walkwayBlockedS - prompt) / (last.delayS / 60)
+  const say = `The same staff and the same actions, started later.${rising ? ` Each minute of delay costs about ${mmss(perMin)} of blocked walkway.` : ''}`
+  return h('div', { class: 'ev-rerun' },
+    h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--sim', text: 'Simulated' }), 'If the manager acts late'),
+    h('div', { class: 'ev-bars ev-bars--rerun', role: 'list', 'aria-label': `Walkway blocked, median of ${L.seeds} runs, by how late the manager acts` },
+      h('p', { class: 'ev-bars__head', 'aria-hidden': 'true', text: `Walkway blocked, median of ${L.seeds} runs, min:sec` }),
+      rows),
+    h('p', { class: 'ev-say', text: say }))
 }
 
 function cardBenefit(d) {
@@ -449,7 +512,8 @@ function cardBenefit(d) {
   }
   $('ev-benefit-body').replaceChildren(
     h('div', { class: 'ev-stats', role: 'list' }, kids),
-    main ? h('p', { class: 'ev-say', text: 'The alerts need only the counts. Live video is an extra, for a check by eye.' }) : null)
+    main ? h('p', { class: 'ev-say', text: 'The alerts need only the counts. Live video is an extra, for a check by eye.' }) : null,
+    lateRerun(d))
 }
 
 function evidence(d) {
@@ -847,8 +911,11 @@ function actionsList(d, onMark) {
     h('span', { class: 'db-act__num', 'aria-hidden': 'true', text: String(k + 1) }),
     h('span', { class: 'db-act__body' },
       // Both moments, as the twin's timeline marks both: when the alert was raised and when the action took effect.
-      // A short screen has room for one (dashboard.css hides the first): the moment the chart's mark stands on.
-      h('span', { class: 'db-act__time' }, h('span', { class: 'db-act__raised', text: `Alert ${intoRun(a.raisedS)}, ` }), `acted ${intoRun(a.actionedS)}`),
+      // A short screen has room for the two clock times only (dashboard.css swaps the spans); the list's title carries
+      // their key there, "alert → acted".
+      h('span', { class: 'db-act__time' },
+        h('span', { class: 'db-act__long', text: `Alert ${intoRun(a.raisedS)}, acted ${intoRun(a.actionedS)}` }),
+        h('span', { class: 'db-act__short', 'aria-hidden': 'true', text: `${mmss(a.raisedS)} → ${mmss(a.actionedS)}` })),
       h('span', { class: 'db-act__alert', text: a.alert }),
       h('span', { class: 'db-act__name' }, h('span', { class: 'db-act__arrow', 'aria-hidden': 'true' }), a.actionName,
         // The engine's own check of the action, two minutes before against two after, in the twin's words.

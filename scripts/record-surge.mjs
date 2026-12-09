@@ -323,6 +323,35 @@ async function record() {
     const exact = cameraError.find((l) => l.id === 'exact')
     if (exact.median.walkwayBlockedS !== tidy(spread.omniflow.walkwayBlockedS.median)) throw new Error(`camera error: the exact level's median ${exact.median.walkwayBlockedS} differs from the 30-run median ${spread.omniflow.walkwayBlockedS.median}`)
 
+    // What the early warning is worth: the OmniFlow arm of every seed again with the stand-in manager deciding on each
+    // alert a set time late (SimConfig.decideDelayS). Same staff, same alerts, same actions, started later. No delay
+    // is the main runs; never is the run without OmniFlow.
+    const LATE_S = [60, 120, 300]
+    const lateEnd = (seed, decideDelayS) => {
+      const run = sim.createSim({ seed, policy: 'omniflow', decideDelayS })
+      run.runTo(run.config.durationS)
+      return run.snapshot().metrics
+    }
+    const late = LATE_S.map((delayS) => {
+      const all = SEEDS.map((seed, i) => {
+        process.stderr.write(`\rlate ${delayS} s ${i + 1}/${SEEDS.length}   `)
+        return lateEnd(seed, delayS)
+      })
+      let better = 0
+      all.forEach((m, i) => { if (Math.round(m.walkwayBlockedS) < Math.round(runs[i].baseline.walkwayBlockedS)) better++ })
+      return {
+        delayS,
+        run: Object.fromEntries(MEASURES.map((k) => [k, tidy(lateEnd(SEED, delayS)[k])])),
+        median: Object.fromEntries(MEASURES.map((k) => [k, tidy(median(all.map((m) => m[k])))])),
+        walkwayBetter: better,
+      }
+    })
+    process.stderr.write('\n')
+    {
+      const d = same(lateEnd(SEED, 0), twin.omniflow.metrics, 'late.0.run')
+      if (d) throw new Error(`late: a run with no delay differs from the main run at ${d}`)
+    }
+
     const counters = base.start.checkout.counters
     return {
       about: 'Recorded by scripts/record-surge.mjs from the OmniFlow store twin engine (src/sim). Simulated, not measured.',
@@ -352,6 +381,11 @@ async function record() {
         seeds: SEEDS.length,
         without: { run: tidy(twin.baseline.metrics.walkwayBlockedS), median: tidy(spread.baseline.walkwayBlockedS.median) },
         levels: cameraError,
+      },
+      late: {
+        about: 'The OmniFlow arm of every run again, with the stand-in manager deciding on each alert a set time late (SimConfig.decideDelayS): the same staff, alerts and actions, started later. No delay is days.omniflow; never is days.baseline. Simulated.',
+        seeds: SEEDS.length,
+        levels: late,
       },
       days: {
         seeds: spread.seeds,
@@ -413,7 +447,7 @@ const evidence = (d) => {
   const c = d.camera
   const z = (k) => `${k} ${c.zones[k].exactFrames}/${c.frames} exact, mean error ${c.zones[k].meanError.toFixed(2)}`
   const fiveG = d.links.profiles.find((l) => l.id === d.links.main)
-  return `links (typical/worst age): ${d.links.profiles.map(link).join('; ')}${out}; counts ${fiveG.bytesSent} B against video ${fiveG.bytesVideoEquivalent} B; camera ${c.detector.name} ${c.detector.version} + ${c.tracker.name} ${c.tracker.version}: crossings ${c.matchedCrossings}/${c.labelledCrossings} matched, ${z('left')}, ${z('right')}; button at ${d.run.openAtS} s; camera error (30-run median walkway, runs better than without, alerts): ${d.cameraError.levels.map((l) => `x${l.scale} ${f(l.median.walkwayBlockedS)} ${l.walkwayBetter}/${d.cameraError.seeds} ${l.median.alertsRaised} walkway alert ${l.walkwayAlert.medianS === null ? 'none' : f(l.walkwayAlert.medianS)} in ${l.walkwayAlert.runs}`).join(', ')}; without ${f(d.cameraError.without.median)}`
+  return `links (typical/worst age): ${d.links.profiles.map(link).join('; ')}${out}; counts ${fiveG.bytesSent} B against video ${fiveG.bytesVideoEquivalent} B; camera ${c.detector.name} ${c.detector.version} + ${c.tracker.name} ${c.tracker.version}: crossings ${c.matchedCrossings}/${c.labelledCrossings} matched, ${z('left')}, ${z('right')}; button at ${d.run.openAtS} s; camera error (30-run median walkway, runs better than without, alerts): ${d.cameraError.levels.map((l) => `x${l.scale} ${f(l.median.walkwayBlockedS)} ${l.walkwayBetter}/${d.cameraError.seeds} ${l.median.alertsRaised} walkway alert ${l.walkwayAlert.medianS === null ? 'none' : f(l.walkwayAlert.medianS)} in ${l.walkwayAlert.runs}`).join(', ')}; without ${f(d.cameraError.without.median)}; manager late (30-run median walkway, served, runs better than without): ${d.late.levels.map((l) => `${l.delayS} s ${f(l.median.walkwayBlockedS)} ${l.median.served} ${l.walkwayBetter}/${d.late.seeds}`).join(', ')}`
 }
 
 if (mode === '--out') {

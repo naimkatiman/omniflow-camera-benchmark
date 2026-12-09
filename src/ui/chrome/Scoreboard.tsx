@@ -130,8 +130,9 @@ export function Scoreboard(): ReactNode {
             <SpreadKey />{runCount} runs
           </span>
         )}
-        {/* Each measure has its own scale, so bars are compared within a measure and never across two. */}
-        <span className="of-label of-score__caveat" data-tip="Each measure is drawn on its own scale: compare the two bars of a measure, not bars of different measures" data-tip-pos="above">Scaled per measure</span>
+        {/* What the figures are: this one run, counted up to the clock. The dashboard's headline is the median of 30 full
+            runs, so a figure here mid-run is not that one. Each measure has its own scale: bars compare within it. */}
+        <span className="of-label of-score__caveat" data-tip="The figures count this one run up to the clock. Each measure is drawn on its own scale: compare the two bars of a measure, not bars of different measures" data-tip-pos="above">{main.timeS < main.durationS ? 'This run, so far' : 'This run, complete'}</span>
         <span className="of-label">Predicted, not measured</span>
         {!monteCarlo && (
           <button

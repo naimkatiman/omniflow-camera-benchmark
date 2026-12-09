@@ -39,7 +39,6 @@ function slice(body, start, end) {
 
 export default {
   async fetch(request, env) {
-    const range = request.method === 'GET' ? request.headers.get('Range') : null
     const headers = new Headers(request.headers)
     headers.delete('Range')
     headers.delete('If-Range')
@@ -48,6 +47,10 @@ export default {
 
     const out = new Headers(asset.headers)
     out.set('Accept-Ranges', 'bytes')
+    // "If-Range" means: a piece only if the file is still the one I have part of, otherwise all of it.
+    const ifRange = request.headers.get('If-Range')
+    const stale = ifRange !== null && ifRange !== asset.headers.get('ETag')
+    const range = request.method === 'GET' && !stale ? request.headers.get('Range') : null
     if (!range) return new Response(asset.body, { status: 200, headers: out })
 
     // The first ranged request for a file reads it whole to learn its length; later ones stream.

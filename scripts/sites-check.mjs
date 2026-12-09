@@ -64,8 +64,8 @@ if (!live) {
   origin = { pages: pages.url, twin: twin.url, trial: trial.url }
 }
 
-// Two displays since 9 December: the simulation (the store twin) and the dashboard. The earlier pages (concourse,
-// console, evidence, analysis, trial) are out of the navigation; only their shell copies are still compared below.
+// Two displays since 9 December: the simulation (the store twin) and the dashboard. The camera evidence and the mobile
+// trial are in the switcher as the evidence behind them; concourse, console and analysis are out of the navigation.
 const PAGES = [
   { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 260 },
 ]
@@ -103,7 +103,7 @@ const switcher = live
   ? await (await fetch(`${LIVE.twin}/shell/omniflow-switch.js`)).text()
   : readFileSync(join(twinRoot, 'public', 'shell', 'omniflow-switch.js'), 'utf8')
 const tiles = [...switcher.matchAll(/href: '([^']+)'/g)].map((m) => m[1])
-if (tiles.length !== 2) fail(`page switcher lists ${tiles.length} pages, expected the 2 displays`)
+if (tiles.length !== 4) fail(`page switcher lists ${tiles.length} pages, expected the 2 displays and their 2 evidence pages`)
 for (const href of tiles) {
   if (!href.startsWith(`${LIVE.twin}/`)) { fail(`switcher tile ${href} leaves the one address ${LIVE.twin}`); continue }
   if (!live) continue

@@ -115,3 +115,21 @@ Learning loop, layout experiment, multi-store comparison, CSV import: engine or 
 | R5 eyes | captures at 390, 1280×720, 1440×900, 1920×1080 read by the lead | no overflow, no clipped text |
 | R6 judges | three fresh judges scoring with the sheet's wording only | reported as scored, no target claimed |
 | R7 live | clean-checkout build, deploy, `sites-check --live`, watch-check | pass |
+
+## Round 14 (10 Dec, from 03:25): after the judges and an overclaim audit of the published pages
+
+Scores on the round 13 pages: 7.1, 6.6, 6.3 of 10, with every recomputed headline figure passing. A fourth reader was asked only to attack the claims. What is changed for it, with the rule that every added line is worked from the data files:
+
+- First screen: the saving against the same advice acted on 2 minutes late is printed beside the headline's (66% against 89%). Chips: "One public clip", "Wi-Fi measured, 5G simulated", "61 s to act, simulated".
+- Problem card: the who-list is tagged "Assumed, not yet checked in a store". Nothing on the page had said so.
+- AI card: the "2 of 2 people" figure is off the card (two people cannot head it; it stays on the camera evidence page). The walkway rule is given with its people threshold. New record `forecast` in surge.json: the forecast's last sample against the count the same run then reached, 88 of 103 within 2 people. The forecast is a copy of the same simulated store with the same random draws, so this is a consistency check and the page says "Forecast accuracy not yet measured" in front of it.
+- 5G card: the link table says its settings are not measured and that what 5G adds is live video (printed only while the walkway figures agree within a second). The relay line says the 3 s is the relay's own set wait and the store model waits 10 s. The outage rows carry a new recorded count, `floorChecks`: after a 30 or 60 s drop the stand-in manager kept sending someone to look at the checkout (9 and 6 times), so nobody was free to tidy the queue, which is why a 120 s drop (1 look) ends better. Found by trace (.tmp/scratch/r14-inv), then recorded.
+- Prototype and benefit cards: "Step medians do not add up" (printed only when they do not), "between simulated medians", "energy not measured", "adds 5 cameras, a computer and a mobile link".
+- Twin: the walkway rule's words are "2+ queuing in the walkway for 10 s" and follow the "Alert at" control; the link panel's "5G measured by others" tag is outlined; under 480 px wide the chrome no longer overlaps.
+- Word limit of the dashboard: 1250 (1242 measured). The reason is in scripts/sites-check.mjs.
+
+- The twin's word limit (80) counts the interface and prints the 3D floor's marks beside it. The first live check after publishing failed on a phone at 86 words; the same build read 71 and 88 on two loads, because the floor marks mount as the scene loads. The interface is 60 words at both sizes.
+
+Landed: 4895c8c (data and dashboard in one commit; the separate data commit failed on its message), 5ccbd74 (twin), fbc15a6 (check). Published from the clean checkout at 5ccbd74 at 04:46 as Worker version fcaf37f3. Gates, captures and scores are in cook/ROUNDS.md under round 14.
+
+Not done, with the reason: a forecast scored on fresh random draws (an engine change, hours before the deadline); a link scenario where 5G changes the walkway result (the engine has none, and inventing one would be a claim, not a finding); a money figure (no basket data).

@@ -70,8 +70,9 @@ const PAGES = [
   // 610 since round 6: the first screen gained the line for this run, each card's medians, each action's two moments
   // and its checked outcome; the evidence band under it grew by the measured relay run, the camera frame's key, the
   // re-run with the camera's error (six rows and its sentence), the video column of the link table and what it is
-  // for, and the workings of the data figure.
-  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 610 },
+  // for, and the workings of the data figure. 720 since rounds 8 and 9: the benefit card's rows for a manager who acts
+  // late, its line on the first screen, and the simulated 5G run of the trial's counts under the measured one.
+  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 720 },
 ]
 // The twin is a built app: it is checked only against the published site.
 if (live) PAGES.push({ key: 'twin', url: `${origin.twin}/`, limit: 80 })

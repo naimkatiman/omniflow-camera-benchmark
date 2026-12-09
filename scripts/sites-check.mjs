@@ -64,12 +64,10 @@ if (!live) {
   origin = { pages: pages.url, twin: twin.url, trial: trial.url }
 }
 
+// Two displays since 9 December: the simulation (the store twin) and the dashboard. The earlier pages (concourse,
+// console, evidence, analysis, trial) are out of the navigation; only their shell copies are still compared below.
 const PAGES = [
-  { key: 'concourse', url: `${origin.pages}/`, limit: 60 },
-  { key: 'console', url: `${origin.pages}/console${live ? '' : '.html'}`, limit: 110 },
-  { key: 'evidence', url: `${origin.pages}/benchmark${live ? '' : '.html'}`, limit: 110 },
-  { key: 'analysis', url: `${origin.twin}/analysis/index.html`, limit: 110 },
-  { key: 'trial', url: `${origin.trial}/`, limit: 70 },
+  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 110 },
 ]
 // The twin is a built app: it is checked only against the published site.
 if (live) PAGES.push({ key: 'twin', url: `${origin.twin}/`, limit: 80 })
@@ -105,7 +103,7 @@ const switcher = live
   ? await (await fetch(`${LIVE.twin}/shell/omniflow-switch.js`)).text()
   : readFileSync(join(twinRoot, 'public', 'shell', 'omniflow-switch.js'), 'utf8')
 const tiles = [...switcher.matchAll(/href: '([^']+)'/g)].map((m) => m[1])
-if (tiles.length !== 6) fail(`page switcher lists ${tiles.length} pages, expected 6`)
+if (tiles.length !== 2) fail(`page switcher lists ${tiles.length} pages, expected the 2 displays`)
 for (const href of tiles) {
   if (!href.startsWith(`${LIVE.twin}/`)) { fail(`switcher tile ${href} leaves the one address ${LIVE.twin}`); continue }
   if (!live) continue

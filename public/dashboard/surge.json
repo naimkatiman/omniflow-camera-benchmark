@@ -74,7 +74,7 @@
           "peakBefore": 32,
           "peakAfter": 35,
           "improved": false,
-          "word": null
+          "word": "No change"
         }
       },
       {
@@ -97,7 +97,7 @@
           "peakBefore": 83,
           "peakAfter": 87,
           "improved": false,
-          "word": null
+          "word": "No change"
         }
       },
       {
@@ -120,7 +120,7 @@
           "peakBefore": 11,
           "peakAfter": 15,
           "improved": true,
-          "word": null
+          "word": "Worked"
         }
       }
     ],
@@ -132,6 +132,7 @@
     "main": "5g",
     "stepS": 0.25,
     "videoMbpsPerCamera": 2,
+    "cameras": 5,
     "profiles": [
       {
         "id": "5g",
@@ -141,6 +142,7 @@
         "lossPct": 0,
         "upMbps": 34,
         "provenance": "illustrative assumption",
+        "videoCameras": 5,
         "metrics": {
           "walkwayBlockedS": 97.5,
           "avgPayWaitS": 38.207,
@@ -170,6 +172,7 @@
         "lossPct": 0.5,
         "upMbps": 9,
         "provenance": "sitespeed throttle convention",
+        "videoCameras": 4,
         "metrics": {
           "walkwayBlockedS": 97.5,
           "avgPayWaitS": 38.207,
@@ -199,6 +202,7 @@
         "lossPct": 2,
         "upMbps": 0.75,
         "provenance": "Lighthouse mobile preset",
+        "videoCameras": 0,
         "metrics": {
           "walkwayBlockedS": 97.5,
           "avgPayWaitS": 38.207,
@@ -228,6 +232,7 @@
         "lossPct": 3,
         "upMbps": 1,
         "provenance": "illustrative assumption",
+        "videoCameras": 0,
         "metrics": {
           "walkwayBlockedS": 98.5,
           "avgPayWaitS": 37.729,
@@ -547,6 +552,12 @@
     "walkwayWidthM": 3,
     "walkwayBlockedBelowClearM": 1.5,
     "spillThreshold": 2,
+    "sensing": {
+      "everyS": 1,
+      "miscountBase": 0.02,
+      "miscountPerHead": 0.004,
+      "miscountCap": 0.16
+    },
     "arrivals": {
       "binS": 30,
       "perMin": [4,4,4,4,4,4,4,4,4,4.098,4.815,6.075,7.697,9.5,11.303,12.925,14.185,14.902,15,15,15,15,15,15,15,15,15,15,15,15,15,15,14.934,14.442,13.554,12.368,10.983,9.5,8.017,6.632,5.446,4.558,4.066,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4]

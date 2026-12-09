@@ -227,6 +227,24 @@ body[data-state='failed'] .ev {
 .db-eyebrow {
   padding: 0 4px;
 }
+/* On the same line as "This run": what the repeat runs typically give, so the run is not taken for the best one. */
+.db-figs__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  min-width: 0;
+}
+.db-typical {
+  margin: 0;
+  font-size: var(--fs-name);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--ink);
+}
+.db-typical:empty {
+  display: none;
+}
 .db-tag {
   flex: none;
   white-space: nowrap;
@@ -651,7 +669,7 @@ body[data-state='failed'] .ev {
   line-height: 1.25;
 }
 .db-acts__list {
-  --act-gap: clamp(2px, 4.4vh - 27px, 40px);
+  --act-gap: clamp(2px, 4.4vh - 32px, 40px);
   display: flex;
   flex-direction: column;
   gap: var(--act-gap);
@@ -740,6 +758,18 @@ body[data-state='failed'] .ev {
   font-weight: 500;
   line-height: 1.25;
   color: var(--ink-soft);
+}
+/* The engine's check of the action, at the end of its line: blue when it worked, plain when nothing changed. */
+.db-act__result {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+.db-act__result.is-worked {
+  color: var(--system);
 }
 .db-act__arrow {
   flex: none;
@@ -915,7 +945,7 @@ body[data-state='failed'] .db {
 }
 .ev__grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
   align-items: stretch;
 }
@@ -1125,9 +1155,22 @@ body[data-state='failed'] .db {
 }
 th.ev-links__age,
 td.ev-links__age {
-  width: 42%;
+  width: 34%;
   padding-left: 12px;
   padding-right: 12px;
+}
+/* The one column where the links differ: how many cameras of live video each could carry. */
+.ev-links__video {
+  padding-right: 12px !important;
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+thead .ev-links__video {
+  white-space: normal;
+}
+td.ev-links__video.is-none {
+  color: var(--worse-ink);
 }
 .ev-links__walk {
   width: 1%;
@@ -1170,23 +1213,24 @@ td.ev-links__age {
   transform: translateX(-100%);
 }
 
-/* The benefit: three figures, each one number with its unit in words. */
+/* The benefit: three figures in a row, each one number with its unit in words. */
 .ev-stats {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 14px 48px;
+}
+.ev-stats .ev-stat {
+  flex: 0 1 auto;
+  max-width: 46ch;
 }
 .db-tip__line {
   white-space: nowrap;
 }
 
 /*
- * The camera card runs the width of the band: the test's own annotated frame at its real size (768 by 288, the
- * camera's view beside the same view with boxes), and the figures of the test beside it.
+ * Each card runs the width of the band. The camera card: the test's own annotated frame at its real size (768 by
+ * 288, the camera's view beside the same view with boxes), and the figures of the test beside it.
  */
-.ev-card--wide {
-  grid-column: 1 / -1;
-}
 .ev-ai {
   display: grid;
   grid-template-columns: minmax(0, 768px) minmax(300px, 1fr);
@@ -1208,6 +1252,7 @@ td.ev-links__age {
   min-width: 0;
   margin: 0;
 }
+/* The whole frame, clock and all: the two distant people the model found stand at its top edge. */
 .ev-shot__img {
   display: block;
   width: 100%;
@@ -1423,12 +1468,24 @@ td.ev-links__age {
   .ev-card {
     padding: 14px 12px;
   }
-  /* The link table on a phone: the names get the width, the bar of each row a third. */
+  /* The link table on a phone: the names get the width, and each age is its number without the bar. */
   th.ev-links__age,
   td.ev-links__age {
-    width: 34%;
+    width: auto;
     padding-left: 8px;
     padding-right: 8px;
+  }
+  .ev-links .ev-bar {
+    display: block;
+  }
+  .ev-links .ev-bar__track {
+    display: none;
+  }
+  .ev-links .ev-bar__val {
+    text-align: left;
+  }
+  .ev-links thead th {
+    vertical-align: bottom;
   }
   /* A phone shows the half of the picture with the boxes, at a size the boxes can be seen. */
   .ev-shot__img {
@@ -1462,8 +1519,20 @@ td.ev-links__age {
     padding-top: 8px;
   }
   .db-act {
-    padding-top: 4px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .db-acts {
+    padding-top: 12px;
     padding-bottom: 4px;
+  }
+  .db-acts__list {
+    margin-top: 4px;
+  }
+  /* The button gives the list above it the height its third action needs. */
+  .db-watch {
+    min-height: 44px;
+    height: 44px;
   }
   /* Short screens: the time moves to the end of the alert's line. */
   .db-act__body {

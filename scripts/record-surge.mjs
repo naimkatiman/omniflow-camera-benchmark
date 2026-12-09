@@ -189,6 +189,7 @@ async function record() {
     const params = await server.ssrLoadModule('/src/sim/params.ts')
     const copy = await server.ssrLoadModule('/src/ui/lib/copy.ts')
     const rules = await server.ssrLoadModule('/src/sim/rules.ts')
+    const control = await server.ssrLoadModule('/src/sim/controlState.ts')
 
     // Seed 7: the twin's comparison, and the same two runs again sampled along the way. Both must agree to the bit.
     const twin = sim.runComparison(SEED)
@@ -208,7 +209,9 @@ async function record() {
     const actions = omni.end.incidents.map((i) => {
       // The engine's own check of the action (2 minutes before against 2 after), once it has run; null when the
       // alert cleared first.
-      const outcome = i.outcome ? { ...tidyAll(i.outcome), word: copy.followWord(i) } : null
+      // The word is the twin's own for a checked action (copy.ts followWord: "Worked" or "No change"). By the end of
+      // the run the alert has cleared and the twin shows no word, so the word is read as at the moment of the check.
+      const outcome = i.outcome ? { ...tidyAll(i.outcome), word: copy.followWord({ ...i, status: 'verified' }) } : null
       return {
         id: i.id, raisedS: tidy(i.raisedAtS), decidedS: tidy(i.decidedAtS), actionedS: tidy(i.actionedAtS), clearedS: tidy(i.clearedAtS),
         stage: i.stage, area: i.area, place: place[i.stage], rule: i.rule, alert: copy.incidentTitle(i), status: i.status,
@@ -231,7 +234,10 @@ async function record() {
         if (d) throw new Error(`the ${p.label} run differs from the main run at ${d}`)
         fiveG = r
       }
-      links.push({ id, label: p.label, rttMs: p.rttMs, jitterMs: p.jitterMs, lossPct: p.lossPct, upMbps: p.upMbps, provenance: p.provenance, ...r.out })
+      // How many of the store's cameras the profile's uplink could carry as live video, for a look at a zone the
+      // counts leave uncertain. Arithmetic on the engine's own settings (uplink Mbps over Mbps per camera).
+      const videoCameras = Math.min(control.CAMERA_NODE_COUNT, Math.floor(p.upMbps / params.SENSE.videoMbpsPerCamera))
+      links.push({ id, label: p.label, rttMs: p.rttMs, jitterMs: p.jitterMs, lossPct: p.lossPct, upMbps: p.upMbps, provenance: p.provenance, videoCameras, ...r.out })
       process.stderr.write(`\rlinks ${links.length}/${Object.keys(layout.LINK_PROFILES).length}`)
     }
     process.stderr.write('\n')
@@ -284,6 +290,7 @@ async function record() {
         main: omni.config.link,
         stepS: params.DT_S,
         videoMbpsPerCamera: params.SENSE.videoMbpsPerCamera,
+        cameras: control.CAMERA_NODE_COUNT,
         profiles: links,
         outage,
       },
@@ -306,6 +313,9 @@ async function record() {
         walkwayWidthM: layout.WALKWAY_WIDTH_M,
         walkwayBlockedBelowClearM: layout.CLEAR_WIDTH_AMBER_M,
         spillThreshold: base.config.spillThreshold,
+        // How the simulated cameras count (src/sim/sense.ts counted()): a head count is off by one with this chance,
+        // rising with the people in view up to the cap. An assumption of the engine, not the camera test's result.
+        sensing: { everyS: params.SENSE.everyS, miscountBase: params.SENSE.miscountBase, miscountPerHead: params.SENSE.miscountPerHead, miscountCap: params.SENSE.miscountCap },
         arrivals: { binS: params.ARRIVALS.profileBinS, perMin: base.start.arrivalProfile.map(tidy) },
       },
     }

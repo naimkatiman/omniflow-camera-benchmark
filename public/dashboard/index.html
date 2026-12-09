@@ -37,7 +37,10 @@
     <nav class="db-proof" id="proof" aria-label="The evidence below"></nav>
 
     <section class="db-figs" aria-labelledby="figs-h">
-      <h2 class="db-eyebrow" id="figs-h">This run</h2>
+      <div class="db-figs__head">
+        <h2 class="db-eyebrow" id="figs-h">This run</h2>
+        <p class="db-typical" id="typical"></p>
+      </div>
       <div class="db-figs__grid" id="figs" role="radiogroup" aria-label="This run: choose the measure the chart shows"></div>
     </section>
 
@@ -73,7 +76,7 @@
   <section class="ev" id="evidence" aria-labelledby="ev-h">
     <h2 class="ev__head" id="ev-h"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>Evidence</h2>
     <div class="ev__grid">
-      <article class="ev-card ev-card--wide of-card" id="ev-ai" aria-labelledby="ev-ai-h">
+      <article class="ev-card of-card" id="ev-ai" aria-labelledby="ev-ai-h">
         <header class="ev-card__head"><span class="ev-tag ev-tag--measured">AI</span><h3 class="ev-card__title" id="ev-ai-h">Camera model</h3></header>
         <div class="ev-card__body ev-ai" id="ev-ai-body"></div>
       </article>

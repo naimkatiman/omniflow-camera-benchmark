@@ -10,13 +10,14 @@
       "sent": 16,
       "acknowledged": 16,
       "rttMs": {
-        "median": 70.5,
-        "min": 55,
-        "max": 158
+        "median": 46.5,
+        "min": 36,
+        "max": 240
       },
       "alert": {
         "shownToViewer": true,
-        "afterS": 4
+        "afterS": 3,
+        "holdS": 3
       }
     }
   ]

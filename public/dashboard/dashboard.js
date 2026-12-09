@@ -181,11 +181,11 @@ function proofChips(d) {
     const a = linkMain(d)
     const run = d.trial?.runs.find((r) => r.network === '5g-reported') ?? d.trial?.runs[0]
     // Says what is measured and what is not: a run the sender declared as 5G, else the run there is and that 5G is
-    // pending, else that the link is simulated (the dashed tag alone let a simulated figure read as measured).
-    const [prov, text] = !run && !d.fiveG ? ['sim', `Counts at most ${secs(a.ageS.worst)} s old`]
-      : run?.network === '5g-reported' ? ['measured', `${run.acknowledged} counts on a handset`]
-        : d.fiveG ? ['measured', '5G datasets + live relay']
-          : ['plain', 'Relay measured, 5G simulated']
+    // pending, else that the link is simulated (the dashed tag alone let a simulated figure read as measured). The
+    // published 5G datasets are other people's measurements: they never make this chip a measured one.
+    const [prov, text] = !run ? ['sim', `Counts at most ${secs(a.ageS.worst)} s old`]
+      : run.network === '5g-reported' ? ['measured', `${run.acknowledged} counts on a handset`]
+        : ['plain', 'Relay measured, 5G simulated']
     chips.push(chip('#ev-link', a.label, prov, text, 'link evidence'))
   }
   // The one response-time figure: problem start to action in effect, the median over every alert of the repeat runs.
@@ -227,8 +227,9 @@ function flowStrip(label, nodes, edges) {
   })
   const across = s('svg', { class: 'ev-flow ev-flow--across', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': label }, g)
   across.style.maxWidth = `${Math.round(W * 1.15)}px`
-  // Down: full-width boxes, the arrow on the left, the figures beside it.
-  const V = 340
+  // Down: full-width boxes, the arrow on the left, the figures beside it. Narrow enough that a 360 px phone draws
+  // it near full size: the smallest text here is 14 units, and it stays above 13 px there.
+  const V = 310
   const vb = 44
   const gap = (e) => Math.max(34, e.length * 20 + 10)
   const v = []
@@ -337,7 +338,7 @@ function spaceBlock(d) {
       const cap = h('span', { class: 'ev-bar__cap', 'aria-hidden': 'true' })
       cap.style.left = `${(z.capacity / top) * 100}%`
       b.append(cap)
-      return h('div', { class: 'ev-bar', role: 'listitem', 'aria-label': `${z.name}, ${name}: peak ${p} people, capacity ${z.capacity}, ${m2(z[arm].m2PerPerson)} m² a person` },
+      return h('div', { class: 'ev-bar', role: 'listitem', 'aria-label': `${z.name}, ${name}: peak ${p} people, capacity ${z.capacity}${Number.isFinite(z[arm].m2PerPerson) ? `, ${m2(z[arm].m2PerPerson)} m² a person` : ''}` },
         h('span', { class: 'ev-bar__name', text: name }), b, h('span', { class: 'ev-bar__val', text: String(p) }))
     }
     return h('div', {
@@ -346,19 +347,27 @@ function spaceBlock(d) {
     },
       h('p', { class: 'ev-zone__name', text: z.name }),
       h('div', { class: 'ev-bars', role: 'list' }, row('baseline', 'Without', 'is-base'), row('omniflow', 'With', '')),
-      h('p', { class: 'ev-zone__m2', text: `${m2(z.baseline.m2PerPerson)}, ${m2(z.omniflow.m2PerPerson)} m² each` }))
+      // Floor a person at the peak: the zone's area over the most people it held. Absent when the file has no area.
+      [z.baseline.m2PerPerson, z.omniflow.m2PerPerson].every(Number.isFinite)
+        ? h('p', { class: 'ev-zone__m2', 'aria-label': `${m2(z.baseline.m2PerPerson)} square metres a person without OmniFlow, ${m2(z.omniflow.m2PerPerson)} with`,
+          text: `${m2(z.baseline.m2PerPerson)} → ${m2(z.omniflow.m2PerPerson)} m² each` }) : null)
   })
   const q = S.checkoutQueue
-  const stat = (big, label) => h('div', {
-    class: 'ev-stat', id: 'ev-problem-queue', 'data-base-people': q.baseline.people, 'data-omni-people': q.omniflow.people,
-    'data-base-metres': q.baseline.metres, 'data-omni-metres': q.omniflow.metres,
-  }, h('span', { class: 'ev-stat__big', text: big }), h('span', { class: 'ev-stat__label', text: label }))
+  const stat = (id, attrs, big, label) => h('div', { class: 'ev-stat', id, ...attrs },
+    h('span', { class: 'ev-stat__big', text: big }), h('span', { class: 'ev-stat__label', text: label }))
+  const pair = (k) => `${q.baseline[k]} and ${q.omniflow[k]}`
   return h('div', { class: 'ev-rerun ev-space', id: 'ev-problem-space' },
     h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--sim', text: 'Simulated' }), 'Peak people per zone, charted run'),
-    h('p', { class: 'ev-bars__head', text: 'The mark is capacity' }),
+    h('p', { class: 'ev-bars__head', text: 'The mark is capacity; floor a person, without → with' }),
     h('div', { class: 'ev-zones' }, zones),
     h('div', { class: 'ev-stats' },
-      stat(`${q.baseline.people} and ${q.omniflow.people}`, `in the longest checkout queue, without and with (${oneDp(q.baseline.metres)} and ${oneDp(q.omniflow.metres)} m)`)))
+      stat('ev-problem-queue', {
+        'data-base-people': q.baseline.people, 'data-omni-people': q.omniflow.people, 'data-base-metres': q.baseline.metres, 'data-omni-metres': q.omniflow.metres,
+      }, pair('people'), `longest checkout queue, without and with (${oneDp(q.baseline.metres)} and ${oneDp(q.omniflow.metres)} m)`),
+      // The problem itself, as a head count: the most people standing in the walkway at once.
+      [q.baseline.inWalkway, q.omniflow.inWalkway].every(Number.isFinite)
+        ? stat('ev-problem-spill', { 'data-base-in-walkway': q.baseline.inWalkway, 'data-omni-in-walkway': q.omniflow.inWalkway },
+          pair('inWalkway'), 'most queuing in the walkway at once') : null))
 }
 
 function cardProblem(d) {
@@ -370,24 +379,25 @@ function cardProblem(d) {
   const late = lateRerun(d)
   fill($('ev-problem-body'),
     h('div', { class: 'ev-facts' },
-      h('p', { class: 'ev-lead', text: `In a ${min}-minute festive sale surge the checkout queue grows into the walkway${clear}.` }),
+      h('p', { class: 'ev-lead', text: `In a simulated ${min}-minute festive sale surge the checkout queue grows into the walkway${clear}.` }),
+      // Who it hurts and why today falls short, said of the run without OmniFlow: the same store and staff, nobody
+      // told and nobody redirected. What noticing late costs is the block beside this, not a claim made here.
       h('ul', { class: 'ev-who', 'aria-label': 'Who it affects' },
         who('Shoppers', 'cannot get past the checkout line'),
-        who('The manager', 'passive CCTV and door counters spot spills minutes late'),
-        who(`The ${i.staff} staff`, 'fixed rosters leave them in the wrong zones'))),
+        who('The manager', 'sees a spill only when someone is watching the CCTV'),
+        who(`The ${i.staff} staff`, 'stay at their posts until someone tells them to move'))),
     late,
     spaceBlock(d))
 }
 
 /**
  * The sheet's three words as a strip: what the camera model analyses, what the supervisor predicts for the charted
- * alert (its forecast receipt, `run.actions[i].forecast`), and the action it recommends for each alert. Under it, how
- * fast the manager acted on that (surge.json `ledger`).
+ * alert (its forecast receipt, `run.actions[i].forecast`), and the action it recommends for each alert. How fast the
+ * stand-in manager acted on that is the flow of the prototype card, not repeated here.
  */
 function aiSteps(d) {
-  const c = d.camera
   const acts = d.run.actions.filter((a) => a.actionName)
-  const pick = d.run.actions.find((a) => a.forecast && a.alert === d.ledger?.run.alert) ?? d.run.actions.find((a) => a.forecast)
+  const pick = d.run.actions.find((a) => a.forecast && a.alert === d.ledger?.run?.alert) ?? d.run.actions.find((a) => a.forecast)
   const f = pick?.forecast
   const step = (name, prov, what, body) => h('li', { class: 'ev-step' },
     h('p', { class: 'ev-step__name' }, PROV[prov](), name),
@@ -395,19 +405,16 @@ function aiSteps(d) {
   const top = f ? Math.max(f.predictedEnd, f.noActionEnd, 1) : 1
   const fbar = (name, v, cls) => h('div', { class: 'ev-bar', role: 'listitem', 'aria-label': `${name}: ${v}` },
     h('span', { class: 'ev-bar__name', text: name }), bar(v / top, cls), h('span', { class: 'ev-bar__val', text: String(v) }))
-  const L = d.ledger
-  const decide = L?.steps.find((x) => x.id === 'decide')
+  // What the two bars count, in the twin's own words for that alert (recorded with the forecast).
+  const counted = f?.measure ? f.measure.toLowerCase() : 'the count'
   return h('div', { class: 'ev-aiflow' },
     h('ol', { class: 'ev-steps' },
-      step('Analyses', 'measured', 'People per zone, from the cameras'),
-      step('Predicts', 'sim', f ? `${pick.alert}: the count in ${mmss(f.spanS)}` : 'Where each alert’s count is heading',
+      step('Analyses', 'measured', 'People per zone from camera video, tested on public footage'),
+      step('Predicts', 'sim', f ? `${pick.alert}: ${counted} ${mmss(f.spanS)} min ahead` : 'Where each alert’s count is heading',
         f ? h('div', { class: 'ev-bars', role: 'list', id: 'ev-ai-forecast', 'data-alert': pick.alert, 'data-span-s': f.spanS, 'data-predicted-end': f.predictedEnd, 'data-no-action-end': f.noActionEnd }, fbar('With the action', f.predictedEnd, ''), fbar('With none', f.noActionEnd, 'is-base')) : null),
       // The actions alone: which alert each answered is the list beside the chart.
       step('Recommends', 'sim', 'An action for each alert, charted run',
-        acts.length ? h('ul', { class: 'ev-recs' }, acts.map((a) => h('li', { 'aria-label': `${a.alert}: ${a.actionName}` }, h('span', { class: 'ev-recs__act', text: a.actionName })))) : null)),
-    L ? h('div', { class: 'ev-stat', id: 'ev-ai-decide', 'data-decide-s': L.run.decideS, 'data-median-s': decide.medianS },
-      h('span', { class: 'ev-stat__big', text: dur(L.run.decideS) }),
-      h('span', { class: 'ev-stat__label', text: `to decide, charted run; median ${dur(decide.medianS)}` })) : null)
+        acts.length ? h('ul', { class: 'ev-recs' }, acts.map((a) => h('li', { 'aria-label': `${a.alert}: ${a.actionName}` }, h('span', { class: 'ev-recs__act', text: a.actionName })))) : null)))
 }
 
 function cardAi(d) {
@@ -459,7 +466,10 @@ function cardAi(d) {
       h('p', { class: 'ev-say' },
         h('span', { class: 'ev-say__mark', 'aria-hidden': 'true' }),
         'Marked uncertain: check by eye before sending staff.'),
-      h('p', { class: 'ev-note', text: 'Failure checks: 10 s hold filters passing groups; stale (>3 s) feeds mark Uncertain; rollout proves re-laying beats adding a lane on walkway clearance.' }),
+      // The walkway alert's two guards, the engine's own settings (surge.json `inputs`): design values, not validated ones.
+      [d.inputs.walkwayAlertAfterS, d.inputs.staleAfterS].every(Number.isFinite)
+        ? h('p', { class: 'ev-note', id: 'ev-ai-guards', 'data-alert-after-s': d.inputs.walkwayAlertAfterS, 'data-stale-after-s': d.inputs.staleAfterS,
+          text: `Design values: an alert needs ${d.inputs.walkwayAlertAfterS} s of queue in the walkway; counts older than ${d.inputs.staleAfterS} s hold the advice back.` }) : null,
       // Without the re-run: how the simulation's own cameras count (src/sim/sense.ts), an assumed error on zone head
       // counts, not this model's measured one. With it, the re-run block says what the measured error does.
       rerun ? null : h('p', { class: 'ev-note', text: `In a store these counts raise the alerts.${sense ? ` The simulation assumes its own error: zone counts off by one in up to ${pct(sense.miscountCap)} of readings; queue and walkway readings exact.` : ''}` })),
@@ -537,51 +547,60 @@ function cardLink(d) {
     h('p', { class: 'ev-say' }, videoSay ? `${videoSay} ${say}` : say))
   const body2 = $('ev-link-body')
   body2.classList.toggle('is-solo', !d.trial)
+  // Said on this card whatever else loaded, until a run in trial.json was sent from a phone that reported 5G: neither
+  // the published datasets nor the simulated link is that test.
+  const onFiveG = d.trial?.runs.some((r) => r.network === '5g-reported')
   fill(body2,
     linkFlow(d),
-    d.fiveG ? measuredFiveG(d.fiveG) : null,
+    d.fiveG ? measuredFiveG(d) : null,
     d.trial ? measuredRelay(d.trial) : null,
     simulated,
     outageSweep(d),
+    onFiveG ? null : h('p', { class: 'ev-pending ev-span', id: 'ev-link-pending', text: 'A phone on a 5G network: not yet tested.' }),
     h('footer', { class: 'ev-foot' },
       h('a', { class: 'ev-go', href: 'https://omniflow.m-naim.workers.dev/trial/', text: 'Mobile trial' })))
 }
 
 /**
- * Three real measured commercial 5G datasets (public/dashboard/5g-dataset.json): Ookla H1 2026 Malaysia U Mobile 5G,
- * IFIP Networking 2024 year-long 5G uplink study, and ACM SIGCOMM 2022 walking 5G vs 4G LTE smartphone traces.
+ * Three published 5G measurements (public/dashboard/5g-dataset.json, scripts/analyze-5g-dataset.mjs): the Ookla
+ * H1 2026 medians for U Mobile 5G in Malaysia, the IFIP Networking 2024 year-long uplink study, and the ACM SIGCOMM
+ * 2022 mmWave walking traces. Other people's measurements, on other networks: the tag and the heading say so, each
+ * card says where its figures were taken, and the simulated link's own figures stay an assumption beside them.
  */
-function measuredFiveG(g) {
+function measuredFiveG(d) {
+  const g = d.fiveG
   const my = g.malaysiaOoklaH12026
   const ifip = g.ifip2024UplinkStudy
   const sig = g.sigcomm2022Walking
+  const main = linkMain(d)
   const card = (title, big, detail, cite, url, attrs) => h('div', { class: 'ev-5g__item', role: 'listitem', ...attrs },
     h('p', { class: 'ev-5g__head', text: title }),
     h('p', { class: 'ev-5g__big', text: big }),
     h('p', { class: 'ev-5g__detail', text: detail }),
     h('a', { class: 'ev-5g__cite', href: url, target: '_blank', rel: 'noopener noreferrer', text: cite }))
   return h('div', { class: 'ev-rerun ev-span ev-5g', id: 'ev-link-5g' },
-    h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--measured', text: 'Measured' }), 'Real 5G datasets behind the link model'),
-    h('div', { class: 'ev-5g__grid', role: 'list', 'aria-label': 'Measured 5G network datasets' },
+    h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--plain', text: 'Measured by others' }), 'Published 5G measurements, not taken on this prototype'),
+    h('div', { class: 'ev-5g__grid', role: 'list', 'aria-label': 'Published 5G measurements by others' },
       card(
-        'Malaysia U Mobile 5G',
+        my.operator,
         `${my.latencyMs} ms · ${oneDp(my.uploadMbps)} Mbps up`,
-        `${oneDp(my.downloadMbps)} Mbps down; fits ${my.camerasAt2Mbps} of 5 live 2 Mbps cameras with ${oneDp(my.videoHeadroomAt5CamsMbps)} Mbps headroom.`,
-        'Ookla H1 2026', my.url,
+        // The simulated link beside it: its settings are the engine's assumption, and this is how close they sit.
+        `${my.basis}, ${my.period}. The simulated ${main.label} link assumes ${main.rttMs} ms and ${main.upMbps} Mbps up.`,
+        `${my.source}, via ${my.reportedBy}`, my.url,
         { 'data-ookla-rtt-ms': my.latencyMs, 'data-ookla-up-mbps': my.uploadMbps },
       ),
       card(
-        `Commercial 5G uplink (${ifip.fiveG.uplinkMbps.n.toLocaleString('en')} cells)`,
+        `Commercial 5G uplink, ${ifip.countries} countries`,
         `${ifip.fiveG.uplinkMbps.median} vs ${ifip.lte4G.uplinkMbps.median} Mbps 4G`,
-        `${ifip.fiveG.meets5Cam10MbpsPct}% of 5G cells sustain all 5 live cameras (10+ Mbps) vs ${ifip.lte4G.meets5Cam10MbpsPct}% on 4G LTE.`,
+        `Medians, ${ifip.fiveG.uplinkMbps.n.toLocaleString('en')} 5G records. ${ifip.fiveG.meets5Cam10MbpsPct}% of them reached ${ifip.allCamerasMbps} Mbps up; ${ifip.lte4G.meets5Cam10MbpsPct}% on 4G.`,
         'IFIP Networking 2024', ifip.url,
         { 'data-ifip-5g-up': ifip.fiveG.uplinkMbps.median, 'data-ifip-5g-5cam-pct': ifip.fiveG.meets5Cam10MbpsPct },
       ),
       card(
-        `Walking mobile 5G (${sig.fiveG.rttMs.n.toLocaleString('en')} pings)`,
+        `Walking toward a ${sig.band} 5G cell`,
         `${sig.fiveG.rttMs.median} vs ${sig.lte4G.rttMs.median} ms 4G`,
-        `Slowest tenth (p90): ${sig.fiveG.rttMs.p90} ms on 5G vs ${sig.lte4G.rttMs.p90} ms on 4G; walking uplink ${sig.fiveG.uplinkMbps.median} vs ${sig.lte4G.uplinkMbps.median} Mbps.`,
-        'ACM SIGCOMM 2022', sig.url,
+        `Median of ${sig.fiveG.rttMs.n.toLocaleString('en')} pings; slowest tenth ${sig.fiveG.rttMs.p90} against ${sig.lte4G.rttMs.p90} ms. ${sig.band}, not mid-band.`,
+        'ACM SIGCOMM 5G-MeMU 2022', sig.url,
         { 'data-sigcomm-5g-rtt': sig.fiveG.rttMs.median, 'data-sigcomm-5g-p90': sig.fiveG.rttMs.p90 },
       )))
 }
@@ -613,13 +632,19 @@ function linkFlow(d) {
     [],
   ]
   const label = `${nodes.map((n) => n.name).join(', then ')}. ${weighed.join(' ')}; counts at most ${secs(main.ageS.worst)} seconds old${video ? `; live video ${cams * L.videoMbpsPerCamera} of ${main.upMbps} Mbps up` : ''}.`
+  // Why mobile, why this link: both said of the simulation. The video is the link model's arithmetic (uplink over
+  // the video one camera would send); the link with the least room is named beside it, from the same table.
+  const least = L.profiles.every((p) => Number.isFinite(p.videoCameras)) ? L.profiles.reduce((a, b) => (b.videoCameras < a.videoCameras ? b : a)) : null
+  const room = (p) => (p.videoCameras === 0 ? 'none' : `${p.videoCameras}`)
+  const why = `Why mobile: alerts reach staff phones anywhere on the floor.${video && least && Number.isFinite(main.videoCameras)
+    ? ` Why ${main.label}: its simulated uplink has room for live video from ${main.videoCameras} of ${cams} cameras, to check an uncertain count; ${least.label} for ${room(least)}.` : ''}`
   return h('div', {
     class: 'ev-facts ev-span', id: 'ev-link-flow', 'data-cameras': cams, 'data-bytes-sent': main.bytesSent, 'data-worst-age-s': main.ageS.worst,
     'data-video-mbps': video ? cams * L.videoMbpsPerCamera : null, 'data-up-mbps': main.upMbps,
   },
     h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--sim', text: 'Simulated' }), 'How the counts travel'),
     flowStrip(label, nodes, edges),
-    h('p', { class: 'ev-say', text: 'Why 5G: temporary festive bays have no Ethernet cabling, floor staff roam across the store, and 5G carries 5 of 5 live verification cameras when counts turn uncertain (0 of 5 on busy Wi-Fi).' }))
+    h('p', { class: 'ev-say', id: 'ev-link-why', text: why }))
 }
 
 /**
@@ -631,21 +656,21 @@ function outageSweep(d) {
   if (!S) return null
   const rows = [{ name: 'No outage', ...S.none, withheld: false }, ...S.levels.map((l) => ({ name: `Down ${l.forS} s`, ...l }))]
   const top = Math.max(1, ...rows.map((r) => r.walkwayBlockedS))
-  const note = (r) => (r.withheld ? 'alert withheld' : Number.isFinite(r.walkwayAlertS) ? `alert ${intoRun(r.walkwayAlertS)}` : 'no alert')
-  // The costliest outage, not the longest: a shorter one can land worse, when it hides the walkway alert entirely.
-  const last = S.levels.reduce((a, b) => (b.walkwayBlockedS > a.walkwayBlockedS ? b : a))
-  const cost = Math.round(last.walkwayBlockedS) - Math.round(S.none.walkwayBlockedS)
+  // Beside each bar, when the action on the walkway alert took effect: the time that sets the bar. Not the alert's
+  // own time: an alert raised from the last counts before the outage reads early, yet its advice is held back until
+  // fresh counts return (`withheld`).
+  const note = (r) => (!Number.isFinite(r.walkwayAlertS) ? 'no walkway alert'
+    : `${r.withheld ? 'advice held back, ' : ''}${Number.isFinite(r.actionedS) ? `acted ${intoRun(r.actionedS)}` : 'never acted'}`)
   return h('div', { class: 'ev-rerun', id: 'ev-link-sweep', 'data-from-s': S.fromS },
     h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--sim', text: 'Simulated' }), `Link down from ${intoRun(S.fromS)}, just before the walkway alert`),
     h('div', { class: 'ev-bars ev-bars--wide', role: 'list', 'aria-label': 'Walkway blocked in the charted run, by how long the link is down' },
       h('p', { class: 'ev-bars__head', 'aria-hidden': 'true', text: 'Walkway blocked, charted run, min:sec' }),
       rows.map((r) => h('div', {
         class: 'ev-bar', role: 'listitem', 'aria-label': `${r.name}: walkway blocked ${mmss(r.walkwayBlockedS)}, ${note(r)}`,
-        'data-for-s': r.forS ?? 0, 'data-blocked-s': r.walkwayBlockedS, 'data-alert-s': r.walkwayAlertS ?? '', 'data-withheld': r.withheld ? 'true' : 'false',
+        'data-for-s': r.forS ?? 0, 'data-blocked-s': r.walkwayBlockedS, 'data-alert-s': r.walkwayAlertS ?? '', 'data-actioned-s': r.actionedS ?? '', 'data-withheld': r.withheld ? 'true' : 'false',
       },
         h('span', { class: 'ev-bar__name', text: r.name }), bar(r.walkwayBlockedS / top, r === rows[0] ? '' : 'is-worse'),
-        h('span', { class: 'ev-bar__val', text: mmss(r.walkwayBlockedS) }), h('span', { class: 'ev-bar__note', text: note(r) })))),
-    cost > 0 ? h('p', { class: 'ev-say', text: `Down ${last.forS} s: ${cost} s more blocked walkway.` }) : null)
+        h('span', { class: 'ev-bar__val', text: mmss(r.walkwayBlockedS) }), h('span', { class: 'ev-bar__note', text: note(r) })))))
 }
 
 /** The measured block of the link card: each run of the live relay that scripts/measure-trial.mjs recorded. */
@@ -669,14 +694,23 @@ function measuredRelay(trial) {
     stat(`${ms(r.rttMs.median)} ms`, `median round trip, ${ms(r.rttMs.min)} to ${ms(r.rttMs.max)} ms`),
     alert ? h('p', { class: 'ev-say', 'aria-hidden': 'true', text: alert }) : null)
   })
-  // No run in the file was declared as 5G by its sender: the line under the runs says so. (The trial's counts through
-  // the twin's 5G link model, trial.json `simulated`, gave way to the flow above it: the same link model's figures.)
+  // No run in the file was declared as 5G by its sender: the same counts through the twin's own 5G link model stand
+  // in (trial.json `simulated`), under their own Simulated tag. The card's last line says what is still missing.
   const onFiveG = trial.runs.some((r) => r.network === '5g-reported')
-  const pending = onFiveG ? null : h('p', { class: 'ev-pending', text: 'Direct on-site 5G handset relay: not yet tested (EIP Hub Test Lab next).' })
+  const sim = onFiveG ? null : (trial.simulated ?? []).find((r) => Number.isFinite(r.oneWayMs?.median) && Number.isFinite(r.sent) && Number.isFinite(r.delivered))
+  const simBlock = sim ? [
+    h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--sim', text: 'Simulated' }), `Same counts, ${sim.label.replace(/^Simulated /, '')} link model`),
+    h('div', {
+      class: 'ev-run', role: 'group', id: 'ev-link-simrun', 'data-sent': sim.sent, 'data-delivered': sim.delivered, 'data-one-way-ms': sim.oneWayMs.median,
+      'aria-label': `Simulated, not measured: ${sim.delivered} of ${sim.sent} counts delivered, median one-way delay ${ms(sim.oneWayMs.median)} milliseconds.`,
+    },
+    stat(`${sim.delivered} of ${sim.sent}`, 'counts delivered'),
+    stat(`${ms(sim.oneWayMs.median)} ms`, `median one-way delay, ${ms(sim.oneWayMs.min)} to ${ms(sim.oneWayMs.max)} ms`)),
+  ] : []
   return h('div', { class: 'ev-block' },
     h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--measured', text: 'Measured' }), 'Live relay'),
     h('div', { class: 'ev-runs', role: 'list' }, runs),
-    pending)
+    ...simBlock)
 }
 
 /**
@@ -727,7 +761,9 @@ function cardDemo(d) {
   const step = (id) => L?.steps.find((x) => x.id === id)
   const after = L ? (L.checkAfterS % 60 === 0 ? `${L.checkAfterS / 60} min` : `${L.checkAfterS} s`) : null
   const figs = (x) => (x ? [dur(x.medianS), dur(x.p90S)] : [])
-  const nodes = [{ name: 'Problem starts' }, { name: 'Alert' }, { name: 'Manager decides' }, { name: 'Action in effect' }, { name: 'Checked' }]
+  // The manager of the recorded runs is the engine's stand-in, who decides after a set few seconds: an input of the
+  // simulation, said on the box so its arrow is not read as a measured reaction time.
+  const nodes = [{ name: 'Problem starts' }, { name: 'Alert' }, { name: 'Manager decides', sub: 'stand-in' }, { name: 'Action in effect' }, { name: 'Checked' }]
   const edges = [figs(step('notice')), figs(step('decide')), figs(step('effect')), after ? [`${after} later`] : []]
   const total = step('total')
   const label = `${nodes.map((n) => n.name).join(', then ')}.${L ? ` Medians: ${['notice', 'decide', 'effect'].map((id) => dur(step(id).medianS)).join(', ')}; checked ${after} later.` : ''}`
@@ -740,7 +776,8 @@ function cardDemo(d) {
     h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--sim', text: 'Simulated' }),
       L ? `User flow, ${L.alerts} alerts in ${L.seeds} runs: median, then slowest tenth` : 'User flow'),
     flowStrip(label, nodes, edges),
-    total ? stat(dur(total.medianS), `problem to action, median; slowest tenth ${dur(total.p90S)}`) : null)
+    // Alerts that cleared before anyone acted have no action to time: the count says so where it differs.
+    total ? stat(dur(total.medianS), `problem to action, median${total.n === L.alerts ? '' : ` of the ${total.n} acted on`}; slowest tenth ${dur(total.p90S)}`) : null)
   // The engine's own check of each action, two minutes on: worked or no change, by action.
   const V = L?.verdicts
   const verdicts = V && V.checked > 0 ? h('div', { class: 'ev-block', id: 'ev-demo-verdicts', 'data-checked': V.checked, 'data-worked': V.worked },
@@ -816,10 +853,11 @@ function cardBenefit(d) {
     h('div', { class: 'ev-rerun ev-benefit-foot', id: 'ev-benefit-check' },
       h('div', { class: 'ev-benefit-col' },
         h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--plain', text: 'Not yet run' }), 'One way to check it'),
-        h('p', { class: 'ev-say', text: 'After EIP Hub 5G lab validation, time walkway blockage, forecast error and staff-hours on CCTV over one festive weekend: alerts on vs off.' })),
+        h('p', { class: 'ev-say', text: 'Time walkway blockage on CCTV, forecast error and staff-hours over one festive weekend, alerts on against off.' })),
+      // An idea, said as one. No figure: the survey behind it covers the whole wholesale and retail trade, not malls.
       h('div', { class: 'ev-benefit-col' },
-        h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--plain', text: 'Pilot hypothesis' }), 'Building energy pathway'),
-        h('p', { class: 'ev-say', text: 'Retail space cooling is 46.7% of commercial electricity in Peninsular Malaysia (2016 Energy Commission survey, EECA 2024); the same zone counts can guide demand-based cooling in quiet zones.' }))))
+        h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--plain', text: 'Untested idea' }), 'Building energy'),
+        h('p', { class: 'ev-say', text: 'Space cooling is the largest electricity use in Peninsular Malaysia’s wholesale and retail trade (Energy Commission, 2016 data). The same zone counts could guide it.' }))))
 }
 
 function evidence(d) {
@@ -1127,7 +1165,7 @@ function chart(d, onMark) {
       }
       svg.classList.add('is-fresh')
     }
-    plot.setAttribute('aria-label', `${m.chart}, ${m.time ? 'min:sec, ' : ''}over ${Math.round(dur / 60)} minutes of this run, with and without OmniFlow. Arrow keys read each 10 seconds.`)
+    plot.setAttribute('aria-label', `${m.chart}, ${m.time ? 'min:sec, ' : ''}over ${Math.round(dur / 60)} minutes of this run, with and without OmniFlow. Arrow keys read each ${d.sampleS} seconds.`)
     if (cross !== null) showCross(cross, false)
   }
 
@@ -1203,8 +1241,10 @@ function actionTip(a, k) {
   return [
     h('div', { class: 'db-tip__head' }, h('span', { class: 'db-tip__num', text: String(k + 1) }), h('span', { text: `${intoRun(a.actionedS)} into the run` })),
     h('div', { class: 'db-tip__alert', text: a.alert }),
+    // The rule that raised it, in the twin's own words for the alert card (surge.json `run.actions[i].ruleWords`).
+    a.ruleWords ? h('div', { class: 'db-tip__line', text: a.ruleWords }) : null,
     h('div', { class: 'db-tip__act', text: a.actionName }),
-  ]
+  ].filter(Boolean)
 }
 
 function actionsList(d, onMark) {
@@ -1243,19 +1283,20 @@ function valid(d) {
   // The evidence blocks are optional: a file without them loses their chip and card, not the page.
   if (d?.links && !(d.links.profiles?.some((l) => l.id === d.links.main) && d.links.profiles.every((l) => Number.isFinite(l.ageS?.worst)))) delete d.links
   if (d?.camera && !(d.camera.zones && Number.isFinite(d.camera.frames) && d.camera.detector && d.camera.tracker)) delete d.camera
-  // The rubric blocks (docs/plans/2026-12-10-rubric-coverage.md, data contract): each goes whole when any figure
-  // it prints is missing, so a partial file loses a block and never prints a hole.
+  // The rubric blocks (docs/plans/2026-12-10-rubric-coverage.md, data contract): each goes whole when a figure it
+  // cannot do without is missing, so a partial file loses a block and never prints a hole. What a block can do
+  // without (one action's row, a zone's floor area, the walkway head count) drops out alone where it is drawn.
   const num = Number.isFinite
   const nums = (o, keys) => !!o && keys.every((k) => num(o[k]))
   const L = d?.ledger
   if (L && !(nums(L, ['seeds', 'alerts', 'checkAfterS']) && Array.isArray(L.steps)
     && ['notice', 'decide', 'effect', 'total'].every((id) => nums(L.steps.find((x) => x?.id === id), ['n', 'medianS', 'p90S']))
-    && nums(L.verdicts, ['checked', 'worked']) && Array.isArray(L.byAction) && L.byAction.every((a) => typeof a?.action === 'string' && nums(a, ['checked', 'worked']))
-    && typeof L.run?.alert === 'string' && nums(L.run, ['decideS']))) delete d.ledger
+    && nums(L.verdicts, ['checked', 'worked']) && Array.isArray(L.byAction))) delete d.ledger
+  else if (L) L.byAction = L.byAction.filter((a) => typeof a?.action === 'string' && nums(a, ['checked', 'worked']))
   const S = d?.space
   const arms = (o, keys) => nums(o?.baseline, keys) && nums(o?.omniflow, keys)
-  if (S && !(Array.isArray(S.zones) && S.zones.length > 0 && S.zones.every((z) => typeof z?.name === 'string' && z.capacity > 0 && arms(z, ['peak', 'm2PerPerson']))
-    && arms(S.checkoutQueue, ['people', 'metres', 'inWalkway']))) delete d.space
+  if (S && !(Array.isArray(S.zones) && S.zones.length > 0 && S.zones.every((z) => typeof z?.name === 'string' && z.capacity > 0 && arms(z, ['peak']))
+    && arms(S.checkoutQueue, ['people', 'metres']))) delete d.space
   const O = d?.links?.outageSweep
   const sweepRow = (r) => nums(r, ['walkwayBlockedS']) && (r.walkwayAlertS === null || num(r.walkwayAlertS))
   if (O && !(num(O.fromS) && sweepRow(O.none) && Array.isArray(O.levels) && O.levels.length > 0 && O.levels.every((l) => num(l?.forS) && sweepRow(l)))) delete d.links.outageSweep
@@ -1274,11 +1315,21 @@ function validTrial(t) {
     && num(r.acknowledged) && num(r.rttMs?.median) && num(r.rttMs?.min) && num(r.rttMs?.max))
 }
 
-/** Real measured 5G datasets (scripts/analyze-5g-dataset.mjs). Optional: without them the link card keeps the relay and simulation. */
+/**
+ * The published 5G measurements (scripts/analyze-5g-dataset.mjs). Optional: without them the link card keeps the
+ * relay and the simulation. Every field the block prints is checked, so a partial file loses the block, not the page.
+ */
 function validFiveG(g) {
   const num = Number.isFinite
-  return !!(g?.malaysiaOoklaH12026 && num(g.malaysiaOoklaH12026.latencyMs) && num(g.malaysiaOoklaH12026.uploadMbps)
-    && num(g?.ifip2024UplinkStudy?.fiveG?.uplinkMbps?.median) && num(g?.sigcomm2022Walking?.fiveG?.rttMs?.median))
+  const str = (v) => typeof v === 'string' && v.length > 0
+  const my = g?.malaysiaOoklaH12026
+  const ifip = g?.ifip2024UplinkStudy
+  const sig = g?.sigcomm2022Walking
+  const tech = (o, key, fields) => ['fiveG', 'lte4G'].every((t) => fields.every((f) => num(o?.[t]?.[key]?.[f])))
+  return !!(my && num(my.latencyMs) && num(my.uploadMbps) && [my.operator, my.basis, my.period, my.source, my.reportedBy, my.url].every(str)
+    && ifip && num(ifip.countries) && num(ifip.allCamerasMbps) && str(ifip.url) && tech(ifip, 'uplinkMbps', ['median', 'n'])
+    && num(ifip.fiveG.meets5Cam10MbpsPct) && num(ifip.lte4G.meets5Cam10MbpsPct)
+    && sig && str(sig.band) && str(sig.url) && tech(sig, 'rttMs', ['median', 'p90']) && num(sig.fiveG.rttMs.n))
 }
 
 async function load() {

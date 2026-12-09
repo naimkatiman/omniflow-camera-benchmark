@@ -175,3 +175,31 @@ Next (dashboard round 3): evidence for every judging criterion. Brief: cook/brie
 - 15:20 AI evidence is the camera test already in the repo (public/analysis/results.json, key camera), copied into surge.json by the recorder, weak spot included.
 - 15:20 Audit point 4 (the deck's order) is the deck session's. Not touched and not messaged; reported to the owner.
 - 15:25 Dashboard word limit is 260 for the whole page, which now scrolls to an evidence band. The first screen gains no words: three proof chips replace the 'Same in both runs' line.
+
+## Clock note (9 December)
+
+The times written for the afternoon of 9 December above were estimates and ran ahead of the machine clock: the commit of the round marked 15:45 carries 15:32. Times below are from the clock and the commit times.
+
+## Dashboard round 3 (9 Dec afternoon, time not recorded)
+
+State: the dashboard gains an evidence band under the first screen (camera test, counts over each link profile, benefit) and three proof chips; the switcher lists four tiles; the button opens the twin on autopilot 30 s before the walkway alert.
+Scores (fresh context, screenshots only): investor 7, engineer 6, criteria judge about 5.6 weighted. Judge outputs were not saved to files; these are the totals as reported in the session.
+
+## Dashboard round 4 (9 Dec, committed 15:52, live about 15:55)
+
+State: the camera card shows the test's annotated frame 243 beside its accuracy; the link card separates one measured run of the live relay from the simulated link profiles and says the handset 5G run is not done; the benefit card is three figures; each card prints the medians of the 30 repeat runs; the twin's change percentages are worked from the figures on screen (checkout wait 40%, was 39%).
+Measured, clean checkout at 2bed2b3: tsc exit 0; 429 of 429 tests; `record-surge --check` matched; build; assembly of 36 files; dry run. Live (Worker version e2eb226c): `sites check passed: 2 pages at 2 sizes, shell identical in 3 places (published)`, dashboard 429 of 435 words, four tiles 200, 0 errors; the button opens the twin at 17:21 on Autopilot; the twin's Compare at 30:00 reads -77%, -40%, -46%.
+Relay, measured from this computer on Wi-Fi with scripts/measure-trial.mjs (16 saved counts, one a second): run 1 before 15:52, 16 of 16, median 70.5 ms (55 to 158), alert after 4 s; run 2 at 16:06 (file time), 16 of 16, median 46.5 ms (36 to 240), alert after 3 s. Run 2 replaced run 1 in trial.json. Not a 5G measurement and not labelled as one.
+Scores: investor 6.5 (main point in 6 s); engineer 5 (all card arithmetic agrees); criteria judge 5.80 weighted (fit 7, AI 5, 5G 3, prototype and demo 6.5, benefit 5.5, presentation 7.5; design: layout 8, colour 8, surfaces 7.5, charts 7, text 6, consistency 7), "borderline" for the top 10. The scores fell against round 3 because the new median lines showed the featured run's served gain (16%) is above the typical 10%, the link table showed 5G changing nothing, and "2 of 2" read as a tiny sample.
+An error I published in this round: the camera card said "The simulation uses exact counts." It does not. src/sim/sense.ts counted() makes zone head counts off by one with a chance of up to 16% a reading; queue, walkway, door and room readings are exact. The sentence came from a builder's note repeated without reading the code. It was live from about 15:55 to 16:17, about 22 minutes.
+
+## Dashboard round 5 (9 Dec, committed 16:14, live about 16:17)
+
+State: the false sentence is replaced by the engine's own sensing settings, recorded into surge.json; a line under the headline gives the typical result of the 30 repeat runs (walkway blocked 89% less, 10% more served) beside the featured run's 77% and 16%; each action shows its checked outcome (No change, No change, Worked); the link table gains "Live video, cameras" (5 of 5, 4 of 5, none, none: where the links do differ) and loses its jargon; the 5G chip reads "Measured: Laptop on Wi-Fi; 5G run pending"; the relay block explains the 3 s wait; the evidence band is one column; the frame has a three-colour key.
+Measured, clean checkout at 4e5a13d: tsc exit 0; 429 of 429 tests; `record-surge --check` matched; build; assembly of 36 files; dry run. Live (Worker version 23ac19ef): `sites check passed: 2 pages at 2 sizes, shell identical in 3 places (published)`, dashboard 499 of 505 words, 0 errors; live dashboard.js no longer contains "uses exact counts" and surge.json carries sensing cap 0.16.
+
+## Twin fix after round 5 (9 Dec, committed 16:33, live about 16:36)
+
+Found by capturing the twin on the path the dashboard's button opens: alert 3 (Queue blocks walkway) went from "Active" at 20:35 to nothing at 20:38 and never showed its result (probe on the live site: `said Worked: false`). Root cause: src/sim/incidents.ts:237 clears a checked alert in the same tick when its rule is already quiet, and src/ui/lib/copy.ts verdict() only answered while the status was "verified", so the best outcome was the one never shown.
+Fix, display layer only (assumption 23): the verdict outlives the clearing, the card stays on its last step, and the one-line alert on the overview stays up for the same 3.6 s the full card already did. Test first: 1 of 3 failed before, 3 of 3 after. Clean checkout at bfb4a6f: tsc exit 0, 432 of 432 tests, data check matched, build, dry run. Live (Worker version dbf0354e): `captured at 20:37 / 30:00: Queue blocks walkway Worked`, 0 errors; `sites check passed`. The engine and the recorded figures are unchanged.
+Captures for the judges: cook/sites/s07 (dashboard at four sizes; twin at 17:58 alert sent, 19:01 queue re-laid, 20:37 Worked, 21:05 after).

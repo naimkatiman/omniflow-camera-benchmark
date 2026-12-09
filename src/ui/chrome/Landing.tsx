@@ -5,9 +5,9 @@ import { BrandMark, Ico } from '../widgets/glyphs'
 import { SiteSwitch } from './SiteSwitch'
 
 const LINES: readonly { icon: LucideIcon; text: string }[] = [
-  { icon: Store, text: 'Checkout queue blocks the walkway in a festive rush.' },
-  { icon: MousePointerClick, text: 'Forecasts spills, compares moves and dispatches staff phones.' },
-  { icon: FlaskConical, text: 'Store simulated; camera model and 5G datasets measured.' },
+  { icon: Store, text: 'Queue spills into the walkway.' },
+  { icon: MousePointerClick, text: 'AI forecasts spills and dispatches staff.' },
+  { icon: FlaskConical, text: 'Store simulated; camera, 5G measured.' },
 ]
 
 /** Simulated second just before the charted checkout walkway spill alert (seed 7). */
@@ -47,12 +47,12 @@ export function Landing(): ReactNode {
         <div className="of-landing__actions">
           <button type="button" className="of-btn of-btn--primary of-btn--lg of-btn--block" data-testid="landing-play" autoFocus onClick={() => setStarted(true)}>
             <Ico icon={Play} size={18} />
-            Play the surge
+            Play surge
           </button>
           <div className="of-landing__row">
             <button type="button" className="of-btn of-btn--secondary" data-testid="landing-spill" onClick={jumpToSpill}>
               <Ico icon={FastForward} size={16} />
-              Jump to queue spill
+              Peak spill
             </button>
             <a className="of-btn of-btn--secondary" href="./dashboard/" data-testid="landing-dashboard">
               <Ico icon={Gauge} size={16} />

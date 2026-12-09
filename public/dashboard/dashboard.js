@@ -131,7 +131,7 @@ function answer(d) {
   const lateLess = late ? Math.round((1 - Math.round(typ('walkwayBlockedS')[1]) / Math.round(late.median.walkwayBlockedS)) * 100) : null
   // The late rows are the same alerts and actions, acted on later: said so, they are not a store without OmniFlow.
   const lateSay = !late ? null : lateLess > 0
-    ? `Same advice acted on ${lateBy(late.delayS)} (${mmss(late.median.walkwayBlockedS)}): ${lateLess}% less.`
+    ? `Against the same advice acted on ${lateBy(late.delayS)} (${mmss(late.median.walkwayBlockedS)}): ${lateLess}% less.`
     : `A manager ${lateBy(late.delayS)}: ${mmss(late.median.walkwayBlockedS)} blocked.`
   $('typical').replaceChildren(...(known ? [
     'One dot a run. Without OmniFlow: the same staff, nobody redirected. ',

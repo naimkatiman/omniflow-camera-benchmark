@@ -1,8 +1,11 @@
 {
-  "about": "Real measured 5G vs 4G LTE datasets from three independent sources: Ookla Malaysia H1 2026 Speedtest Intelligence (U Mobile 5G nationwide consumer measurements), IFIP Networking 2024 year-long commercial 5G uplink study (NUWiNS), and ACM SIGCOMM 5G-MeMU 2022 walking smartphone traces (NUWiNS).",
+  "about": "Published 5G and 4G LTE measurements by others, none taken on this prototype: the Ookla H1 2026 medians for U Mobile 5G in Malaysia, the IFIP Networking 2024 year-long study of commercial 5G uplink (NUWiNS), and the ACM SIGCOMM 5G-MeMU 2022 mmWave walking traces (NUWiNS).",
   "malaysiaOoklaH12026": {
-    "source": "Ookla Speedtest Intelligence, Malaysia Connectivity Report H1 2026 (Jan-Jun 2026)",
-    "operator": "U Mobile 5G (nationwide measured consumer tests)",
+    "source": "Ookla Speedtest Intelligence, H1 2026",
+    "reportedBy": "Malaysian Wireless",
+    "operator": "U Mobile 5G, Malaysia",
+    "basis": "Median of consumer tests nationwide",
+    "period": "Jan to Jun 2026",
     "url": "https://www.malaysianwireless.com/2026/09/u-mobile-best-mobile-network-malaysia-2026/",
     "downloadMbps": 348.73,
     "uploadMbps": 34.38,
@@ -14,12 +17,15 @@
     },
     "camerasAt2Mbps": 5,
     "videoHeadroomAt5CamsMbps": 24.38,
-    "note": "Covers Jan-Jun 2026 transitional period prior to full U Mobile ULTRA5G standalone migration on 1 Jul 2026."
+    "note": "Medians as reported for the period; the two camera figures are arithmetic on the upload median."
   },
   "ifip2024UplinkStudy": {
     "source": "IFIP Networking 2024, Khan et al. (github.com/NUWiNS/ifip2024_year_long_5G_uplink_study)",
     "url": "https://github.com/NUWiNS/ifip2024_year_long_5G_uplink_study",
-    "scope": "Commercial smartphone uplink throughput and latency across 7 countries (11,145 cell-location rows)",
+    "scope": "Commercial smartphone uplink throughput and latency across 7 countries, one record a technology and cell",
+    "countries": 7,
+    "allCamerasMbps": 10,
+    "oneCameraMbps": 2,
     "fiveG": {
       "uplinkMbps": {
         "n": 7310,
@@ -66,7 +72,8 @@
   "sigcomm2022Walking": {
     "source": "ACM SIGCOMM 5G-MeMU 2022, Ghoshal et al. (github.com/NUWiNS/sigcomm-5gmemu-5g-mmWave-uplink-data)",
     "url": "https://github.com/NUWiNS/sigcomm-5gmemu-5g-mmWave-uplink-data",
-    "scope": "Commercial smartphone walking traces (toward base station, 5G vs LTE)",
+    "scope": "Commercial smartphones walking toward a 5G mmWave cell, and the same walk on LTE",
+    "band": "mmWave",
     "fiveG": {
       "rttMs": {
         "n": 1656,

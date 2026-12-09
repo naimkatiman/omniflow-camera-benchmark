@@ -122,15 +122,16 @@ function recordLink(sim, dtS, seed, link, walkwayRule, outage = null) {
   let upS = null
   let backfillS = null
   let wasDown = false
-  let withheldEver = false
+  const withheldIds = new Set()
   const steps = Math.round(run.config.durationS / dtS)
   for (let k = 1; k <= steps; k++) {
     const t = k * dtS
     if (outage && run.timeS === outage.fromS) run.dropLink(outage.forS)
     run.runTo(t)
     const now = run.snapshot()
-    // The end of the run forgets this: the engine clears `withheld` once fresh counts are back.
-    if (now.incidents.some((i) => i.rule === walkwayRule && i.withheld)) withheldEver = true
+    // The end of the run forgets this: the engine clears `withheld` once fresh counts are back. By id, not by rule:
+    // an early checkout alert becomes the walkway alert in place (src/sim/rules.ts), and may be withheld before it does.
+    for (const i of now.incidents) if (i.withheld) withheldIds.add(i.id)
     const l = now.link
     ages.push(l.ageS)
     if (l.down) wasDown = true
@@ -143,7 +144,7 @@ function recordLink(sim, dtS, seed, link, walkwayRule, outage = null) {
   const walk = end.incidents.find((i) => i.rule === walkwayRule) ?? null
   return {
     end,
-    withheldEver,
+    withheldEver: walk ? withheldIds.has(walk.id) : false,
     out: {
       metrics: Object.fromEntries(MEASURES.map((k) => [k, tidy(end.metrics[k])])),
       ageS: { typical: tidy(median(ages)), worst: tidy(Math.max(...ages)) },
@@ -233,9 +234,11 @@ async function record() {
     const receiptCode = readFileSync(new URL('../src/ui/incident/Receipt.tsx', import.meta.url), 'utf8')
     const receiptSampleS = Number(receiptCode.match(/const SAMPLE_S = (\d+)/)?.[1])
     if (receiptSampleS !== params.SERIES.everyS) throw new Error(`the twin's receipt is sampled every ${receiptSampleS} s, the engine every ${params.SERIES.everyS} s`)
-    // Where the two predicted lines of the receipt end, rounded and spanned as the twin's alert card does (Receipt.tsx).
-    const forecastOf = (r) => r && r.predicted.length > 1 && r.noAction.length > 1
+    // Where the two predicted lines of the receipt end, rounded and spanned as the twin's alert card does (Receipt.tsx),
+    // and what they count, in the card's own words (copy.ts METRIC).
+    const forecastOf = (r, stage) => r && r.predicted.length > 1 && r.noAction.length > 1
       ? {
+          measure: copy.METRIC[stage],
           spanS: (Math.max(2, r.predicted.length, r.noAction.length) - 1) * receiptSampleS,
           predictedEnd: Math.round(r.predicted[r.predicted.length - 1]), noActionEnd: Math.round(r.noAction[r.noAction.length - 1]),
         }
@@ -246,10 +249,10 @@ async function record() {
       // The word is the twin's own for a checked action (copy.ts followWord: "Worked" or "No change"). By the end of
       // the run the alert has cleared and the twin shows no word, so the word is read as at the moment of the check.
       const outcome = i.outcome ? { ...tidyAll(i.outcome), word: copy.followWord({ ...i, status: 'verified' }) } : null
-      const forecast = forecastOf(i.receipt)
+      const forecast = forecastOf(i.receipt, i.stage)
       return {
         id: i.id, raisedS: tidy(i.raisedAtS), decidedS: tidy(i.decidedAtS), actionedS: tidy(i.actionedAtS), clearedS: tidy(i.clearedAtS),
-        stage: i.stage, area: i.area, place: place[i.stage], rule: i.rule, alert: copy.incidentTitle(i), status: i.status,
+        stage: i.stage, area: i.area, place: place[i.stage], rule: i.rule, ruleWords: copy.ruleWords(i.rule), alert: copy.incidentTitle(i), status: i.status,
         action: i.chosen, actionName: i.chosen ? copy.ACTIONS[i.chosen].name : null, outcome,
         ...(forecast ? { forecast } : {}),
       }
@@ -291,7 +294,11 @@ async function record() {
     // The same outage start, the link down for longer each time. No outage is the main run; 10 s is the outage above.
     const SWEEP_S = [10, 30, 60, 120]
     // withheld: the walkway alert's recommendation was held back for stale counts at some point of the run.
-    const sweepRow = (r) => ({ walkwayAlertS: r.out.walkwayAlert ? r.out.walkwayAlert.raisedS : null, withheld: r.out.walkwayAlert ? r.withheldEver : null, walkwayBlockedS: r.out.metrics.walkwayBlockedS })
+    // actionedS: when the action on that alert took effect, the time that decides how long the walkway stays blocked.
+    const sweepRow = (r) => ({
+      walkwayAlertS: r.out.walkwayAlert ? r.out.walkwayAlert.raisedS : null, actionedS: r.out.walkwayAlert ? r.out.walkwayAlert.actionedS : null,
+      withheld: r.out.walkwayAlert ? r.withheldEver : null, walkwayBlockedS: r.out.metrics.walkwayBlockedS,
+    })
     const outageSweep = openAtS === null ? null : (() => {
       const { withheld, ...none } = sweepRow(fiveG)
       if (none.walkwayAlertS !== walkway.raisedS || none.walkwayBlockedS !== tidy(twin.omniflow.metrics.walkwayBlockedS)) {
@@ -418,7 +425,7 @@ async function record() {
     // nobody accepted, not about the store), timed from the engine's own stamps. A step counts only the alerts that
     // reached it. The problem starts onsetToAlertS before the alert is raised.
     if (!exactRuns) throw new Error('ledger: no scale-1 runs to read')
-    const isStaff = (i) => i.stage === 'staff' || i.rule === rules.STAFF_RULE_NAME
+    const isStaff = (i) => i.stage === 'staff'
     const timesOf = (i) => ({
       noticeS: i.onsetToAlertS,
       decideS: i.decidedAtS === null ? null : i.decidedAtS - i.raisedAtS,
@@ -544,6 +551,10 @@ async function record() {
         walkwayWidthM: layout.WALKWAY_WIDTH_M,
         walkwayBlockedBelowClearM: layout.CLEAR_WIDTH_AMBER_M,
         spillThreshold: base.config.spillThreshold,
+        // The two guards of the walkway alert: how long the queue must stand in the walkway before it goes out, and
+        // the age past which a count is stale and the recommendation is held back.
+        walkwayAlertAfterS: params.RULES.pay.onS,
+        staleAfterS: layout.STALE_AFTER_S,
         // How the simulated cameras count (src/sim/sense.ts counted()): a head count is off by one with this chance,
         // rising with the people in view up to the cap. An assumption of the engine, not the camera test's result.
         sensing: { everyS: params.SENSE.everyS, miscountBase: params.SENSE.miscountBase, miscountPerHead: params.SENSE.miscountPerHead, miscountCap: params.SENSE.miscountCap },

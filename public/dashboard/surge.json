@@ -64,6 +64,7 @@
         "area": "A",
         "place": "Racks and sign",
         "rule": "zone_a_over_capacity_20s",
+        "ruleWords": "Zone A over 24 for 20 s, room in zone B",
         "alert": "Zone A blocked",
         "status": "cleared",
         "action": "redirect_to_b",
@@ -77,6 +78,7 @@
           "word": "No change"
         },
         "forecast": {
+          "measure": "People in zone A",
           "spanS": 280,
           "predictedEnd": 40,
           "noActionEnd": 40
@@ -92,6 +94,7 @@
         "area": "W",
         "place": "Entrance",
         "rule": "store_may_reach_capacity_5min",
+        "ruleWords": "Store may reach 120 people within 5 min",
         "alert": "Nearing capacity",
         "status": "cleared",
         "action": "prepare_peak",
@@ -105,6 +108,7 @@
           "word": "No change"
         },
         "forecast": {
+          "measure": "People in the store",
           "spanS": 280,
           "predictedEnd": 81,
           "noActionEnd": 79
@@ -120,6 +124,7 @@
         "area": "W",
         "place": "Checkout",
         "rule": "queue_in_walkway_10s",
+        "ruleWords": "Queue in the walkway for 10 s",
         "alert": "Queue blocks walkway",
         "status": "cleared",
         "action": "reorganise_queue",
@@ -133,6 +138,7 @@
           "word": "Worked"
         },
         "forecast": {
+          "measure": "Checkout queue",
           "spanS": 270,
           "predictedEnd": 4,
           "noActionEnd": 5
@@ -301,31 +307,36 @@
       "fromS": 1037,
       "none": {
         "walkwayAlertS": 1067,
+        "actionedS": 1117,
         "walkwayBlockedS": 97.5
       },
       "levels": [
         {
           "forS": 10,
           "walkwayAlertS": 1071,
+          "actionedS": 1121,
           "withheld": false,
           "walkwayBlockedS": 101.5
         },
         {
           "forS": 30,
           "walkwayAlertS": null,
+          "actionedS": null,
           "withheld": null,
           "walkwayBlockedS": 281.75
         },
         {
           "forS": 60,
           "walkwayAlertS": 1261,
+          "actionedS": 1309,
           "withheld": false,
           "walkwayBlockedS": 287.5
         },
         {
           "forS": 120,
           "walkwayAlertS": 1059,
-          "withheld": false,
+          "actionedS": 1223,
+          "withheld": true,
           "walkwayBlockedS": 203.5
         }
       ]
@@ -930,6 +941,8 @@
     "walkwayWidthM": 3,
     "walkwayBlockedBelowClearM": 1.5,
     "spillThreshold": 2,
+    "walkwayAlertAfterS": 10,
+    "staleAfterS": 3,
     "sensing": {
       "everyS": 1,
       "miscountBase": 0.02,

@@ -286,6 +286,8 @@ export interface ControlSim {
   spillThreshold: number
   /** Multiplies every head count a camera reports (SimConfig.countScale). 1 leaves the readings as they are. */
   countScale: number
+  /** Seconds the stand-in manager waits before deciding, on top of its usual think (SimConfig.decideDelayS). */
+  decideDelayS: number
   sense: SenseSim
   net: LinkSim
   obs: ObsSim
@@ -319,7 +321,7 @@ function flat(): ZoneForecast {
   return { h2: 0, h5: 0, h10: 0, lo5: 0, hi5: 0 }
 }
 
-export function createControl(policy: Policy, link: LinkProfileId, spillThreshold: number, standInPhones = false, countScale = 1): ControlSim {
+export function createControl(policy: Policy, link: LinkProfileId, spillThreshold: number, standInPhones = false, countScale = 1, decideDelayS = 0): ControlSim {
   return {
     mode: 'live',
     policy,
@@ -328,6 +330,7 @@ export function createControl(policy: Policy, link: LinkProfileId, spillThreshol
     linkDownUntilS: -1,
     spillThreshold,
     countScale,
+    decideDelayS,
     sense: { zoneIn: [0, 0, 0, 0, 0, 0], zoneOut: [0, 0, 0, 0, 0, 0], entered: 0, left: 0, payJoins: 0, served: 0 },
     net: {
       seq: 0, inflight: [], buffer: [], backlog: [], wasDown: false, backfilling: false,

@@ -424,6 +424,11 @@ export interface SimConfig {
    * counts 40% high. Default 1, which leaves every reading as it is.
    */
   countScale?: number
+  /**
+   * A manager who acts late, for testing what the early warning is worth: under the omniflow policy the stand-in
+   * manager waits this many seconds more before deciding on each alert, on top of its usual short think. Default 0.
+   */
+  decideDelayS?: number
 }
 
 export type Decision = 'dispatch' | 'watch' | 'dismiss'

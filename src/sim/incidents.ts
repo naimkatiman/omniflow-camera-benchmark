@@ -104,7 +104,7 @@ function standInDecides(w: World, inc: IncidentSim): void {
   const now = w.timeS
   // Counted from the moment the alert reached the manager, not from the first reading after it.
   if (inc.autoDecideAtS < 0) {
-    inc.autoDecideAtS = inc.newSinceS + randRange(w.rng, STREAM.policy, POLICY.decideMinS, POLICY.decideMaxS)
+    inc.autoDecideAtS = inc.newSinceS + w.control.decideDelayS + randRange(w.rng, STREAM.policy, POLICY.decideMinS, POLICY.decideMaxS)
   }
   if (now < inc.autoDecideAtS) return
   const recommended = p.options.find((o) => o.recommended)

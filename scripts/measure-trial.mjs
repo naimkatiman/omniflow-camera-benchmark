@@ -59,6 +59,8 @@ async function replayFrames() {
 
 /** The relay's own alert rule (omniflow-sites live/worker.mjs observe()): a queue of two or more with someone in the passage. */
 const spills = (f) => f.queueCount >= 2 && f.passageCount >= 1
+/** How long the relay wants that to last before it raises its alert (the same file, HOLD_MS), seconds. */
+const RELAY_HOLD_S = 3
 
 async function measure() {
   const replay = await replayFrames()
@@ -110,7 +112,9 @@ async function measure() {
     label, measuredBy: 'scripts/measure-trial.mjs --run', date: day(Date.now()), network: 'unspecified',
     sent: replay.frames.length, acknowledged: times.length, rttMs: spreadOf(times),
     // Both times are the relay's clock: from the first sample of the spill it accepted to the alert it raised.
-    alert: seen !== null && firstSpillAt !== null ? { shownToViewer: true, afterS: Math.round((seen - firstSpillAt) / 100) / 10 } : { shownToViewer: false, afterS: null },
+    alert: seen !== null && firstSpillAt !== null
+      ? { shownToViewer: true, afterS: Math.round((seen - firstSpillAt) / 100) / 10, holdS: RELAY_HOLD_S }
+      : { shownToViewer: false, afterS: null, holdS: RELAY_HOLD_S },
   }
 }
 

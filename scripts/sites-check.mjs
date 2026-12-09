@@ -67,9 +67,10 @@ if (!live) {
 // Two displays since 9 December: the simulation (the store twin) and the dashboard. The camera evidence and the mobile
 // trial are in the switcher as the evidence behind them; concourse, console and analysis are out of the navigation.
 const PAGES = [
-  // 435 since round 4: the first screen keeps its count (the three chips got shorter, each card gained its medians);
-  // the evidence band under it grew by the measured relay run, the camera frame's key and the benefit figures.
-  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 435 },
+  // 505 since round 4: the first screen gained the typical-of-30 line, each card's typical figures and each action's
+  // checked outcome; the evidence band under it grew by the measured relay run, the camera frame's key, the video
+  // column of the link table and the benefit figures.
+  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 505 },
 ]
 // The twin is a built app: it is checked only against the published site.
 if (live) PAGES.push({ key: 'twin', url: `${origin.twin}/`, limit: 80 })

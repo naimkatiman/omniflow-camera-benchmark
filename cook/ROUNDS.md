@@ -126,6 +126,18 @@ Defects: 1280x720 puts the chart's lower half and the button below the fold; 192
 Own look (not decisive): tidy and on-brand, and it answers "how much" but not "what is this". The judges are right.
 Next (dashboard round 2): one sentence that says what OmniFlow does and the result; units and meaning on every number; cards become the measure switch; 30 runs as 30 pips; the chart ends at each card's number with labelled line ends; three desktop sizes without scroll. Twin sync: ?autopilot=1, run ends at 30:00, labels. Brief: cook/briefs/dashboard2.md.
 
+## Dashboard round 2 (9 Dec 15:45)
+
+Screens: cook/sites/s04/ (30 dashboard captures; the verifier was cut off before the twin captures and the sheets) | Twin commits: 40a5ca7 (run ends at 30:00, ?autopilot=1), 1cd07b0 (label), 6563768 (page), c3f7b99 (recorder), fb27c75 (notes, captures) | local, not pushed
+Live: twin Worker version 3bc789bd from fb27c75. `one address check passed`. Followed live: the dashboard's button leads to /?autopilot=1&autostart=1, the twin opens with Autopilot on, no intro card, clock 0:06 then 0:19 six seconds later, 0 console errors.
+State: one sentence built from the data ("OmniFlow alerts staff before queues block the store. In a simulated 30-minute sale surge, the walkway was blocked 77% less and 16% more shoppers were served."); what was held the same; four cards that are the measure switch, each with its unit, the pair in words, the change in words and 30 pips; the chart of the chosen measure so far, ending at the card's number, lines named at their ends, gap shaded, marks 1 to 3 at the twin's moments (10:32, 14:31, 18:37); "What OmniFlow did"; the button.
+Measured in the clean checkout at fb27c75: tsc exit 0; 424 of 424 tests; `check: public/dashboard/surge.json matches the engine (16692 bytes, 106.7s)`; build; assembly of 36 files. Twin sync builder, full play of seed 7 on autopilot at 60x: clock "30:00 / 30:00", walkway 7:03 against 1:38 (-77%), checkout 1:03 against 0:38 (-39%), fitting 2:56 against 1:35 (-46%), over capacity 33:12 against 27:56, served 121 against 140: equal to runComparison(7). Root cause of the old overshoot: advance() stepped min(wallDt x speed, 2) without capping at the time left (src/state/store.ts, then line 224).
+Measured by the builder: no scroll at 1280x720, 1440x900, 1920x1080; smallest text 13 px; 15 keyboard stops, none without a focus ring; marks stay after a resize; failed load shows one message and Retry. Words at first load 188 (145 without bare numbers), over the 150 set for the round.
+Not scored: the session ended while the verifier ran, so no critic or first-look judge saw round 2. Round 3 is judged instead.
+Left as it was: the twin's Headline keeps "Served" ("Shoppers served" ran out of its card at 1440), and the Compare legend and table header say "Without" (the full name wrapped at 390).
+Own look (not decisive): the first screen now answers what, how much, one run or thirty, simulated. It does not show where the AI or the 5G is.
+Next (dashboard round 3): evidence for every judging criterion. Brief: cook/briefs/dashboard3.md.
+
 ## Decisions (9 December)
 
 - 00:20 Published the first rebuild even though it scores 6 to 8: it passes the sync check, replaces three different looks, and the deadline is 10 December noon. Later rounds replace it.
@@ -155,3 +167,11 @@ Next (dashboard round 2): one sentence that says what OmniFlow does and the resu
 - 13:15 The twin's Compare panel keeps its '30 runs' button for now (assumption 18). The audit rates it the top duplicate of the dashboard, but removing it reaches into the harness files that hold unpublished round 5 work, and it removes a working feature from the display the owner called good enough. Waits for the owner's word.
 - 13:15 Dashboard word limit raised from 110 to 150: both first-look judges asked for units, the meaning of each number and one sentence on what OmniFlow does.
 - 13:15 The deck session was not messaged about the two displays: the owner did not ask for a message to be sent. It is in the report to the owner instead.
+- 15:05 The session restarted at about 13:45; the round 2 run stopped with both builders finished and the verifier half-way, and the dev server stopped. Ultracode is off, so builders and judges are single agents from here.
+- 15:10 The owner pasted an audit of the live site (verdict: credible Top 10; four changes in priority order) and then wrote: 'cover all these', followed by the judging criteria: problem-solution fit 20%, AI use 15%, 5G integration 15%, working prototype and demo 35%, practical benefit and sustainability 10%, presentation 5%. Read as: the two displays must show evidence for each criterion, and the audit's points for the site are to be done.
+- 15:15 Audit point 1 (the button must reproduce the result): the twin opens on autopilot from the button (live at 15:45) and gets ?at=<seconds> so the button lands 30 s before the walkway alert (5dae0c9, tests first: 'expected +0 to be 1040' before, 5 of 5 after).
+- 15:20 Audit point 2 (camera evidence and mobile trial beside the result) outranks 'only 2 main display' where they differ (assumption 19): the switcher lists four tiles, the two displays first, then Camera evidence and Mobile trial; the dashboard gets AI, 5G and benefit evidence. Concourse, Console and Checkout analysis stay unlinked.
+- 15:20 5G evidence on the dashboard is the engine's own link model: the same run on each link profile and the age of the counts on each, with the engine's provenance text shown. Nothing is presented as a measured 5G result; the handset trial is the owner's to run (assumption 20).
+- 15:20 AI evidence is the camera test already in the repo (public/analysis/results.json, key camera), copied into surge.json by the recorder, weak spot included.
+- 15:20 Audit point 4 (the deck's order) is the deck session's. Not touched and not messaged; reported to the owner.
+- 15:25 Dashboard word limit is 260 for the whole page, which now scrolls to an evidence band. The first screen gains no words: three proof chips replace the 'Same in both runs' line.

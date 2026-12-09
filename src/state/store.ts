@@ -33,6 +33,9 @@ const DEFAULT_SEED = Number(params.get('seed') ?? 7)
 const DEFAULT_AUTOPILOT = params.get('autopilot') === '1'
 /** ?at=1040 opens the run at that simulated second (the dashboard's button opens it just before an alert). Anything that is not a time means the start. */
 const START_AT_S = Math.max(0, Number(params.get('at')) || 0)
+/** ?stage=staff opens with that stage's device card up (the dashboard's button opens on the staff phone). Anything that is not a stage means the overview. */
+const STAGE_IDS: readonly StageId[] = ['enter', 'browse', 'fit', 'pay', 'staff']
+const DEFAULT_STAGE: StageId | null = STAGE_IDS.find((id) => id === params.get('stage')) ?? null
 
 interface Live { main: Sim | null; shadow: Sim | null; mainSnap: Snapshot; shadowSnap: Snapshot; lastUiPush: number }
 
@@ -157,7 +160,7 @@ export const useApp = create<AppState>((set, get) => {
     speed: 10,
     autopilot: DEFAULT_AUTOPILOT,
     compare: false,
-    stage: null,
+    stage: DEFAULT_STAGE,
     theme: 'cny',
     link: '5g',
     spillThreshold: 2,

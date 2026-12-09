@@ -72,6 +72,26 @@ describe('address', () => {
     expect(late.liveSnapshot('main').timeS).toBe(late.liveSnapshot('main').durationS)
   })
 
+  it('opens on the staff phone with ?stage=staff, and still ends on the full run\'s figures', async () => {
+    const { useApp, liveSnapshot } = await loadStore('?autopilot=1&autostart=1&at=1037&stage=staff')
+    expect(useApp.getState().stage).toBe('staff')
+    expect(liveSnapshot('main').timeS).toBe(1037)
+    useApp.getState().setSpeed(60)
+    for (let last = -1; liveSnapshot('main').timeS !== last;) {
+      last = liveSnapshot('main').timeS
+      useApp.getState().advance(1 / 30)
+    }
+    // On autopilot the simulated staff answer their own phones, so the phone on screen changes nothing in the run.
+    const engine = runComparison(7)
+    expect(liveSnapshot('main').metrics).toEqual(engine.omniflow.metrics)
+    expect(liveSnapshot('shadow').metrics).toEqual(engine.baseline.metrics)
+  })
+
+  it('ignores a ?stage= that is not a stage', async () => {
+    const { useApp } = await loadStore('?stage=roof')
+    expect(useApp.getState().stage).toBe(null)
+  })
+
   it('opens on manual, not started, with no address options', async () => {
     const { useApp, liveSnapshot } = await loadStore('')
     const s = useApp.getState()

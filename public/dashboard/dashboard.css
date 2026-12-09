@@ -1094,7 +1094,7 @@ body[data-state='failed'] .db {
   outline-offset: 3px;
 }
 .ev-bars .ev-bar {
-  grid-template-columns: 6.6em minmax(0, 1fr) 5.6em;
+  grid-template-columns: 6.6em minmax(0, 1fr) 6.2em;
   row-gap: 2px;
 }
 /* The re-run with the camera's error: one bar a count scale, the track is the figure without OmniFlow. */
@@ -1276,6 +1276,13 @@ td.ev-links__video.is-none {
   flex: 0 1 auto;
   max-width: 46ch;
 }
+/* What a benefit figure is for: people, resource use, the environment. On its own line over the figure. */
+.ev-stat__cat {
+  flex-basis: 100%;
+  font-size: var(--fs-ev);
+  font-weight: 700;
+  color: var(--system);
+}
 .db-tip__line {
   white-space: nowrap;
 }
@@ -1387,11 +1394,6 @@ td.ev-links__video.is-none {
 .ev-links .ev-short {
   display: none;
 }
-/* A second block under the first in the same column: ruled off, so its tag is not read as the first one's. */
-.ev-sub--next {
-  padding-top: 12px;
-  border-top: 1px dashed var(--ink-faint);
-}
 .ev-runs,
 .ev-run {
   display: flex;
@@ -1421,6 +1423,318 @@ td.ev-links__video.is-none {
   color: var(--ink-soft);
 }
 
+/* A block that runs the width of a two-column card. */
+.ev-span {
+  grid-column: 1 / -1;
+}
+/* Bars with longer names: an action, an outage, a manager's delay. */
+.ev-bars--wide .ev-bar {
+  grid-template-columns: 11em minmax(0, 1fr) 5.6em;
+}
+.ev-bar__fill.is-worse,
+.ev-bar__fill.is-over {
+  background: var(--worse);
+}
+/* The capacity of a zone, as a mark across its track. */
+.ev-bar__cap {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+/* The problem card: the problem and who it affects beside the late manager's rows, the space at the peak under both. */
+.ev-problem {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 14px 32px;
+  align-items: start;
+}
+.ev-problem .ev-space {
+  grid-column: 1 / -1;
+}
+.ev-rerun--side {
+  grid-column: auto;
+  padding-top: 0;
+  border-top: 0;
+}
+.ev-lead {
+  margin: 0;
+  font-size: calc(var(--fs-ev) + 3px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.ev-who {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-ev);
+}
+.ev-who li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding-left: 12px;
+  border-left: 3px solid var(--system);
+}
+.ev-who__name {
+  font-weight: 700;
+}
+.ev-who__text {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-zones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px 32px;
+}
+.ev-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.ev-zone .ev-bars {
+  gap: 8px;
+}
+.ev-zone .ev-bar {
+  grid-template-columns: 4.6em minmax(0, 1fr) 2.2em;
+}
+.ev-zone__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  font-size: var(--fs-ev);
+  font-weight: 700;
+}
+.ev-zone__m2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* A flow of boxes and arrows: across on a wide screen, down on a narrow one. */
+.ev-flowwrap {
+  min-width: 0;
+}
+.ev-flow {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ev-flow--down {
+  display: none;
+  max-width: 440px;
+}
+.ev-flow__box {
+  fill: var(--paper);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.ev-flow__name {
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+.ev-flow__sub {
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--ink-soft);
+}
+.ev-flow__arrow,
+.ev-flow__head {
+  fill: none;
+  stroke: var(--system);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ev-flow__fig {
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--ink-soft);
+}
+.ev-flow__fig.is-lead {
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+/* The AI card's three steps, in the sheet's words, with an arrow between each. */
+.ev-aiflow {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.ev-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.ev-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -22px;
+  width: 9px;
+  height: 9px;
+  border-top: 2px solid var(--system);
+  border-right: 2px solid var(--system);
+  transform: translateY(-50%) rotate(45deg);
+}
+.ev-step__name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: calc(var(--fs-ev) + 1px);
+  font-weight: 700;
+}
+.ev-step__name svg {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+.ev-step__what {
+  margin: 0;
+  font-size: var(--fs-ev);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-step__fig {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-step .ev-bar {
+  grid-template-columns: 8.6em minmax(0, 1fr) 2em;
+}
+.ev-recs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-ev);
+}
+.ev-recs li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.ev-recs__act {
+  font-weight: 700;
+}
+.ev-recs__act::before {
+  content: '\2192\00a0';
+  color: var(--system);
+}
+
+/* The prototype card: the user flow across the top, the verdicts and the changed conditions under it. */
+.ev-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px 32px;
+  align-items: start;
+}
+.ev-jumps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-jump {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 15px;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+.ev-jump:hover {
+  border-color: var(--system);
+  box-shadow: 0 0 0 1px var(--system);
+}
+.ev-jump:focus-visible {
+  outline: 2px solid var(--system);
+  outline-offset: 2px;
+}
+.ev-jump__name {
+  font-size: var(--fs-ev);
+  font-weight: 700;
+}
+.ev-jump__how {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-jump__val {
+  font-size: calc(var(--fs-ev) + 5px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ev-jump .db-chip__go {
+  width: 15px;
+  height: 15px;
+}
+
+/* Five chips on one row of a 1280 px window: a little less room round each. */
+@media (min-width: 1001px) and (max-width: 1360px) {
+  .db-proof {
+    gap: 6px;
+  }
+  .db-chip {
+    gap: 7px;
+    padding-right: 10px;
+  }
+}
+
+/* A wide window shows the flows across; below it they run down the card. */
+@media (max-width: 1180px) {
+  .ev-flow--across {
+    display: none;
+  }
+  .ev-flow--down {
+    display: block;
+  }
+}
+
 /* ------------------------------------------------------------------ narrower windows */
 @media (max-width: 1180px) {
   :root {
@@ -1442,8 +1756,26 @@ td.ev-links__video.is-none {
   }
   .ev__grid,
   .ev-ai,
-  .ev-link {
+  .ev-link,
+  .ev-problem,
+  .ev-demo,
+  .ev-steps {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .ev-steps {
+    gap: 26px;
+  }
+  /* The arrow between two steps points down when they stack. */
+  .ev-step:not(:last-child)::after {
+    top: auto;
+    right: auto;
+    bottom: -19px;
+    left: 24px;
+    transform: rotate(135deg);
+  }
+  .ev-rerun--side {
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
   }
   .ev-link:not(.is-solo) .ev-block + .ev-block {
     margin-left: 0;
@@ -1529,6 +1861,9 @@ td.ev-links__video.is-none {
   }
   .ev-card {
     padding: 14px 12px;
+  }
+  .ev-bars--wide .ev-bar {
+    grid-template-columns: 7.4em minmax(0, 1fr) 4.4em;
   }
   /* The link table on a phone: the names get the width, and each age is its number without the bar. */
   th.ev-links__age,
@@ -1664,6 +1999,71 @@ td.ev-links__video.is-none {
   .db-watch {
     height: 56px;
     font-size: 19px;
+  }
+}
+
+/* Measured 5G datasets (public/dashboard/5g-dataset.json) and two-column benefit footer. */
+.ev-5g__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.ev-5g__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.ev-5g__head {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.ev-5g__big {
+  margin: 0;
+  font-size: clamp(18px, 1.4vw, 22px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.ev-5g__detail {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.ev-5g__cite {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--system);
+  text-decoration: none;
+}
+.ev-5g__cite:hover {
+  text-decoration: underline;
+}
+.ev-benefit-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 32px;
+}
+.ev-benefit-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+@media (max-width: 1000px) {
+  .ev-5g__grid,
+  .ev-benefit-foot {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

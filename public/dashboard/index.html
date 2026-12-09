@@ -67,25 +67,32 @@
   </div>
 
   <!--
-    The evidence under the first screen, one card per judging criterion the run alone cannot show. The camera card
-    is a real test on public footage (solid ink tag) with the test's own annotated frame. The link card has two
-    blocks, each with its own tag: the live relay as measured (trial.json), and the twin's simulated link profiles.
-    The benefit card is the twin's simulation (dashed tag, as the Simulation pill in the top bar). Every figure is
-    read from surge.json or trial.json.
+    The evidence under the first screen: five cards in the order of the organiser's scoring sheet, each titled with
+    its row's name. Each block inside carries its own tag: solid ink is measured (the camera test on public footage,
+    the live relay in trial.json), a dashed outline is the twin's simulation, as the Simulation pill in the top bar.
+    A card that holds both kinds has a plain tag. Every figure is read from surge.json or trial.json.
   -->
   <section class="ev" id="evidence" aria-labelledby="ev-h">
     <h2 class="ev__head" id="ev-h"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>Evidence</h2>
     <div class="ev__grid">
+      <article class="ev-card of-card" id="ev-problem" aria-labelledby="ev-problem-h">
+        <header class="ev-card__head"><span class="ev-tag ev-tag--sim">Problem</span><h3 class="ev-card__title" id="ev-problem-h">Problem fit and user understanding</h3></header>
+        <div class="ev-card__body ev-problem" id="ev-problem-body"></div>
+      </article>
       <article class="ev-card of-card" id="ev-ai" aria-labelledby="ev-ai-h">
-        <header class="ev-card__head"><span class="ev-tag ev-tag--measured">AI</span><h3 class="ev-card__title" id="ev-ai-h">Camera model</h3></header>
+        <header class="ev-card__head"><span class="ev-tag ev-tag--plain">AI</span><h3 class="ev-card__title" id="ev-ai-h">Meaningful AI use</h3></header>
         <div class="ev-card__body ev-ai" id="ev-ai-body"></div>
       </article>
       <article class="ev-card of-card" id="ev-link" aria-labelledby="ev-link-h">
-        <header class="ev-card__head"><span class="ev-tag ev-tag--plain">5G</span><h3 class="ev-card__title" id="ev-link-h">Counts over the link</h3></header>
+        <header class="ev-card__head"><span class="ev-tag ev-tag--plain">5G</span><h3 class="ev-card__title" id="ev-link-h">Purposeful 5G integration</h3></header>
         <div class="ev-card__body ev-link" id="ev-link-body"></div>
       </article>
+      <article class="ev-card of-card" id="ev-demo" aria-labelledby="ev-demo-h">
+        <header class="ev-card__head"><span class="ev-tag ev-tag--sim">Prototype</span><h3 class="ev-card__title" id="ev-demo-h">Working prototype, usability and demonstration</h3></header>
+        <div class="ev-card__body ev-demo" id="ev-demo-body"></div>
+      </article>
       <article class="ev-card of-card" id="ev-benefit" aria-labelledby="ev-benefit-h">
-        <header class="ev-card__head"><span class="ev-tag ev-tag--sim">Benefit</span><h3 class="ev-card__title" id="ev-benefit-h">Same staff, earlier action</h3></header>
+        <header class="ev-card__head"><span class="ev-tag ev-tag--sim">Benefit</span><h3 class="ev-card__title" id="ev-benefit-h">Practical benefit and sustainability</h3></header>
         <div class="ev-card__body" id="ev-benefit-body"></div>
       </article>
     </div>

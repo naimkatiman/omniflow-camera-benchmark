@@ -3,6 +3,7 @@ import { useApp } from '../../state/store'
 import type { Snapshot } from '../../sim/types'
 import { previewShadow, previewSnapshot } from '../dev/preview'
 import { STAGES } from './copy'
+import { TICK_MS, starved } from './ticked'
 
 /** The main arm's latest snapshot (refreshed about 8 times a second by the store). */
 export function useSnap(): Snapshot {
@@ -18,7 +19,6 @@ function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-const TICK_MS = 320
 const easeOut = (k: number): number => 1 - (1 - k) ** 3
 
 /**
@@ -28,17 +28,25 @@ const easeOut = (k: number): number => 1 - (1 - k) ** 3
 export function useTicked(target: number): number {
   const [shown, setShown] = useState(target)
   const shownRef = useRef(target)
+  /** When a tick was first asked for that no frame has drawn yet. */
+  const waitingSince = useRef<number | null>(null)
   useEffect(() => {
     const from = shownRef.current
-    if (from === target) return
-    if (prefersReducedMotion()) {
+    if (from === target) {
+      waitingSince.current = null
+      return
+    }
+    const start = performance.now()
+    if (prefersReducedMotion() || starved(waitingSince.current, start)) {
+      waitingSince.current = null
       shownRef.current = target
       setShown(target)
       return
     }
-    const start = performance.now()
+    waitingSince.current ??= start
     let frame = 0
     const step = (now: number): void => {
+      waitingSince.current = null
       const k = Math.min(1, (now - start) / TICK_MS)
       const v = from + (target - from) * easeOut(k)
       shownRef.current = v

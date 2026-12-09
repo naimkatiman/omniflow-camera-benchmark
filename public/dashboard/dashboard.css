@@ -1383,6 +1383,10 @@ td.ev-links__video.is-none {
   height: 22px;
   padding: 0 8px;
 }
+/* The short form of a column head: only where a phone swaps it in (see the narrow rules). */
+.ev-links .ev-short {
+  display: none;
+}
 /* A second block under the first in the same column: ruled off, so its tag is not read as the first one's. */
 .ev-sub--next {
   padding-top: 12px;
@@ -1545,6 +1549,14 @@ td.ev-links__video.is-none {
   .ev-links thead th {
     vertical-align: bottom;
   }
+  /* Short column heads, and the outage row without its note: the sentence under the table says what it cost. */
+  .ev-links .ev-long,
+  .ev-links__note {
+    display: none;
+  }
+  .ev-links .ev-short {
+    display: inline;
+  }
   /* A phone shows the half of the picture with the boxes, at a size the boxes can be seen. */
   .ev-shot__img {
     aspect-ratio: 4 / 3;
@@ -1557,6 +1569,8 @@ td.ev-links__video.is-none {
   :root {
     --peek: 38px;
     --fs-chg: 15px;
+    /* Wide enough for an alert's name and its two times on one line. */
+    --side: 336px;
   }
   .db {
     padding-top: var(--gap);

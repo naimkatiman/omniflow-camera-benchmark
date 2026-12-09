@@ -374,20 +374,22 @@ function cardLink(d) {
     ? `The alerts work on every link. ${all.join(' and ')} also carries live video from all ${cams} cameras, so an uncertain count is checked by eye; without it someone walks over to look.`
     : 'The alerts work on every link; none carries live video from every camera.'
   const sub = (prov, word, text) => h('p', { class: 'ev-sub' }, h('span', { class: `ev-tag ev-tag--${prov}`, text: word }), text)
+  const both = (long, short) => [h('span', { class: 'ev-long', text: long }), h('span', { class: 'ev-short', 'aria-hidden': 'true', text: short })]
   const simulated = h('div', { class: 'ev-block' },
     sub('sim', 'Simulated', 'Same run, each link'),
     h('table', { class: 'ev-links' },
       h('thead', null, h('tr', null,
         h('td'),
-        h('th', { scope: 'col', class: 'ev-links__age' }, 'Slowest count, seconds late'),
-        hasVideo ? h('th', { scope: 'col', class: 'ev-links__video', text: 'Live video, cameras' }) : null,
-        h('th', { scope: 'col', class: 'ev-links__walk', text: 'Walkway blocked' }))),
+        // A phone has room for one or two words a column (dashboard.css swaps the spans).
+        h('th', { scope: 'col', class: 'ev-links__age' }, both('Slowest count, seconds late', 'Slowest count, s')),
+        hasVideo ? h('th', { scope: 'col', class: 'ev-links__video' }, both('Live video, cameras', 'Live video')) : null,
+        h('th', { scope: 'col', class: 'ev-links__walk' }, both('Walkway blocked', 'Blocked')))),
       h('tbody', null, body)),
     h('p', { class: 'ev-say' }, videoSay ? `${videoSay} ${say}` : say))
   const body2 = $('ev-link-body')
   body2.classList.toggle('is-solo', !d.trial)
   body2.replaceChildren(
-    d.trial ? measuredRelay(d.trial) : null,
+    d.trial ? measuredRelay(d.trial, d.inputs?.sensing?.everyS) : null,
     simulated,
     h('footer', { class: 'ev-foot' },
       h('a', { class: 'ev-go', href: 'https://omniflow.m-naim.workers.dev/trial/', text: 'Mobile trial' }),
@@ -395,7 +397,7 @@ function cardLink(d) {
 }
 
 /** The measured block of the link card: each run of the live relay that scripts/measure-trial.mjs recorded. */
-function measuredRelay(trial) {
+function measuredRelay(trial, readingEveryS) {
   const ms = (v) => String(Number(v.toFixed(1)))
   const when = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
   const stat = (big, label) => h('div', { class: 'ev-stat', 'aria-hidden': 'true' },
@@ -428,7 +430,8 @@ function measuredRelay(trial) {
     },
     stat(`${sim.delivered} of ${sim.sent}`, 'counts delivered'),
     stat(`${ms(sim.oneWayMs.median)} ms`, `median one-way delay, ${ms(sim.oneWayMs.min)} to ${ms(sim.oneWayMs.max)} ms`),
-    h('p', { class: 'ev-say', 'aria-hidden': 'true', text: `The model assumes a ${sim.model.rttMs} ms round trip, ${sim.model.jitterMs} ms jitter, ${loss(sim.model)}.` })),
+    // Milliseconds here, seconds in the table beside it: a count's age there is mostly the wait for the next reading.
+    h('p', { class: 'ev-say', 'aria-hidden': 'true', text: `The model assumes a ${sim.model.rttMs} ms round trip, ${sim.model.jitterMs} ms jitter, ${loss(sim.model)}.${Number.isFinite(readingEveryS) ? ` The table’s seconds also count the wait between readings, ${readingEveryS === 1 ? 'one a second' : `one every ${secs(readingEveryS)} s`}.` : ''}` })),
   ] : []
   const pending = onFiveG ? null : h('p', { class: 'ev-pending', text: 'A phone on a 5G network: not yet tested.' })
   return h('div', { class: 'ev-block' },
@@ -505,7 +508,7 @@ function cardBenefit(d) {
     const video = main.bytesVideoEquivalent
     const cams = Math.round((video * 8) / (d.durationS * d.links.videoMbpsPerCamera * 1e6))
     // The workings beside the figure: what the counts weighed, and what the same half hour of video would.
-    kids.push(stat(`${Math.round(video / counts).toLocaleString('en')}×`, `less data: ${bytes(counts)} of counts, against ${bytes(video)} for video from ${cams} cameras at ${d.links.videoMbpsPerCamera} Mbps (estimate)`,
+    kids.push(stat(`${Math.round(video / counts).toLocaleString('en')}×`, `less data: ${bytes(counts)} of counts in the ${min}-minute run, against ${bytes(video)} for video from ${cams} cameras at ${d.links.videoMbpsPerCamera} Mbps (estimate)`,
       `Counts sent ${bytes(counts)}, against ${bytes(video)} of video, an estimate: ${Math.round(video / counts)} times less`,
       [`${bytes(counts)} of counts: ${main.messagesSent.toLocaleString('en')} messages in ${min} minutes`,
         `${bytes(video)} of video, estimated: ${cams} cameras at ${d.links.videoMbpsPerCamera} Mbps each`]))
@@ -911,11 +914,11 @@ function actionsList(d, onMark) {
     h('span', { class: 'db-act__num', 'aria-hidden': 'true', text: String(k + 1) }),
     h('span', { class: 'db-act__body' },
       // Both moments, as the twin's timeline marks both: when the alert was raised and when the action took effect.
-      // A short screen has room for the two clock times only (dashboard.css swaps the spans); the list's title carries
-      // their key there, "alert → acted".
+      // A short screen has room for the two times only, in the same minutes and seconds (dashboard.css swaps the
+      // spans); the list's title carries their key there, "alert → acted".
       h('span', { class: 'db-act__time' },
         h('span', { class: 'db-act__long', text: `Alert ${intoRun(a.raisedS)}, acted ${intoRun(a.actionedS)}` }),
-        h('span', { class: 'db-act__short', 'aria-hidden': 'true', text: `${mmss(a.raisedS)} → ${mmss(a.actionedS)}` })),
+        h('span', { class: 'db-act__short', 'aria-hidden': 'true', text: `${intoRun(a.raisedS)} → ${intoRun(a.actionedS)}` })),
       h('span', { class: 'db-act__alert', text: a.alert }),
       h('span', { class: 'db-act__name' }, h('span', { class: 'db-act__arrow', 'aria-hidden': 'true' }), a.actionName,
         // The engine's own check of the action, two minutes before against two after, in the twin's words.

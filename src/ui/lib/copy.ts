@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import type { ActionId, Confidence, Incident, IncidentStatus, Measure, StaffTask, StageId } from '../../sim/types'
 import { STORE_CAPACITY, ZONES } from '../../sim/layout'
-import { FORECAST, RULES } from '../../sim/params'
+import { DEFAULT_SPILL_THRESHOLD, FORECAST, RULES } from '../../sim/params'
 import { LANES_SHORT_RULE, RULE_INFO, STAFF_RULE_NAME } from '../../sim/rules'
 import { mmss } from './format'
 
@@ -67,7 +67,6 @@ const STORE_FORECAST_MIN = Number(/_(\d+)min$/.exec(RULE_INFO.enter.name)?.[1])
  * changes the key and the words with it.
  */
 const RULE_WORDS: Record<string, string> = {
-  [RULE_INFO.pay.name]: `Queue in the walkway for ${RULES.pay.onS} s`,
   // Either forecast counts: the chance of a spill, or the roll-out with nothing done (ruleNameOf).
   [RULE_INFO.lane.name]: `Queue forecast to reach the walkway within ${FORECAST.spillHorizonS / 60} min`,
   [LANES_SHORT_RULE]: `Queue of ${RULES.lane.queueAt}+ and too few lanes for ${RULES.lane.onS} s`,
@@ -77,8 +76,13 @@ const RULE_WORDS: Record<string, string> = {
   [STAFF_RULE_NAME]: `Task not accepted in ${RULES.staff.acceptWithinS} s`,
 }
 
-/** The rule that raised an alert, in words; null for a rule name this file does not know. */
-export function ruleWords(rule: string): string | null {
+/**
+ * The rule that raised an alert, in words; null for a rule name this file does not know. The walkway rule counts
+ * from a number of people that the "Alert at" control sets (spillAt in src/sim/rules.ts, never under 1): pass the
+ * run's own setting, or the words name the engine's default.
+ */
+export function ruleWords(rule: string, spillThreshold: number = DEFAULT_SPILL_THRESHOLD): string | null {
+  if (rule === RULE_INFO.pay.name) return `${Math.max(1, spillThreshold)}+ queuing in the walkway for ${RULES.pay.onS} s`
   return RULE_WORDS[rule] ?? null
 }
 

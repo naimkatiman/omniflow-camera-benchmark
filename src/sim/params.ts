@@ -288,6 +288,12 @@ export const FORECAST = {
  * Alert rules. Every number here is a design starting point, shown as
  * tunable: none is a sourced or validated threshold.
  */
+/**
+ * How many of the queue must stand in the walkway before the walkway rule counts it, unless a run sets its own
+ * (SimConfig.spillThreshold, the twin's "Alert at" control). One person there already narrows the walkway (design).
+ */
+export const DEFAULT_SPILL_THRESHOLD = 2
+
 export const RULES = {
   /** A symptom that drops out for less than this is still the same episode, seconds. */
   graceS: 3,

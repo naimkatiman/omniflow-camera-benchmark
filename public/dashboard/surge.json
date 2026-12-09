@@ -124,7 +124,7 @@
         "area": "W",
         "place": "Checkout",
         "rule": "queue_in_walkway_10s",
-        "ruleWords": "Queue in the walkway for 10 s",
+        "ruleWords": "2+ queuing in the walkway for 10 s",
         "alert": "Queue blocks walkway",
         "status": "cleared",
         "action": "reorganise_queue",
@@ -308,6 +308,7 @@
       "none": {
         "walkwayAlertS": 1067,
         "actionedS": 1117,
+        "floorChecks": 0,
         "walkwayBlockedS": 97.5
       },
       "levels": [
@@ -316,6 +317,7 @@
           "walkwayAlertS": 1071,
           "actionedS": 1121,
           "withheld": false,
+          "floorChecks": 0,
           "walkwayBlockedS": 101.5
         },
         {
@@ -323,6 +325,7 @@
           "walkwayAlertS": null,
           "actionedS": null,
           "withheld": null,
+          "floorChecks": 9,
           "walkwayBlockedS": 281.75
         },
         {
@@ -330,6 +333,7 @@
           "walkwayAlertS": 1261,
           "actionedS": 1309,
           "withheld": false,
+          "floorChecks": 6,
           "walkwayBlockedS": 287.5
         },
         {
@@ -337,6 +341,7 @@
           "walkwayAlertS": 1059,
           "actionedS": 1223,
           "withheld": true,
+          "floorChecks": 1,
           "walkwayBlockedS": 203.5
         }
       ]
@@ -619,6 +624,75 @@
       "effectS": 44,
       "totalS": 60
     }
+  },
+  "forecast": {
+    "about": "For every alert in the 30 OmniFlow runs whose recommended action was taken, the queue or head count the twin forecast for the end of its 5-minute look-ahead against the true count the same simulated run then reached at that moment, within 2 people counting as close. A consistency check, not a measure of forecast accuracy: the forecast is a copy of the same simulated store with the same random draws, so it meets the same shoppers, and the difference comes only from when staff really decided and accepted and from other alerts acted on meanwhile. Not scored against a real store.",
+    "seeds": 30,
+    "horizonS": 300,
+    "n": 103,
+    "excluded": 0,
+    "medianAbsError": 1,
+    "within": {
+      "tolerance": 2,
+      "count": 88
+    },
+    "bias": 0,
+    "byAlert": [
+      {
+        "alert": "Zone A blocked",
+        "measure": "People in zone A",
+        "n": 31,
+        "medianPredicted": 27,
+        "medianRealised": 27,
+        "medianAbsError": 0,
+        "withinCount": 25
+      },
+      {
+        "alert": "Long fitting queue",
+        "measure": "Fitting queue",
+        "n": 20,
+        "medianPredicted": 11.5,
+        "medianRealised": 11.5,
+        "medianAbsError": 0,
+        "withinCount": 20
+      },
+      {
+        "alert": "Queue will reach walkway",
+        "measure": "Checkout queue",
+        "n": 19,
+        "medianPredicted": 5,
+        "medianRealised": 5,
+        "medianAbsError": 1,
+        "withinCount": 17
+      },
+      {
+        "alert": "Queue blocks walkway",
+        "measure": "Checkout queue",
+        "n": 18,
+        "medianPredicted": 8.5,
+        "medianRealised": 9,
+        "medianAbsError": 1,
+        "withinCount": 14
+      },
+      {
+        "alert": "Nearing capacity",
+        "measure": "People in the store",
+        "n": 10,
+        "medianPredicted": 71,
+        "medianRealised": 72,
+        "medianAbsError": 1,
+        "withinCount": 7
+      },
+      {
+        "alert": "Long checkout wait",
+        "measure": "Checkout queue",
+        "n": 5,
+        "medianPredicted": 11,
+        "medianRealised": 11,
+        "medianAbsError": 1,
+        "withinCount": 5
+      }
+    ]
   },
   "space": {
     "about": "The charted run, without and with OmniFlow: the most people each zone held (its true count) and the longest checkout line, read every 10 s of the run; floor area per person at that peak; the line in metres at one place every 0.75 m; people through the store by the end. Simulated.",

@@ -77,8 +77,12 @@ const PAGES = [
   // blocks read surge.json's ledger, space and outage sweep (978 words with the recorded keys), after the simulated
   // 5G relay block and other repeated lines were cut. 1200 since 10 December (rubric final): added the three real
   // measured 5G datasets (5g-dataset.json: Ookla H1 2026 U Mobile 5G, IFIP 2024, SIGCOMM 2022), the three brief
-  // failure checks, and the labelled Malaysia retail cooling sustainability hypothesis (1169 words).
-  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 1200 },
+  // failure checks, and the labelled Malaysia retail cooling sustainability hypothesis (1169 words). 1250 since
+  // round 14: an overclaim audit of the published page asked for what each figure rests on to be said beside it (the
+  // saving against the same advice acted on late, that forecast accuracy is not yet measured, how often staff were
+  // sent to look in each outage, that the who-list is assumed and the link settings are not measured). Those lines
+  // came to about 90 words; about 45 were cut elsewhere (1242 words).
+  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 1250 },
 ]
 // The twin is a built app: it is checked only against the published site.
 if (live) PAGES.push({ key: 'twin', url: `${origin.twin}/`, limit: 80 })

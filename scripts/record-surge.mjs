@@ -22,6 +22,9 @@
 // scale-1 camera-error runs, which are the main runs), `space` (zone peaks, the checkout line and the funnel of the
 // charted run, read at the samples it already takes), `links.outageSweep` (the outage held 10, 30, 60 and 120 s) and
 // `forecast` on each charted action whose receipt holds both predicted lines.
+//
+// The top-level `forecast` scores those forecasts: the OmniFlow arm of the 30 runs again, read at every fixed step,
+// each taken action's last predicted sample against the same measure of the same run at that moment.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
@@ -123,6 +126,7 @@ function recordLink(sim, dtS, seed, link, walkwayRule, outage = null) {
   let backfillS = null
   let wasDown = false
   const withheldIds = new Set()
+  const floorChecks = new Set()
   const steps = Math.round(run.config.durationS / dtS)
   for (let k = 1; k <= steps; k++) {
     const t = k * dtS
@@ -132,6 +136,9 @@ function recordLink(sim, dtS, seed, link, walkwayRule, outage = null) {
     // The end of the run forgets this: the engine clears `withheld` once fresh counts are back. By id, not by rule:
     // an early checkout alert becomes the walkway alert in place (src/sim/rules.ts), and may be withheld before it does.
     for (const i of now.incidents) if (i.withheld) withheldIds.add(i.id)
+    // Every time someone was sent to look at the checkout (the one action a withheld alert offers), by alert and
+    // decision time: the same alert can ask again and again, and each look keeps a member of staff from the queue.
+    for (const i of now.incidents) if (i.stage === 'pay' && i.chosen === 'verify_on_floor' && i.decidedAtS != null) floorChecks.add(`${i.id}@${i.decidedAtS}`)
     const l = now.link
     ages.push(l.ageS)
     if (l.down) wasDown = true
@@ -145,6 +152,7 @@ function recordLink(sim, dtS, seed, link, walkwayRule, outage = null) {
   return {
     end,
     withheldEver: walk ? withheldIds.has(walk.id) : false,
+    floorChecks: floorChecks.size,
     out: {
       metrics: Object.fromEntries(MEASURES.map((k) => [k, tidy(end.metrics[k])])),
       ageS: { typical: tidy(median(ages)), worst: tidy(Math.max(...ages)) },
@@ -156,6 +164,47 @@ function recordLink(sim, dtS, seed, link, walkwayRule, outage = null) {
       ...(outage ? { backfillS: tidy(backfillS) } : {}),
     },
   }
+}
+
+/**
+ * Every forecast the OmniFlow arm of one seed made, read at every fixed step. A forecast is the receipt frozen when
+ * an alert is decided (src/sim/outcome.ts receiptAt): its last predicted sample is the rule's own measure in the
+ * roll-out with the chosen action (src/sim/rollout.ts storeMetric), at the end of the roll-out that scored it, which
+ * started at the scoring's atS and ran OPTIMISER.horizonS. The same measure is read from this run at that moment.
+ * Reads the engine's state and never writes it, so the run is the main run (checked by the caller).
+ */
+function forecastRecords(sim, rules, copy, dtS, everyS, seed) {
+  const run = sim.createSim({ seed, policy: 'omniflow' })
+  const w = run.world
+  const seen = new Set()
+  const recs = []
+  const steps = Math.round(run.config.durationS / dtS)
+  for (let k = 1; k <= steps; k++) {
+    run.runTo(k * dtS)
+    for (const inc of w.control.incidents) {
+      const p = inc.pub
+      if (p.decidedAtS === null || p.receipt === null || p.chosen === null) continue
+      const key = `${p.id}@${p.decidedAtS}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const none = inc.score?.options.find((o) => o.id === 'no_action')
+      if (!none) throw new Error(`forecast: seed ${seed} ${p.id} has a receipt but no scoring`)
+      const r = p.receipt
+      recs.push({
+        inc, ruleKey: inc.rule, stage: p.stage, alert: copy.incidentTitle(p), decidedS: p.decidedAtS, chosen: p.chosen,
+        recommended: p.options.find((o) => o.recommended)?.id ?? null,
+        horizonS: (none.curve.length - 1) * everyS, endS: inc.score.atS + (none.curve.length - 1) * everyS,
+        spanS: (Math.max(2, r.predicted.length, r.noAction.length) - 1) * everyS,
+        predicted: r.predicted[r.predicted.length - 1], actionedS: null, realised: null,
+      })
+    }
+    for (const rec of recs) {
+      const p = rec.inc.pub
+      if (rec.actionedS === null && p.decidedAtS === rec.decidedS && p.actionedAtS !== null && p.actionedAtS >= rec.decidedS) rec.actionedS = p.actionedAtS
+      if (rec.realised === null && w.timeS >= rec.endS - 1e-9) rec.realised = rules.storeMetric(w, rec.ruleKey)
+    }
+  }
+  return { end: run.snapshot(), recs: recs.map(({ inc, ...rec }) => ({ id: inc.pub.id, ...rec })) }
 }
 
 /** The camera test's own result, copied: the page shows only what this file says. */
@@ -252,7 +301,7 @@ async function record() {
       const forecast = forecastOf(i.receipt, i.stage)
       return {
         id: i.id, raisedS: tidy(i.raisedAtS), decidedS: tidy(i.decidedAtS), actionedS: tidy(i.actionedAtS), clearedS: tidy(i.clearedAtS),
-        stage: i.stage, area: i.area, place: place[i.stage], rule: i.rule, ruleWords: copy.ruleWords(i.rule), alert: copy.incidentTitle(i), status: i.status,
+        stage: i.stage, area: i.area, place: place[i.stage], rule: i.rule, ruleWords: copy.ruleWords(i.rule, omni.config.spillThreshold), alert: copy.incidentTitle(i), status: i.status,
         action: i.chosen, actionName: i.chosen ? copy.ACTIONS[i.chosen].name : null, outcome,
         ...(forecast ? { forecast } : {}),
       }
@@ -295,9 +344,11 @@ async function record() {
     const SWEEP_S = [10, 30, 60, 120]
     // withheld: the walkway alert's recommendation was held back for stale counts at some point of the run.
     // actionedS: when the action on that alert took effect, the time that decides how long the walkway stays blocked.
+    // floorChecks: how many times someone was sent to look at the checkout in the run. On stale counts that is the only advice, and
+    // whoever is looking is not free to tidy the queue: why a longer outage is not always the worse one.
     const sweepRow = (r) => ({
       walkwayAlertS: r.out.walkwayAlert ? r.out.walkwayAlert.raisedS : null, actionedS: r.out.walkwayAlert ? r.out.walkwayAlert.actionedS : null,
-      withheld: r.out.walkwayAlert ? r.withheldEver : null, walkwayBlockedS: r.out.metrics.walkwayBlockedS,
+      withheld: r.out.walkwayAlert ? r.withheldEver : null, floorChecks: r.floorChecks, walkwayBlockedS: r.out.metrics.walkwayBlockedS,
     })
     const outageSweep = openAtS === null ? null : (() => {
       const { withheld, ...none } = sweepRow(fiveG)
@@ -469,6 +520,74 @@ async function record() {
       run: ledgerRun,
     }
 
+    // The forecast scored against what then happened in the same run. Each alert of the 30 OmniFlow runs whose
+    // recommended action was decided, carried a receipt and took effect: the last predicted sample against the true
+    // measure of the run at the moment that sample stands for. Within WITHIN people counts as close.
+    const WITHIN = 2
+    const everyS = params.SERIES.everyS
+    // The charted run first: the receipts read here must be the ones run.actions prints.
+    {
+      const own = forecastRecords(sim, rules, copy, params.DT_S, everyS, SEED)
+      const d = same(own.end.metrics, twin.omniflow.metrics, 'forecast.run')
+      if (d) throw new Error(`forecast: the run read step by step differs from the main run at ${d}`)
+      for (const a of actions.filter((x) => x.forecast)) {
+        const r = own.recs.filter((x) => x.id === a.id).at(-1)
+        if (!r || Math.round(r.predicted) !== a.forecast.predictedEnd || r.spanS !== a.forecast.spanS) throw new Error(`forecast: ${a.id} reads differently from run.actions`)
+        if (Math.abs(r.endS - (r.decidedS + r.spanS)) > everyS / 2 + 1e-9) throw new Error(`forecast: ${a.id} ends at ${r.endS} s, ${r.decidedS} + ${r.spanS} s on the card`)
+      }
+    }
+    const scored = []
+    let excluded = 0
+    let notTaken = 0
+    SEEDS.forEach((seed, i) => {
+      process.stderr.write(`\rforecast ${i + 1}/${SEEDS.length}   `)
+      const own = forecastRecords(sim, rules, copy, params.DT_S, everyS, seed)
+      const d = same(own.end.metrics, runs[i].omniflow, `forecast.seed${seed}`)
+      if (d) throw new Error(`forecast: the run read step by step differs from the main run at ${d}`)
+      for (const r of own.recs) {
+        if (r.chosen !== r.recommended || r.actionedS === null) { notTaken++; continue }
+        if (r.realised === null) {
+          if (r.endS <= own.end.timeS + 1e-9) throw new Error(`forecast: seed ${seed} ${r.id} was never read at ${r.endS} s`)
+          excluded++
+          continue
+        }
+        scored.push({ ...r, error: r.predicted - r.realised })
+      }
+    })
+    process.stderr.write('\n')
+    const kinds = [...new Set(scored.map((r) => r.alert))]
+    // One look-ahead for every alert, or one per kind of alert when they differ.
+    const horizons = [...new Set(scored.map((r) => r.horizonS))]
+    const horizonS = horizons.length === 1 ? horizons[0] : Object.fromEntries(kinds.map((alert) => {
+      const h = [...new Set(scored.filter((r) => r.alert === alert).map((r) => r.horizonS))]
+      if (h.length !== 1) throw new Error(`forecast: ${alert} looks ahead ${h.join(' and ')} s`)
+      return [alert, h[0]]
+    }))
+    if (horizons.length === 1 && horizonS !== params.OPTIMISER.horizonS) throw new Error(`forecast: the receipts look ahead ${horizonS} s, the optimiser ${params.OPTIMISER.horizonS} s`)
+    const absErr = (rs) => rs.map((r) => Math.abs(r.error))
+    const within = (rs) => rs.filter((r) => Math.abs(r.error) <= WITHIN).length
+    const forecastScore = {
+      about: `For every alert in the ${SEEDS.length} OmniFlow runs whose recommended action was taken, the queue or head count the twin forecast for the end of its ${params.OPTIMISER.horizonS / 60}-minute look-ahead against the true count the same simulated run then reached at that moment, within ${WITHIN} people counting as close. A consistency check, not a measure of forecast accuracy: the forecast is a copy of the same simulated store with the same random draws, so it meets the same shoppers, and the difference comes only from when staff really decided and accepted and from other alerts acted on meanwhile. Not scored against a real store.`,
+      seeds: SEEDS.length,
+      horizonS,
+      n: scored.length,
+      excluded,
+      medianAbsError: scored.length ? tidy(median(absErr(scored))) : null,
+      within: { tolerance: WITHIN, count: within(scored) },
+      bias: scored.length ? tidy(median(scored.map((r) => r.error))) : null,
+      byAlert: kinds.map((alert) => {
+        const rs = scored.filter((r) => r.alert === alert)
+        const measures = [...new Set(rs.map((r) => copy.METRIC[r.stage]))]
+        if (measures.length !== 1) throw new Error(`forecast: ${alert} counts ${measures.join(' and ')}`)
+        return {
+          alert, measure: measures[0], n: rs.length,
+          medianPredicted: tidy(median(rs.map((r) => r.predicted))), medianRealised: tidy(median(rs.map((r) => r.realised))),
+          medianAbsError: tidy(median(absErr(rs))), withinCount: within(rs),
+        }
+      }).sort((a, b) => b.n - a.n || a.alert.localeCompare(b.alert)),
+    }
+    process.stderr.write(`forecast: ${scored.length} scored, ${excluded} past the end of the run, ${notTaken} not taken\n`)
+
     // Space on the charted run, both arms, at the samples recordArm already takes.
     const spaceArm = (rec) => ({
       zones: Object.fromEntries(layout.ZONE_ORDER.map((z) => {
@@ -532,6 +651,7 @@ async function record() {
         levels: late,
       },
       ledger,
+      forecast: forecastScore,
       space,
       days: {
         seeds: spread.seeds,
@@ -612,7 +732,10 @@ const spaceLine = (d) => {
   const arm = (k) => `${S.zones.map((z) => `${z.id} ${z[k].peak}`).join(' ')} queue ${S.checkoutQueue[k].people} (${S.checkoutQueue[k].metres} m, ${S.checkoutQueue[k].inWalkway} in walkway) in/served/left/inside ${['entered', 'served', 'left', 'inside'].map((f) => S.funnel[k][f]).join('/')}`
   return `; space peaks without ${arm('baseline')}; with ${arm('omniflow')}`
 }
-const forecastLine = (d) => `; forecasts ${d.run.actions.filter((a) => a.forecast).map((a) => `${a.actionName} ${a.forecast.predictedEnd} vs ${a.forecast.noActionEnd} over ${a.forecast.spanS} s`).join(', ') || 'none'}`
+const forecastLine = (d) => {
+  const F = d.forecast
+  return `; forecasts ${d.run.actions.filter((a) => a.forecast).map((a) => `${a.actionName} ${a.forecast.predictedEnd} vs ${a.forecast.noActionEnd} over ${a.forecast.spanS} s`).join(', ') || 'none'}; forecast scored ${F.n} (${F.excluded} past the end): median abs error ${F.medianAbsError}, within ${F.within.tolerance} ${F.within.count}/${F.n}, bias ${F.bias}; ${F.byAlert.map((a) => `${a.alert} ${a.medianPredicted}/${a.medianRealised} err ${a.medianAbsError} ${a.withinCount}/${a.n}`).join(', ')}`
+}
 
 if (mode === '--out') {
   writeFileSync(file, text)

@@ -10,6 +10,7 @@
 import { create } from 'zustand'
 import { fixtureSnapshot } from '../dev/fixture'
 import { createSim } from '../sim'
+import { DEFAULT_SPILL_THRESHOLD } from '../sim/params'
 import { runMonteCarloInBackground } from './monteCarlo'
 import type {
   ActionId, Decision, LinkProfileId, MonteCarloResult, Sim, Snapshot, StaffReply, StageId,
@@ -163,7 +164,7 @@ export const useApp = create<AppState>((set, get) => {
     stage: DEFAULT_STAGE,
     theme: 'cny',
     link: '5g',
-    spillThreshold: 2,
+    spillThreshold: DEFAULT_SPILL_THRESHOLD,
     monteCarlo: null,
     monteCarloProgress: 0,
     shot: null,

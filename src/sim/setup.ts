@@ -11,7 +11,7 @@ import { createFitting } from './fitting'
 import { createSeries } from './history'
 import { beginDwell, createShopper } from './journey'
 import { COUNTERS, SCENARIO_DURATION_S, fittingRoomCentre, type Pt } from './layout'
-import { ARRIVALS, SHOPPER } from './params'
+import { ARRIVALS, DEFAULT_SPILL_THRESHOLD, SHOPPER } from './params'
 import { STREAM, createRng, rand } from './rng'
 import { SPOTS, pickSpot } from './spots'
 import { createStaff } from './staff'
@@ -26,7 +26,7 @@ export function withDefaults(config: SimConfig): Required<SimConfig> {
     policy: config.policy,
     durationS: config.durationS ?? SCENARIO_DURATION_S,
     link: config.link ?? '5g',
-    spillThreshold: config.spillThreshold ?? 2,
+    spillThreshold: config.spillThreshold ?? DEFAULT_SPILL_THRESHOLD,
     demandScale: config.demandScale ?? 1,
     standInPhones: config.standInPhones ?? false,
     countScale: config.countScale ?? 1,

@@ -92,6 +92,14 @@ Constraints: shell tokens and existing `db-`/`ev-` conventions; Plus Jakarta San
 - `src/ui/incident/IncidentCard.tsx` and `src/ui/lib/copy.ts`: the rule that raised the alert in words on the card, under the title, built from the rule's own thresholds in the engine (not typed numbers).
 - Raw values at bar ends: already there (the side-by-side bars print min:sec at each bar end). No change.
 
+## Added after the builders (10 Dec, from 02:55)
+
+A second session added three published 5G measurements (`public/dashboard/5g-dataset.json`, written by `scripts/analyze-5g-dataset.mjs` from downloads that are not checked in), a quick jump and dashboard links on the twin, and committed and published the lot. The honesty rules gain one line for it: other people's measurements may be shown, under the tag "Measured by others" with where each was taken, never under the solid Measured tag and never as this prototype's. Corrections made on top (commits 98b90de, df87d75, 010f63a):
+
+- Data: the outage sweep tracks `withheld` by alert id over the whole run and records `actionedS`; each forecast names its `measure`; each action carries `ruleWords`; `inputs` carries `walkwayAlertAfterS` and `staleAfterS`. The dataset file drops an unsupported note and says who reported the Ookla medians and that the walking traces are mmWave. No figure changed.
+- Dashboard: the published block is tagged "Measured by others"; the chip reads "Relay measured, 5G simulated"; "A phone on a 5G network: not yet tested." is back and no longer depends on trial.json loading; the simulated 5G run of the trial's counts is back; the outage rows show when the action took effect; the stand-in manager is named on the flow and its decide time is off the AI card; the walkway head count (9 and 3) is shown. Removed as unbacked: the lab-validation lines, "46.7% of commercial electricity" with its citation (the figure is for the whole wholesale and retail trade and the Act named does not carry it), "proves", "no Ethernet cabling".
+- Twin: "Calibrated to Ookla" becomes the engine's own "Illustrative assumption, close to the published U Mobile 5G median"; the dataset rows are tagged "5G measured by others" over the not-yet-tested line and are held to the JSON by a test, as is the jump time to `run.openAtS`.
+
 ## Left out, with the reason
 
 Learning loop, layout experiment, multi-store comparison, CSV import: engine or product changes that cannot be built and verified before noon. The one-pager's "12 × 15 fps × 4 Mbps ≈ 720 Mbps" is not used: this store has 5 cameras at 2 Mbps in the model.

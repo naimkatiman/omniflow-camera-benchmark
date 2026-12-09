@@ -30,7 +30,8 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /* The four measures, as cards and as the chart. The engine's own metric keys; the words are the page's. */
 const MEASURES = [
-  { key: 'walkwayBlockedS', name: 'Walkway blocked', meaning: () => 'in total', time: true, less: true, chart: 'Walkway blocked so far' },
+  // What "blocked" means, from the engine's own setting: the clear width of the walkway under this many metres.
+  { key: 'walkwayBlockedS', name: 'Walkway blocked', meaning: (_, d) => (Number.isFinite(d?.inputs?.walkwayBlockedBelowClearM) ? `under ${d.inputs.walkwayBlockedBelowClearM} m clear` : 'in total'), time: true, less: true, chart: 'Walkway blocked so far' },
   { key: 'avgPayWaitS', name: 'Checkout wait', meaning: () => 'average per shopper', time: true, less: true, chart: 'Average checkout wait so far' },
   { key: 'avgFitWaitS', name: 'Fitting-room wait', meaning: () => 'average per shopper', time: true, less: true, chart: 'Average fitting-room wait so far' },
   { key: 'served', name: 'Shoppers served', meaning: (min) => `in ${min} minutes`, time: false, less: false, chart: 'Shoppers served so far' },
@@ -113,7 +114,9 @@ function answer(d) {
     h('span', { text: known
       ? `Across ${n} simulated ${min}-minute festive sale surges, ${words(typ('walkwayBlockedS'), typ('served'))} (medians).`
       : `In a simulated ${min}-minute festive sale surge, ${thisRun}.` }))
-  $('typical').textContent = known ? `is the one the store twin plays: ${thisRun}.` : ''
+  $('figs-h').textContent = known ? `Medians of ${n} simulated runs` : 'This run'
+  $('typical').textContent = known ? 'One dot a run. Without OmniFlow: the same staff, nobody redirected.' : ''
+  $('run-tag').textContent = known ? `Charted run: one of the ${n}` : 'This run'
 }
 
 /* ---------------------------------------------------------------- the evidence: three proof chips, three cards */
@@ -164,7 +167,7 @@ function proofChips(d) {
     // pending, else that the link is simulated (the dashed tag alone let a simulated figure read as measured).
     const [prov, text] = !run ? ['sim', `Simulated link: counts at most ${secs(a.ageS.worst)} s old`]
       : run.network === '5g-reported' ? ['measured', `Relay measured on a handset: ${run.acknowledged} counts delivered`]
-        : ['plain', `Measured: ${run.label}; 5G run pending`]
+        : ['plain', `Measured: ${run.label}; 5G simulated`]
     chips.push(chip('#ev-link', a.label, prov, text, 'link evidence'))
   }
   chips.push(chip('#ev-benefit', 'Benefit', 'sim', `Same ${d.inputs.staff} staff in both runs`, 'simulated'))
@@ -216,23 +219,30 @@ function errorRerun(d, zones) {
       class: `ev-bar${z ? ' is-measured' : ''}`, role: 'listitem', tabindex: '0',
       'aria-label': `${name(l)}${z ? `, as measured in the ${z.name.toLowerCase()}` : ''}: walkway blocked ${mmss(v)}, ${less(v)}% less than without OmniFlow`,
     },
-    h('span', { class: 'ev-bar__name' }, name(l), z ? h('span', { class: 'ev-bar__src', text: `measured, ${z.name.toLowerCase()}` }) : null),
+    // Where a measured scale comes from: the person-frames the model counted over those the labels hold.
+    h('span', { class: 'ev-bar__name' }, name(l), z ? h('span', { class: 'ev-bar__src', text: `${z.name.toLowerCase()}: ${z.predictedPersonFrames.toLocaleString('en')} counted, ${z.labelledPersonFrames.toLocaleString('en')} labelled` }) : null),
     bar(v / E.without.median),
     h('span', { class: 'ev-bar__val', text: mmss(v) })),
     [`${name(l)}: every camera count × ${l.scale}`,
       `Walkway blocked ${mmss(v)}, median of ${E.seeds} runs: ${less(v)}% less than without`,
       `Better than without OmniFlow in ${l.walkwayBetter} of ${E.seeds} runs`,
-      `Alerts raised, median: ${l.median.alertsRaised}`])
+      `Alerts raised, median: ${l.median.alertsRaised}`,
+      l.walkwayAlert?.medianS == null ? null : `Walkway alert in ${l.walkwayAlert.runs} of ${E.seeds} runs, median ${intoRun(l.walkwayAlert.medianS)}`].filter(Boolean))
   })
   rows.push(h('div', { class: 'ev-bar is-base', role: 'listitem', 'aria-label': `Without OmniFlow: walkway blocked ${mmss(E.without.median)}` },
     h('span', { class: 'ev-bar__name', text: 'Without OmniFlow' }), bar(1, 'is-base'), h('span', { class: 'ev-bar__val', text: mmss(E.without.median) })))
   // The sentence is worked from the rows the camera test measured: the smallest and largest saving among them.
   const measured = E.levels.filter(zoneOf).map((l) => less(l.median.walkwayBlockedS))
-  const worst = E.levels.map((l) => less(l.median.walkwayBlockedS)).reduce((a, b) => Math.min(a, b))
   const [lo, hi] = [Math.min(...measured), Math.max(...measured)]
+  // Which way the error cuts, read from the run the chart shows at the two chosen extremes: counting double raises
+  // the walkway alert sooner, counting half later. Said only when the recorded times are in that order.
+  const at = (k) => E.levels.find((l) => l.scale === k)?.run.walkwayAlertS
+  const [half, exact, double] = [at(0.5), at(1), at(2)]
+  const tilt = [half, exact, double].every(Number.isFinite) && double < exact && exact < half
+    ? ` In the charted run the walkway alert comes at ${intoRun(double)} counting double, ${intoRun(exact)} with no error, ${intoRun(half)} counting half.` : ''
   const say = !measured.length ? null
     : lo <= 0 ? 'With the camera’s measured error, OmniFlow no longer shortens the blocking.'
-      : `With the camera’s measured error the walkway is still blocked ${lo === hi ? `${lo}%` : `${lo}% to ${hi}%`} less${worst > 0 && worst < lo ? `; at the worst scale tried, ${worst}% less` : ''}.`
+      : `With the camera’s measured error the walkway is still blocked ${lo === hi ? `${lo}%` : `${lo}% to ${hi}%`} less than without OmniFlow.${tilt}`
   return h('div', { class: 'ev-rerun' },
     h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--sim', text: 'Simulated' }), 'Re-run with the camera’s error'),
     h('div', { class: 'ev-bars ev-bars--rerun', role: 'list', 'aria-label': `Walkway blocked, median of ${E.seeds} runs, by camera count error` },
@@ -414,11 +424,15 @@ function cardBenefit(d) {
       h('span', { class: 'ev-stat__label', 'aria-hidden': 'true', text: label }))
     return tipLines ? rowTip(el, tipLines) : el
   }
-  const more = Math.round(omni.metrics.served) - Math.round(base.metrics.served)
+  // The same figures as the cards: the medians of the repeat runs, or this run when there are none.
+  const mid = (arm) => d.days?.[arm]?.served?.median
+  const typical = Number.isFinite(mid('omniflow')) && Number.isFinite(mid('baseline'))
+  const [so, sb] = typical ? [mid('omniflow'), mid('baseline')] : [omni.metrics.served, base.metrics.served]
+  const more = Math.round(so) - Math.round(sb)
   const sameStaff = base.staffHours === omni.staffHours
   const kids = [
-    stat(`${more > 0 ? '+' : ''}${more}`, `shoppers served in ${min} minutes`,
-      `${Math.round(omni.metrics.served)} shoppers served with OmniFlow, ${Math.round(base.metrics.served)} without, in ${min} minutes`),
+    stat(`${more > 0 ? '+' : ''}${more}`, `shoppers served in ${min} minutes${typical ? ', median' : ''}`,
+      `${Math.round(so)} shoppers served with OmniFlow, ${Math.round(sb)} without, in ${min} minutes${typical ? `, medians of ${d.days.perSeed.length} runs` : ''}`),
     stat(String(d.inputs.staff), sameStaff ? 'staff in both runs' : `staff: ${hours(omni.staffHours)} staff-hours with OmniFlow, ${hours(base.staffHours)} without`,
       `${d.inputs.staff} staff: ${hours(omni.staffHours)} staff-hours with OmniFlow, ${hours(base.staffHours)} without`,
       [`${hours(omni.staffHours)} staff-hours with OmniFlow`, `${hours(base.staffHours)} staff-hours without`]),
@@ -467,11 +481,16 @@ const pipMark = (v) => h('span', { class: `db-pipmark is-${v}`, 'aria-hidden': '
 
 function card(d, m, k, onChoose) {
   const min = Math.round(d.durationS / 60)
-  const base = d.run.baseline.metrics[m.key]
-  const omni = d.run.omniflow.metrics[m.key]
+  // The card's own figures are the medians of the repeat runs, the same set the sentence above uses; the run the
+  // chart and the store twin play is one line under them. Without the repeat runs the card falls back to that run.
+  const run = { base: d.run.baseline.metrics[m.key], omni: d.run.omniflow.metrics[m.key] }
+  const mid = (arm) => d.days[arm]?.[m.key]?.median
+  const typical = Number.isFinite(mid('omniflow')) && Number.isFinite(mid('baseline'))
+  const base = typical ? mid('baseline') : run.base
+  const omni = typical ? mid('omniflow') : run.omni
   const verdict = verdictOf(base, omni, m.less)
   const change = changeWords(m, base, omni)
-  const meaning = m.time ? `${m.meaning(min)}, min:sec` : m.meaning(min)
+  const meaning = m.time ? `${m.meaning(min, d)}, min:sec` : m.meaning(min, d)
 
   // The 30 other runs, one pip each, sorted: better, level, worse.
   const i = d.days.measures.indexOf(m.key)
@@ -482,19 +501,17 @@ function card(d, m, k, onChoose) {
     .sort((a, b) => order[a.v] - order[b.v] || a.run - b.run)
   const count = { better: 0, level: 0, worse: 0 }
   for (const r of runs) count[r.v]++
-  // Every card says it the same way: the pips are repeat runs of the same surge, not this run.
+  // Every card says it the same way: one pip a run.
   const head = count.better === n ? `Better in all ${n}` : `Better in ${count.better} of ${n}`
   const part = (v, text, cls) => h('span', { class: `db-count__part${cls ? ` ${cls}` : ''}` }, pipMark(v), text)
   const countParts = [
-    part('better', `${head} repeat runs`),
+    part('better', `${head} runs`),
     count.level ? [', ', part('level', `${count.level} tied`)] : null,
     count.worse ? [', ', part('worse', `${count.worse} worse`, 'db-count__worse')] : null,
   ]
-  // The medians of the repeat runs, so the run on the cards can be seen to be an ordinary one and not the best.
-  const mid = (arm) => d.days[arm]?.[m.key]?.median
-  const medians = Number.isFinite(mid('omniflow')) && Number.isFinite(mid('baseline'))
-    ? `Median of ${n}: ${fmt(mid('omniflow'), m.time)} with, ${fmt(mid('baseline'), m.time)} without` : null
-  const countText = `Better in ${count.better} of ${n} repeat runs${count.level ? `, ${count.level} tied` : ''}${count.worse ? `, ${count.worse} worse` : ''}${medians ? `. ${medians}` : ''}`
+  // The run the chart and the twin play, so its figures can be found here and seen to be an ordinary run.
+  const runLine = typical ? `Charted run: ${fmt(run.omni, m.time)} with, ${fmt(run.base, m.time)} without` : null
+  const countText = `Better in ${count.better} of ${n} runs${count.level ? `, ${count.level} tied` : ''}${count.worse ? `, ${count.worse} worse` : ''}${runLine ? `. ${runLine}` : ''}`
 
   const pips = runs.map((r, j) => {
     const pip = h('span', {
@@ -535,7 +552,7 @@ function card(d, m, k, onChoose) {
 
   const radio = h('button', {
     type: 'button', role: 'radio', class: 'db-fig__hit', 'aria-checked': 'false', tabindex: '-1', 'data-key': m.key,
-    'aria-label': `${m.name}, ${meaning}: ${fmt(omni, m.time)} with OmniFlow, ${fmt(base, m.time)} without, ${change}. Show in the chart`,
+    'aria-label': `${m.name}, ${meaning}${typical ? `, median of ${n} runs` : ''}: ${fmt(omni, m.time)} with OmniFlow, ${fmt(base, m.time)} without, ${change}. Show in the chart`,
     onclick: () => onChoose(m.key, false),
   })
   const el = h('article', { class: 'db-fig of-card', 'data-key': m.key },
@@ -554,7 +571,7 @@ function card(d, m, k, onChoose) {
     h('div', { class: 'db-fig__runs' },
       pipRow,
       h('p', { class: 'db-count', 'aria-hidden': 'true' }, countParts),
-      medians ? h('p', { class: 'db-median', 'aria-hidden': 'true', text: medians }) : null))
+      runLine ? h('p', { class: 'db-median', 'aria-hidden': 'true', text: runLine }) : null))
   el.style.animationDelay = `${k * 60}ms`
   return { el, radio, m }
 }

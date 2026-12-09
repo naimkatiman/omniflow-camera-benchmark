@@ -286,26 +286,37 @@ async function record() {
       { id: 'high', scale: ratio(camera.zones.left), from: 'camera.zones.left' },
       { id: 'double', scale: 2, from: 'chosen' },
     ]
+    // The end of one OmniFlow run at a count scale: its metrics, and when its first walkway alert was raised (null
+    // when there was none). Every level runs the same way, the exact one included, so the alert times compare.
     const endOf = (seed, countScale) => {
       const run = sim.createSim({ seed, policy: 'omniflow', countScale })
       run.runTo(run.config.durationS)
-      return run.snapshot().metrics
+      const end = run.snapshot()
+      const first = end.incidents.filter((i) => i.rule === walkwayRule).map((i) => i.raisedAtS).sort((a, b) => a - b)[0]
+      return { metrics: end.metrics, walkwayAlertS: first ?? null }
     }
     const ERROR_KEYS = ['walkwayBlockedS', 'served', 'alertsRaised']
     const cameraError = []
     for (const level of errorLevels) {
-      const own = level.scale === 1 ? twin.omniflow.metrics : endOf(SEED, level.scale)
+      const own = endOf(SEED, level.scale)
       const all = SEEDS.map((seed, i) => {
         process.stderr.write(`\rcamera error ${level.id} ${i + 1}/${SEEDS.length}   `)
-        return level.scale === 1 ? runs[i].omniflow : endOf(seed, level.scale)
+        return endOf(seed, level.scale)
       })
+      if (level.scale === 1) {
+        const d = same(own.metrics, twin.omniflow.metrics, 'cameraError.exact.run') ?? all.map((r, i) => same(r.metrics, runs[i].omniflow, `cameraError.exact.seed${SEEDS[i]}`)).find(Boolean)
+        if (d) throw new Error(`camera error: a run at scale 1 differs from the main runs at ${d}`)
+      }
       let better = 0
-      all.forEach((m, i) => { if (Math.round(m.walkwayBlockedS) < Math.round(runs[i].baseline.walkwayBlockedS)) better++ })
+      all.forEach((r, i) => { if (Math.round(r.metrics.walkwayBlockedS) < Math.round(runs[i].baseline.walkwayBlockedS)) better++ })
+      const alerts = all.map((r) => r.walkwayAlertS).filter((v) => v !== null)
       cameraError.push({
         ...level,
-        run: Object.fromEntries(ERROR_KEYS.map((k) => [k, tidy(own[k])])),
-        median: Object.fromEntries(ERROR_KEYS.map((k) => [k, tidy(median(all.map((m) => m[k])))])),
+        run: { ...Object.fromEntries(ERROR_KEYS.map((k) => [k, tidy(own.metrics[k])])), walkwayAlertS: own.walkwayAlertS === null ? null : tidy(own.walkwayAlertS) },
+        median: Object.fromEntries(ERROR_KEYS.map((k) => [k, tidy(median(all.map((r) => r.metrics[k])))])),
         walkwayBetter: better,
+        // The walkway alert across the runs: how many raised one, and the median time of the first.
+        walkwayAlert: { runs: alerts.length, medianS: alerts.length ? tidy(median(alerts)) : null },
       })
     }
     process.stderr.write('\n')
@@ -402,7 +413,7 @@ const evidence = (d) => {
   const c = d.camera
   const z = (k) => `${k} ${c.zones[k].exactFrames}/${c.frames} exact, mean error ${c.zones[k].meanError.toFixed(2)}`
   const fiveG = d.links.profiles.find((l) => l.id === d.links.main)
-  return `links (typical/worst age): ${d.links.profiles.map(link).join('; ')}${out}; counts ${fiveG.bytesSent} B against video ${fiveG.bytesVideoEquivalent} B; camera ${c.detector.name} ${c.detector.version} + ${c.tracker.name} ${c.tracker.version}: crossings ${c.matchedCrossings}/${c.labelledCrossings} matched, ${z('left')}, ${z('right')}; button at ${d.run.openAtS} s; camera error (30-run median walkway, runs better than without, alerts): ${d.cameraError.levels.map((l) => `x${l.scale} ${f(l.median.walkwayBlockedS)} ${l.walkwayBetter}/${d.cameraError.seeds} ${l.median.alertsRaised}`).join(', ')}; without ${f(d.cameraError.without.median)}`
+  return `links (typical/worst age): ${d.links.profiles.map(link).join('; ')}${out}; counts ${fiveG.bytesSent} B against video ${fiveG.bytesVideoEquivalent} B; camera ${c.detector.name} ${c.detector.version} + ${c.tracker.name} ${c.tracker.version}: crossings ${c.matchedCrossings}/${c.labelledCrossings} matched, ${z('left')}, ${z('right')}; button at ${d.run.openAtS} s; camera error (30-run median walkway, runs better than without, alerts): ${d.cameraError.levels.map((l) => `x${l.scale} ${f(l.median.walkwayBlockedS)} ${l.walkwayBetter}/${d.cameraError.seeds} ${l.median.alertsRaised} walkway alert ${l.walkwayAlert.medianS === null ? 'none' : f(l.walkwayAlert.medianS)} in ${l.walkwayAlert.runs}`).join(', ')}; without ${f(d.cameraError.without.median)}`
 }
 
 if (mode === '--out') {

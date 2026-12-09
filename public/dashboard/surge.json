@@ -335,14 +335,19 @@
         "run": {
           "walkwayBlockedS": 147.5,
           "served": 141,
-          "alertsRaised": 2
+          "alertsRaised": 2,
+          "walkwayAlertS": 1139
         },
         "median": {
           "walkwayBlockedS": 81.25,
           "served": 130.5,
           "alertsRaised": 2
         },
-        "walkwayBetter": 28
+        "walkwayBetter": 28,
+        "walkwayAlert": {
+          "runs": 17,
+          "medianS": 890
+        }
       },
       {
         "id": "low",
@@ -351,14 +356,19 @@
         "run": {
           "walkwayBlockedS": 108.25,
           "served": 137,
-          "alertsRaised": 3
+          "alertsRaised": 3,
+          "walkwayAlertS": 1056
         },
         "median": {
           "walkwayBlockedS": 64.375,
           "served": 133,
           "alertsRaised": 3
         },
-        "walkwayBetter": 28
+        "walkwayBetter": 28,
+        "walkwayAlert": {
+          "runs": 22,
+          "medianS": 910.5
+        }
       },
       {
         "id": "exact",
@@ -367,14 +377,19 @@
         "run": {
           "walkwayBlockedS": 97.5,
           "served": 140,
-          "alertsRaised": 3
+          "alertsRaised": 3,
+          "walkwayAlertS": 1067
         },
         "median": {
           "walkwayBlockedS": 64.25,
           "served": 133,
           "alertsRaised": 3.5
         },
-        "walkwayBetter": 28
+        "walkwayBetter": 28,
+        "walkwayAlert": {
+          "runs": 18,
+          "medianS": 901.5
+        }
       },
       {
         "id": "high",
@@ -383,14 +398,19 @@
         "run": {
           "walkwayBlockedS": 104.75,
           "served": 139,
-          "alertsRaised": 3
+          "alertsRaised": 3,
+          "walkwayAlertS": 1040
         },
         "median": {
           "walkwayBlockedS": 69.5,
           "served": 133,
           "alertsRaised": 4
         },
-        "walkwayBetter": 28
+        "walkwayBetter": 28,
+        "walkwayAlert": {
+          "runs": 20,
+          "medianS": 872.5
+        }
       },
       {
         "id": "double",
@@ -399,14 +419,19 @@
         "run": {
           "walkwayBlockedS": 55,
           "served": 139,
-          "alertsRaised": 4
+          "alertsRaised": 4,
+          "walkwayAlertS": 1027
         },
         "median": {
           "walkwayBlockedS": 36.125,
           "served": 134,
           "alertsRaised": 3.5
         },
-        "walkwayBetter": 28
+        "walkwayBetter": 28,
+        "walkwayAlert": {
+          "runs": 17,
+          "medianS": 871
+        }
       }
     ]
   },

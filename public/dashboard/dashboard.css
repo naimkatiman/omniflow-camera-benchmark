@@ -1090,6 +1090,12 @@ body[data-state='failed'] .db {
 .ev-bars--rerun .ev-bar {
   grid-template-columns: 11.5em minmax(0, 1fr) 2.8em;
 }
+/* Wide enough for a measured scale's source on one line under its name. */
+@media (min-width: 900px) {
+  .ev-bars--rerun .ev-bar {
+    grid-template-columns: 19em minmax(0, 1fr) 2.8em;
+  }
+}
 .ev-bar__src {
   display: block;
   font-size: 13px;

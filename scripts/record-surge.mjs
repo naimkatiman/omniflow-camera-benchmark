@@ -45,35 +45,34 @@ function same(a, b, path = '$') {
   return null
 }
 
-/** One arm of one seed, sampled every 10 simulated seconds for what the series does not carry (walkway blocked so far). */
-function recordArm(sim, seed, policy) {
+/**
+ * One arm of one seed, sampled every 10 simulated seconds: the engine's own `snapshot().metrics` for each of the
+ * four measures, so far. The engine's series carry queue lengths, not these running figures.
+ */
+function recordArm(sim, seed, policy, everyS) {
   const run = sim.createSim({ seed, policy })
   const start = run.snapshot()
-  const blockedAt = new Map()
-  for (let t = 0; t <= run.config.durationS; t += 10) {
+  const soFar = new Map()
+  for (let t = 0; t <= run.config.durationS; t += everyS) {
     run.runTo(t)
-    blockedAt.set(t, run.snapshot().walkway.blockedS)
+    const m = run.snapshot().metrics
+    soFar.set(t, Object.fromEntries(MEASURES.map((k) => [k, m[k]])))
   }
-  return { config: run.config, start, end: run.snapshot(), blockedAt }
+  return { config: run.config, start, end: run.snapshot(), soFar }
 }
 
 function armOut(rec, twinArm) {
-  const s = twinArm.series
-  return {
-    metrics: tidyAll(twinArm.metrics),
-    staffHours: twinArm.staffHours,
-    series: {
-      walkwayBlockedS: s.t.map((t) => {
-        const v = rec.blockedAt.get(t)
-        if (v === undefined) throw new Error(`no walkway reading at ${t} s`)
-        return v
-      }),
-      blocked: s.blocked,
-      payQueue: s.payQueue,
-      fitQueue: s.fitQueue,
-      inside: s.inside,
-    },
+  const series = Object.fromEntries(MEASURES.map((k) => [k, twinArm.series.t.map((t) => {
+    const v = rec.soFar.get(t)?.[k]
+    if (v === undefined) throw new Error(`no ${k} reading at ${t} s`)
+    return tidy(v)
+  })]))
+  const metrics = tidyAll(twinArm.metrics)
+  // The chart ends at the figure's own number: the last sample of each series is the run's final metric.
+  for (const k of MEASURES) {
+    if (series[k][series[k].length - 1] !== metrics[k]) throw new Error(`${k}: last sample ${series[k][series[k].length - 1]} differs from the final metric ${metrics[k]}`)
   }
+  return { metrics, staffHours: twinArm.staffHours, series }
 }
 
 async function record() {
@@ -90,12 +89,15 @@ async function record() {
 
     // Seed 7: the twin's comparison, and the same two runs again sampled along the way. Both must agree to the bit.
     const twin = sim.runComparison(SEED)
-    const base = recordArm(sim, SEED, 'baseline')
-    const omni = recordArm(sim, SEED, 'omniflow')
+    const base = recordArm(sim, SEED, 'baseline', params.SERIES.everyS)
+    const omni = recordArm(sim, SEED, 'omniflow', params.SERIES.everyS)
     for (const [name, rec, arm] of [['baseline', base, twin.baseline], ['omniflow', omni, twin.omniflow]]) {
       const d = same(rec.end.metrics, arm.metrics, `${name}.metrics`) ?? same(rec.end.series, arm.series, `${name}.series`)
       if (d) throw new Error(`sampled run differs from runComparison at ${d}`)
-      if (rec.end.metrics.walkwayBlockedS !== rec.blockedAt.get(rec.end.durationS)) throw new Error(`${name}: walkway total differs from its last sample`)
+      const last = rec.soFar.get(rec.end.durationS)
+      for (const k of MEASURES) {
+        if (last?.[k] !== arm.metrics[k]) throw new Error(`${name}: ${k} last sample ${last?.[k]} differs from the final metric ${arm.metrics[k]}`)
+      }
     }
     if (base.end.incidents.length !== 0) throw new Error('baseline arm raised alerts')
 

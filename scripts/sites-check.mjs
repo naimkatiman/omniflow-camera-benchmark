@@ -67,7 +67,7 @@ if (!live) {
 // Two displays since 9 December: the simulation (the store twin) and the dashboard. The earlier pages (concourse,
 // console, evidence, analysis, trial) are out of the navigation; only their shell copies are still compared below.
 const PAGES = [
-  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 110 },
+  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 260 },
 ]
 // The twin is a built app: it is checked only against the published site.
 if (live) PAGES.push({ key: 'twin', url: `${origin.twin}/`, limit: 80 })

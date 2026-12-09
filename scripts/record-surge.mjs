@@ -17,6 +17,11 @@
 //
 // Round 6 adds `cameraError`: the OmniFlow arm of all 31 seeds again with the simulated cameras counting as wrongly
 // as the camera test measured in each of its zones, and at half and double.
+//
+// The rubric round adds `ledger` (alert to decision to action to check, across the 30 runs' alerts, read from the
+// scale-1 camera-error runs, which are the main runs), `space` (zone peaks, the checkout line and the funnel of the
+// charted run, read at the samples it already takes), `links.outageSweep` (the outage held 10, 30, 60 and 120 s) and
+// `forecast` on each charted action whose receipt holds both predicted lines.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
@@ -62,18 +67,25 @@ function same(a, b, path = '$') {
 
 /**
  * One arm of one seed, sampled every 10 simulated seconds: the engine's own `snapshot().metrics` for each of the
- * four measures, so far. The engine's series carry queue lengths, not these running figures.
+ * four measures, so far. The engine's series carry queue lengths, not these running figures. At the same samples,
+ * the most people each zone held (its true count), the longest checkout line and the most people standing in the
+ * walkway.
  */
-function recordArm(sim, seed, policy, everyS) {
+function recordArm(sim, seed, policy, everyS, zoneIds) {
   const run = sim.createSim({ seed, policy })
   const start = run.snapshot()
   const soFar = new Map()
+  const peaks = { zones: Object.fromEntries(zoneIds.map((z) => [z, 0])), queue: 0, inWalkway: 0 }
   for (let t = 0; t <= run.config.durationS; t += everyS) {
     run.runTo(t)
-    const m = run.snapshot().metrics
+    const s = run.snapshot()
+    const m = s.metrics
     soFar.set(t, Object.fromEntries(MEASURES.map((k) => [k, m[k]])))
+    for (const z of zoneIds) peaks.zones[z] = Math.max(peaks.zones[z], s.zones[z].trueCount)
+    peaks.queue = Math.max(peaks.queue, s.checkout.queue)
+    peaks.inWalkway = Math.max(peaks.inWalkway, s.checkout.spill)
   }
-  return { config: run.config, start, end: run.snapshot(), soFar }
+  return { config: run.config, start, end: run.snapshot(), soFar, peaks }
 }
 
 function armOut(rec, twinArm) {
@@ -95,6 +107,8 @@ const median = (values) => {
   const mid = s.length >> 1
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
 }
+/** The slowest tenth starts here: the 90th percentile by nearest rank. */
+const p90 = (values) => [...values].sort((a, b) => a - b)[Math.ceil(0.9 * values.length) - 1]
 
 /**
  * The OmniFlow arm of one seed on one link profile, read at every fixed step (the engine's DT_S): the age of the
@@ -108,12 +122,16 @@ function recordLink(sim, dtS, seed, link, walkwayRule, outage = null) {
   let upS = null
   let backfillS = null
   let wasDown = false
+  let withheldEver = false
   const steps = Math.round(run.config.durationS / dtS)
   for (let k = 1; k <= steps; k++) {
     const t = k * dtS
     if (outage && run.timeS === outage.fromS) run.dropLink(outage.forS)
     run.runTo(t)
-    const l = run.snapshot().link
+    const now = run.snapshot()
+    // The end of the run forgets this: the engine clears `withheld` once fresh counts are back.
+    if (now.incidents.some((i) => i.rule === walkwayRule && i.withheld)) withheldEver = true
+    const l = now.link
     ages.push(l.ageS)
     if (l.down) wasDown = true
     else if (wasDown && upS === null) upS = t
@@ -125,6 +143,7 @@ function recordLink(sim, dtS, seed, link, walkwayRule, outage = null) {
   const walk = end.incidents.find((i) => i.rule === walkwayRule) ?? null
   return {
     end,
+    withheldEver,
     out: {
       metrics: Object.fromEntries(MEASURES.map((k) => [k, tidy(end.metrics[k])])),
       ageS: { typical: tidy(median(ages)), worst: tidy(Math.max(...ages)) },
@@ -196,8 +215,8 @@ async function record() {
 
     // Seed 7: the twin's comparison, and the same two runs again sampled along the way. Both must agree to the bit.
     const twin = sim.runComparison(SEED)
-    const base = recordArm(sim, SEED, 'baseline', params.SERIES.everyS)
-    const omni = recordArm(sim, SEED, 'omniflow', params.SERIES.everyS)
+    const base = recordArm(sim, SEED, 'baseline', params.SERIES.everyS, layout.ZONE_ORDER)
+    const omni = recordArm(sim, SEED, 'omniflow', params.SERIES.everyS, layout.ZONE_ORDER)
     for (const [name, rec, arm] of [['baseline', base, twin.baseline], ['omniflow', omni, twin.omniflow]]) {
       const d = same(rec.end.metrics, arm.metrics, `${name}.metrics`) ?? same(rec.end.series, arm.series, `${name}.series`)
       if (d) throw new Error(`sampled run differs from runComparison at ${d}`)
@@ -209,16 +228,30 @@ async function record() {
     if (base.end.incidents.length !== 0) throw new Error('baseline arm raised alerts')
 
     const place = Object.fromEntries(copy.STAGES.map((s) => [s.id, s.place]))
+    // The forecast receipt is sampled every SERIES.everyS from the decision (src/sim/rollout.ts); the twin's card
+    // spaces it by its own SAMPLE_S (src/ui/incident/Receipt.tsx). Checked equal, so the span here is the card's.
+    const receiptCode = readFileSync(new URL('../src/ui/incident/Receipt.tsx', import.meta.url), 'utf8')
+    const receiptSampleS = Number(receiptCode.match(/const SAMPLE_S = (\d+)/)?.[1])
+    if (receiptSampleS !== params.SERIES.everyS) throw new Error(`the twin's receipt is sampled every ${receiptSampleS} s, the engine every ${params.SERIES.everyS} s`)
+    // Where the two predicted lines of the receipt end, rounded and spanned as the twin's alert card does (Receipt.tsx).
+    const forecastOf = (r) => r && r.predicted.length > 1 && r.noAction.length > 1
+      ? {
+          spanS: (Math.max(2, r.predicted.length, r.noAction.length) - 1) * receiptSampleS,
+          predictedEnd: Math.round(r.predicted[r.predicted.length - 1]), noActionEnd: Math.round(r.noAction[r.noAction.length - 1]),
+        }
+      : null
     const actions = omni.end.incidents.map((i) => {
       // The engine's own check of the action (2 minutes before against 2 after), once it has run; null when the
       // alert cleared first.
       // The word is the twin's own for a checked action (copy.ts followWord: "Worked" or "No change"). By the end of
       // the run the alert has cleared and the twin shows no word, so the word is read as at the moment of the check.
       const outcome = i.outcome ? { ...tidyAll(i.outcome), word: copy.followWord({ ...i, status: 'verified' }) } : null
+      const forecast = forecastOf(i.receipt)
       return {
         id: i.id, raisedS: tidy(i.raisedAtS), decidedS: tidy(i.decidedAtS), actionedS: tidy(i.actionedAtS), clearedS: tidy(i.clearedAtS),
         stage: i.stage, area: i.area, place: place[i.stage], rule: i.rule, alert: copy.incidentTitle(i), status: i.status,
         action: i.chosen, actionName: i.chosen ? copy.ACTIONS[i.chosen].name : null, outcome,
+        ...(forecast ? { forecast } : {}),
       }
     })
 
@@ -254,6 +287,32 @@ async function record() {
       profile: omni.config.link, fromS: openAtS, forS: OUTAGE_S,
       ...recordLink(sim, params.DT_S, SEED, omni.config.link, walkwayRule, { fromS: openAtS, forS: OUTAGE_S }).out,
     }
+
+    // The same outage start, the link down for longer each time. No outage is the main run; 10 s is the outage above.
+    const SWEEP_S = [10, 30, 60, 120]
+    // withheld: the walkway alert's recommendation was held back for stale counts at some point of the run.
+    const sweepRow = (r) => ({ walkwayAlertS: r.out.walkwayAlert ? r.out.walkwayAlert.raisedS : null, withheld: r.out.walkwayAlert ? r.withheldEver : null, walkwayBlockedS: r.out.metrics.walkwayBlockedS })
+    const outageSweep = openAtS === null ? null : (() => {
+      const { withheld, ...none } = sweepRow(fiveG)
+      if (none.walkwayAlertS !== walkway.raisedS || none.walkwayBlockedS !== tidy(twin.omniflow.metrics.walkwayBlockedS)) {
+        throw new Error(`outage sweep: no outage gives walkway alert ${none.walkwayAlertS} s, blocked ${none.walkwayBlockedS} s; the main run ${walkway.raisedS} s, ${twin.omniflow.metrics.walkwayBlockedS} s`)
+      }
+      const levels = SWEEP_S.map((forS) => {
+        process.stderr.write(`\routage sweep ${forS} s   `)
+        return { forS, ...sweepRow(recordLink(sim, params.DT_S, SEED, omni.config.link, walkwayRule, { fromS: openAtS, forS })) }
+      })
+      process.stderr.write('\n')
+      const ten = levels.find((l) => l.forS === OUTAGE_S)
+      if (!ten || ten.walkwayAlertS !== (outage.walkwayAlert ? outage.walkwayAlert.raisedS : null) || ten.walkwayBlockedS !== outage.metrics.walkwayBlockedS) {
+        throw new Error(`outage sweep: the ${OUTAGE_S} s level differs from links.outage`)
+      }
+      return {
+        about: `The OmniFlow arm of this seed on the main link again, the uplink dropped from the same moment as links.outage for ${SWEEP_S.join(', ')} s: when the walkway alert was raised, whether its recommendation was withheld for stale counts, and how long the walkway was blocked. Simulated.`,
+        fromS: openAtS,
+        none,
+        levels,
+      }
+    })()
 
     const runs = []
     for (const seed of SEEDS) {
@@ -293,10 +352,12 @@ async function record() {
       run.runTo(run.config.durationS)
       const end = run.snapshot()
       const first = end.incidents.filter((i) => i.rule === walkwayRule).map((i) => i.raisedAtS).sort((a, b) => a - b)[0]
-      return { metrics: end.metrics, walkwayAlertS: first ?? null }
+      return { metrics: end.metrics, walkwayAlertS: first ?? null, incidents: end.incidents }
     }
     const ERROR_KEYS = ['walkwayBlockedS', 'served', 'alertsRaised']
     const cameraError = []
+    // The 30 OmniFlow runs at scale 1 are the main runs (checked below); the ledger reads their alerts.
+    let exactRuns = null
     for (const level of errorLevels) {
       const own = endOf(SEED, level.scale)
       const all = SEEDS.map((seed, i) => {
@@ -306,6 +367,7 @@ async function record() {
       if (level.scale === 1) {
         const d = same(own.metrics, twin.omniflow.metrics, 'cameraError.exact.run') ?? all.map((r, i) => same(r.metrics, runs[i].omniflow, `cameraError.exact.seed${SEEDS[i]}`)).find(Boolean)
         if (d) throw new Error(`camera error: a run at scale 1 differs from the main runs at ${d}`)
+        exactRuns = all
       }
       let better = 0
       all.forEach((r, i) => { if (Math.round(r.metrics.walkwayBlockedS) < Math.round(runs[i].baseline.walkwayBlockedS)) better++ })
@@ -352,6 +414,80 @@ async function record() {
       if (d) throw new Error(`late: a run with no delay differs from the main run at ${d}`)
     }
 
+    // The response ledger: every alert of the 30 OmniFlow runs, staff escalations left out (they are about a task
+    // nobody accepted, not about the store), timed from the engine's own stamps. A step counts only the alerts that
+    // reached it. The problem starts onsetToAlertS before the alert is raised.
+    if (!exactRuns) throw new Error('ledger: no scale-1 runs to read')
+    const isStaff = (i) => i.stage === 'staff' || i.rule === rules.STAFF_RULE_NAME
+    const timesOf = (i) => ({
+      noticeS: i.onsetToAlertS,
+      decideS: i.decidedAtS === null ? null : i.decidedAtS - i.raisedAtS,
+      effectS: i.decidedAtS === null || i.actionedAtS === null ? null : i.actionedAtS - i.decidedAtS,
+      totalS: i.actionedAtS === null ? null : i.onsetToAlertS + i.actionedAtS - i.raisedAtS,
+    })
+    const alerts = exactRuns.flatMap((r) => r.incidents.filter((i) => !isStaff(i)))
+    const timed = alerts.map(timesOf)
+    const step = (id, key) => {
+      const v = timed.map((t) => t[key]).filter((x) => x !== null)
+      return { id, n: v.length, medianS: v.length ? tidy(median(v)) : null, p90S: v.length ? tidy(p90(v)) : null }
+    }
+    const checked = alerts.filter((i) => i.outcome !== null)
+    const byAction = new Map()
+    for (const i of checked) {
+      const name = i.chosen ? copy.ACTIONS[i.chosen].name : null
+      const row = byAction.get(name) ?? { action: name, checked: 0, worked: 0 }
+      row.checked++
+      if (i.outcome.improved) row.worked++
+      byAction.set(name, row)
+    }
+    const walkwayInc = omni.end.incidents.find((i) => i.id === walkway?.id) ?? null
+    if (walkway && !walkwayInc) throw new Error('ledger: the charted walkway alert is not among the run\'s incidents')
+    let ledgerRun = null
+    if (walkwayInc) {
+      const t = timesOf(walkwayInc)
+      if (t.decideS === null || t.effectS === null) throw new Error('ledger: the charted walkway alert was never decided or never took effect')
+      if (Math.abs(walkway.raisedS + t.decideS + t.effectS - walkway.actionedS) > 0.01) {
+        throw new Error(`ledger: the charted walkway alert's steps ${walkway.raisedS} + ${t.decideS} + ${t.effectS} do not reach its actionedS ${walkway.actionedS}`)
+      }
+      ledgerRun = { alert: walkway.alert, ...tidyAll(t) }
+    }
+    const ledger = {
+      about: `Every alert the supervisor raised in the ${SEEDS.length} OmniFlow runs of days (the same seeds), staff escalations left out: seconds from the problem starting to the alert, to the stand-in manager's decision, to the action in effect, and the engine's own check ${params.RULES.verifyAfterS} s after. Simulated.`,
+      seeds: SEEDS.length,
+      alerts: alerts.length,
+      steps: [step('notice', 'noticeS'), step('decide', 'decideS'), step('effect', 'effectS'), step('total', 'totalS')],
+      checkAfterS: params.RULES.verifyAfterS,
+      verdicts: { checked: checked.length, worked: checked.filter((i) => i.outcome.improved).length, noChange: checked.filter((i) => !i.outcome.improved).length },
+      byAction: [...byAction.values()].sort((a, b) => b.checked - a.checked || String(a.action).localeCompare(String(b.action))),
+      run: ledgerRun,
+    }
+
+    // Space on the charted run, both arms, at the samples recordArm already takes.
+    const spaceArm = (rec) => ({
+      zones: Object.fromEntries(layout.ZONE_ORDER.map((z) => {
+        const peak = rec.peaks.zones[z]
+        return [z, { peak, m2PerPerson: peak ? Math.round((rec.end.zones[z].areaM2 / peak) * 100) / 100 : null }]
+      })),
+      queue: { people: rec.peaks.queue, metres: tidy(rec.peaks.queue * layout.QUEUE_SPACING_M), inWalkway: rec.peaks.inWalkway },
+      funnel: {
+        entered: rec.end.metrics.entered, served: rec.end.metrics.served, left: rec.end.metrics.left,
+        inside: rec.end.series.inside[rec.end.series.inside.length - 1],
+      },
+    })
+    const spaceBase = spaceArm(base)
+    const spaceOmni = spaceArm(omni)
+    const space = {
+      about: `The charted run, without and with OmniFlow: the most people each zone held (its true count) and the longest checkout line, read every ${params.SERIES.everyS} s of the run; floor area per person at that peak; the line in metres at one place every ${layout.QUEUE_SPACING_M} m; people through the store by the end. Simulated.`,
+      sampleS: params.SERIES.everyS,
+      queueSpacingM: layout.QUEUE_SPACING_M,
+      zones: layout.ZONE_ORDER.map((z) => ({
+        id: z, name: layout.ZONES[z].name, areaM2: tidy(omni.end.zones[z].areaM2), capacity: omni.end.zones[z].capacity,
+        baseline: spaceBase.zones[z], omniflow: spaceOmni.zones[z],
+      })),
+      checkoutQueue: { baseline: spaceBase.queue, omniflow: spaceOmni.queue },
+      funnel: { baseline: spaceBase.funnel, omniflow: spaceOmni.funnel },
+    }
+
     const counters = base.start.checkout.counters
     return {
       about: 'Recorded by scripts/record-surge.mjs from the OmniFlow store twin engine (src/sim). Simulated, not measured.',
@@ -374,6 +510,7 @@ async function record() {
         cameras: control.CAMERA_NODE_COUNT,
         profiles: links,
         outage,
+        outageSweep,
       },
       camera,
       cameraError: {
@@ -387,6 +524,8 @@ async function record() {
         seeds: SEEDS.length,
         levels: late,
       },
+      ledger,
+      space,
       days: {
         seeds: spread.seeds,
         measures: MEASURES,
@@ -447,8 +586,22 @@ const evidence = (d) => {
   const c = d.camera
   const z = (k) => `${k} ${c.zones[k].exactFrames}/${c.frames} exact, mean error ${c.zones[k].meanError.toFixed(2)}`
   const fiveG = d.links.profiles.find((l) => l.id === d.links.main)
-  return `links (typical/worst age): ${d.links.profiles.map(link).join('; ')}${out}; counts ${fiveG.bytesSent} B against video ${fiveG.bytesVideoEquivalent} B; camera ${c.detector.name} ${c.detector.version} + ${c.tracker.name} ${c.tracker.version}: crossings ${c.matchedCrossings}/${c.labelledCrossings} matched, ${z('left')}, ${z('right')}; button at ${d.run.openAtS} s; camera error (30-run median walkway, runs better than without, alerts): ${d.cameraError.levels.map((l) => `x${l.scale} ${f(l.median.walkwayBlockedS)} ${l.walkwayBetter}/${d.cameraError.seeds} ${l.median.alertsRaised} walkway alert ${l.walkwayAlert.medianS === null ? 'none' : f(l.walkwayAlert.medianS)} in ${l.walkwayAlert.runs}`).join(', ')}; without ${f(d.cameraError.without.median)}; manager late (30-run median walkway, served, runs better than without): ${d.late.levels.map((l) => `${l.delayS} s ${f(l.median.walkwayBlockedS)} ${l.median.served} ${l.walkwayBetter}/${d.late.seeds}`).join(', ')}`
+  return `links (typical/worst age): ${d.links.profiles.map(link).join('; ')}${out}; counts ${fiveG.bytesSent} B against video ${fiveG.bytesVideoEquivalent} B; camera ${c.detector.name} ${c.detector.version} + ${c.tracker.name} ${c.tracker.version}: crossings ${c.matchedCrossings}/${c.labelledCrossings} matched, ${z('left')}, ${z('right')}; button at ${d.run.openAtS} s; camera error (30-run median walkway, runs better than without, alerts): ${d.cameraError.levels.map((l) => `x${l.scale} ${f(l.median.walkwayBlockedS)} ${l.walkwayBetter}/${d.cameraError.seeds} ${l.median.alertsRaised} walkway alert ${l.walkwayAlert.medianS === null ? 'none' : f(l.walkwayAlert.medianS)} in ${l.walkwayAlert.runs}`).join(', ')}; without ${f(d.cameraError.without.median)}; manager late (30-run median walkway, served, runs better than without): ${d.late.levels.map((l) => `${l.delayS} s ${f(l.median.walkwayBlockedS)} ${l.median.served} ${l.walkwayBetter}/${d.late.seeds}`).join(', ')}${ledgerLine(d)}${sweepLine(d)}${spaceLine(d)}${forecastLine(d)}`
 }
+const ledgerLine = (d) => {
+  const L = d.ledger
+  return `; ledger ${L.alerts} alerts (median/p90 s): ${L.steps.map((s) => `${s.id} ${s.medianS}/${s.p90S} n${s.n}`).join(', ')}, worked ${L.verdicts.worked}/${L.verdicts.checked}, charted ${L.run ? `${L.run.noticeS}+${L.run.decideS}+${L.run.effectS}=${L.run.totalS} s` : 'none'}`
+}
+const sweepLine = (d) => {
+  const s = d.links.outageSweep
+  return s ? `; outage sweep from ${s.fromS} s (alert s, walkway blocked s): none ${s.none.walkwayAlertS} ${s.none.walkwayBlockedS}, ${s.levels.map((l) => `${l.forS} s ${l.walkwayAlertS}${l.withheld ? ' withheld' : ''} ${l.walkwayBlockedS}`).join(', ')}` : '; no outage sweep'
+}
+const spaceLine = (d) => {
+  const S = d.space
+  const arm = (k) => `${S.zones.map((z) => `${z.id} ${z[k].peak}`).join(' ')} queue ${S.checkoutQueue[k].people} (${S.checkoutQueue[k].metres} m, ${S.checkoutQueue[k].inWalkway} in walkway) in/served/left/inside ${['entered', 'served', 'left', 'inside'].map((f) => S.funnel[k][f]).join('/')}`
+  return `; space peaks without ${arm('baseline')}; with ${arm('omniflow')}`
+}
+const forecastLine = (d) => `; forecasts ${d.run.actions.filter((a) => a.forecast).map((a) => `${a.actionName} ${a.forecast.predictedEnd} vs ${a.forecast.noActionEnd} over ${a.forecast.spanS} s`).join(', ') || 'none'}`
 
 if (mode === '--out') {
   writeFileSync(file, text)

@@ -72,8 +72,13 @@ const PAGES = [
   // re-run with the camera's error (six rows and its sentence), the video column of the link table and what it is
   // for, and the workings of the data figure. 720 since rounds 8 and 9: the benefit card's rows for a manager who acts
   // late, its line on the first screen, and the simulated 5G run of the trial's counts under the measured one. 735
-  // since round 10: why that run is in milliseconds and the table beside it in seconds.
-  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 735 },
+  // since round 10: why that run is in milliseconds and the table beside it in seconds. 990 since 10 December: the
+  // evidence became five cards, one per row of the organiser's scoring sheet, with five chips over them; the new
+  // blocks read surge.json's ledger, space and outage sweep (978 words with the recorded keys), after the simulated
+  // 5G relay block and other repeated lines were cut. 1200 since 10 December (rubric final): added the three real
+  // measured 5G datasets (5g-dataset.json: Ookla H1 2026 U Mobile 5G, IFIP 2024, SIGCOMM 2022), the three brief
+  // failure checks, and the labelled Malaysia retail cooling sustainability hypothesis (1169 words).
+  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 1200 },
 ]
 // The twin is a built app: it is checked only against the published site.
 if (live) PAGES.push({ key: 'twin', url: `${origin.twin}/`, limit: 80 })

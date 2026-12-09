@@ -1,0 +1,143 @@
+{
+  "about": "Real measured 5G vs 4G LTE datasets from three independent sources: Ookla Malaysia H1 2026 Speedtest Intelligence (U Mobile 5G nationwide consumer measurements), IFIP Networking 2024 year-long commercial 5G uplink study (NUWiNS), and ACM SIGCOMM 5G-MeMU 2022 walking smartphone traces (NUWiNS).",
+  "malaysiaOoklaH12026": {
+    "source": "Ookla Speedtest Intelligence, Malaysia Connectivity Report H1 2026 (Jan-Jun 2026)",
+    "operator": "U Mobile 5G (nationwide measured consumer tests)",
+    "url": "https://www.malaysianwireless.com/2026/09/u-mobile-best-mobile-network-malaysia-2026/",
+    "downloadMbps": 348.73,
+    "uploadMbps": 34.38,
+    "latencyMs": 31,
+    "allTechMobile": {
+      "downloadMbps": 202.61,
+      "uploadMbps": 22.63,
+      "latencyMs": 37
+    },
+    "camerasAt2Mbps": 5,
+    "videoHeadroomAt5CamsMbps": 24.38,
+    "note": "Covers Jan-Jun 2026 transitional period prior to full U Mobile ULTRA5G standalone migration on 1 Jul 2026."
+  },
+  "ifip2024UplinkStudy": {
+    "source": "IFIP Networking 2024, Khan et al. (github.com/NUWiNS/ifip2024_year_long_5G_uplink_study)",
+    "url": "https://github.com/NUWiNS/ifip2024_year_long_5G_uplink_study",
+    "scope": "Commercial smartphone uplink throughput and latency across 7 countries (11,145 cell-location rows)",
+    "fiveG": {
+      "uplinkMbps": {
+        "n": 7310,
+        "median": 24.2,
+        "p10": 3.4,
+        "p90": 94.9,
+        "min": 0.1,
+        "max": 360
+      },
+      "latencyMs": {
+        "n": 5828,
+        "median": 52.8,
+        "p10": 38.9,
+        "p90": 134.3,
+        "min": 12.1,
+        "max": 4813
+      },
+      "meets5Cam10MbpsPct": 75.7,
+      "meets1Cam2MbpsPct": 93.7,
+      "latencyUnder50msPct": 38.2
+    },
+    "lte4G": {
+      "uplinkMbps": {
+        "n": 8120,
+        "median": 14,
+        "p10": 1.8,
+        "p90": 46.9,
+        "min": 0.1,
+        "max": 156.8
+      },
+      "latencyMs": {
+        "n": 6281,
+        "median": 57.3,
+        "p10": 40.7,
+        "p90": 86.2,
+        "min": 16.8,
+        "max": 4844.3
+      },
+      "meets5Cam10MbpsPct": 59.5,
+      "meets1Cam2MbpsPct": 88.8,
+      "latencyUnder50msPct": 23.9
+    }
+  },
+  "sigcomm2022Walking": {
+    "source": "ACM SIGCOMM 5G-MeMU 2022, Ghoshal et al. (github.com/NUWiNS/sigcomm-5gmemu-5g-mmWave-uplink-data)",
+    "url": "https://github.com/NUWiNS/sigcomm-5gmemu-5g-mmWave-uplink-data",
+    "scope": "Commercial smartphone walking traces (toward base station, 5G vs LTE)",
+    "fiveG": {
+      "rttMs": {
+        "n": 1656,
+        "median": 14.5,
+        "p10": 11.7,
+        "p90": 19,
+        "min": 10,
+        "max": 282
+      },
+      "uplinkMbps": {
+        "n": 3613,
+        "median": 135,
+        "p10": 98.1,
+        "p90": 145.1,
+        "min": 1,
+        "max": 162.4
+      },
+      "sample16RttMs": [
+        282,
+        15.9,
+        12.8,
+        19.1,
+        18.7,
+        15.9,
+        15.4,
+        15.8,
+        15.3,
+        13.3,
+        19.9,
+        16.1,
+        13,
+        13.5,
+        45.7,
+        15.8
+      ]
+    },
+    "lte4G": {
+      "rttMs": {
+        "n": 1680,
+        "median": 34.2,
+        "p10": 27.4,
+        "p90": 80.7,
+        "min": 21.7,
+        "max": 240
+      },
+      "uplinkMbps": {
+        "n": 5711,
+        "median": 45.2,
+        "p10": 42.8,
+        "p90": 46.1,
+        "min": 14.4,
+        "max": 65.2
+      },
+      "sample16RttMs": [
+        31.2,
+        30.5,
+        33,
+        32.8,
+        34,
+        26.4,
+        27.7,
+        30.1,
+        81.7,
+        35.4,
+        31,
+        27.4,
+        37.2,
+        41.4,
+        26.1,
+        31.2
+      ]
+    }
+  }
+}

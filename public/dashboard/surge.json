@@ -75,6 +75,11 @@
           "peakAfter": 35,
           "improved": false,
           "word": "No change"
+        },
+        "forecast": {
+          "spanS": 280,
+          "predictedEnd": 40,
+          "noActionEnd": 40
         }
       },
       {
@@ -98,6 +103,11 @@
           "peakAfter": 87,
           "improved": false,
           "word": "No change"
+        },
+        "forecast": {
+          "spanS": 280,
+          "predictedEnd": 81,
+          "noActionEnd": 79
         }
       },
       {
@@ -121,6 +131,11 @@
           "peakAfter": 15,
           "improved": true,
           "word": "Worked"
+        },
+        "forecast": {
+          "spanS": 270,
+          "predictedEnd": 4,
+          "noActionEnd": 5
         }
       }
     ],
@@ -280,6 +295,40 @@
       "bytesSent": 2880000,
       "bytesVideoEquivalent": 2250000000,
       "backfillS": 1
+    },
+    "outageSweep": {
+      "about": "The OmniFlow arm of this seed on the main link again, the uplink dropped from the same moment as links.outage for 10, 30, 60, 120 s: when the walkway alert was raised, whether its recommendation was withheld for stale counts, and how long the walkway was blocked. Simulated.",
+      "fromS": 1037,
+      "none": {
+        "walkwayAlertS": 1067,
+        "walkwayBlockedS": 97.5
+      },
+      "levels": [
+        {
+          "forS": 10,
+          "walkwayAlertS": 1071,
+          "withheld": false,
+          "walkwayBlockedS": 101.5
+        },
+        {
+          "forS": 30,
+          "walkwayAlertS": null,
+          "withheld": null,
+          "walkwayBlockedS": 281.75
+        },
+        {
+          "forS": 60,
+          "walkwayAlertS": 1261,
+          "withheld": false,
+          "walkwayBlockedS": 287.5
+        },
+        {
+          "forS": 120,
+          "walkwayAlertS": 1059,
+          "withheld": false,
+          "walkwayBlockedS": 203.5
+        }
+      ]
     }
   },
   "camera": {
@@ -488,6 +537,166 @@
         "walkwayBetter": 24
       }
     ]
+  },
+  "ledger": {
+    "about": "Every alert the supervisor raised in the 30 OmniFlow runs of days (the same seeds), staff escalations left out: seconds from the problem starting to the alert, to the stand-in manager's decision, to the action in effect, and the engine's own check 120 s after. Simulated.",
+    "seeds": 30,
+    "alerts": 105,
+    "steps": [
+      {
+        "id": "notice",
+        "n": 105,
+        "medianS": 20,
+        "p90S": 30
+      },
+      {
+        "id": "decide",
+        "n": 105,
+        "medianS": 6,
+        "p90S": 8
+      },
+      {
+        "id": "effect",
+        "n": 103,
+        "medianS": 37,
+        "p90S": 59
+      },
+      {
+        "id": "total",
+        "n": 103,
+        "medianS": 61,
+        "p90S": 89
+      }
+    ],
+    "checkAfterS": 120,
+    "verdicts": {
+      "checked": 103,
+      "worked": 58,
+      "noChange": 45
+    },
+    "byAction": [
+      {
+        "action": "Sign to B",
+        "checked": 31,
+        "worked": 4
+      },
+      {
+        "action": "Open counter 3",
+        "checked": 22,
+        "worked": 19
+      },
+      {
+        "action": "Reorganise queue",
+        "checked": 20,
+        "worked": 20
+      },
+      {
+        "action": "Send attendant",
+        "checked": 20,
+        "worked": 9
+      },
+      {
+        "action": "Prepare for peak",
+        "checked": 10,
+        "worked": 6
+      }
+    ],
+    "run": {
+      "alert": "Queue blocks walkway",
+      "noticeS": 10,
+      "decideS": 6,
+      "effectS": 44,
+      "totalS": 60
+    }
+  },
+  "space": {
+    "about": "The charted run, without and with OmniFlow: the most people each zone held (its true count) and the longest checkout line, read every 10 s of the run; floor area per person at that peak; the line in metres at one place every 0.75 m; people through the store by the end. Simulated.",
+    "sampleS": 10,
+    "queueSpacingM": 0.75,
+    "zones": [
+      {
+        "id": "A",
+        "name": "Main sale",
+        "areaM2": 93.75,
+        "capacity": 24,
+        "baseline": {
+          "peak": 47,
+          "m2PerPerson": 1.99
+        },
+        "omniflow": {
+          "peak": 43,
+          "m2PerPerson": 2.18
+        }
+      },
+      {
+        "id": "B",
+        "name": "Same sale stock",
+        "areaM2": 53.55,
+        "capacity": 20,
+        "baseline": {
+          "peak": 13,
+          "m2PerPerson": 4.12
+        },
+        "omniflow": {
+          "peak": 22,
+          "m2PerPerson": 2.43
+        }
+      },
+      {
+        "id": "C",
+        "name": "Fitting",
+        "areaM2": 66,
+        "capacity": 8,
+        "baseline": {
+          "peak": 17,
+          "m2PerPerson": 3.88
+        },
+        "omniflow": {
+          "peak": 17,
+          "m2PerPerson": 3.88
+        }
+      },
+      {
+        "id": "D",
+        "name": "Checkout",
+        "areaM2": 66.96,
+        "capacity": 12,
+        "baseline": {
+          "peak": 21,
+          "m2PerPerson": 3.19
+        },
+        "omniflow": {
+          "peak": 19,
+          "m2PerPerson": 3.52
+        }
+      }
+    ],
+    "checkoutQueue": {
+      "baseline": {
+        "people": 17,
+        "metres": 12.75,
+        "inWalkway": 9
+      },
+      "omniflow": {
+        "people": 14,
+        "metres": 10.5,
+        "inWalkway": 3
+      }
+    },
+    "funnel": {
+      "baseline": {
+        "entered": 284,
+        "served": 121,
+        "left": 257,
+        "inside": 27
+      },
+      "omniflow": {
+        "entered": 284,
+        "served": 140,
+        "left": 262,
+        "inside": 22
+      }
+    }
   },
   "days": {
     "seeds": [101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130],

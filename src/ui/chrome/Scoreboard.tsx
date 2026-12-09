@@ -77,7 +77,7 @@ interface ArmBarProps { arm: 'base' | 'omni'; value: number; scale: number; spre
 function ArmBar({ arm, value, scale, spread, wins }: ArmBarProps): ReactNode {
   const pct = (v: number): string => `${Math.min(100, (v / scale) * 100)}%`
   return (
-    <div className={`of-score__arm of-score__arm--${arm}${wins ? ' is-win' : ''}`} aria-label={`${arm === 'base' ? 'Baseline' : 'OmniFlow'} ${mmss(value)}${wins ? ', better' : ''}`}>
+    <div className={`of-score__arm of-score__arm--${arm}${wins ? ' is-win' : ''}`} aria-label={`${arm === 'base' ? 'Without OmniFlow' : 'OmniFlow'} ${mmss(value)}${wins ? ', better' : ''}`}>
       <div className="of-score__track">
         <span className="of-score__bar" style={{ width: pct(value) }} />
         {spread && (
@@ -99,7 +99,7 @@ function ArmBar({ arm, value, scale, spread, wins }: ArmBarProps): ReactNode {
 export function ArmNames(): ReactNode {
   return (
     <div className="of-arms">
-      <span className="of-arms__name of-card of-in" data-panel="arm"><i className="of-score__swatch of-score__swatch--base" />Baseline</span>
+      <span className="of-arms__name of-card of-in" data-panel="arm"><i className="of-score__swatch of-score__swatch--base" />Without OmniFlow</span>
       <span className="of-arms__name of-card of-in" data-panel="arm"><i className="of-score__swatch of-score__swatch--omni" />OmniFlow</span>
     </div>
   )
@@ -116,11 +116,11 @@ export function Scoreboard(): ReactNode {
   const runCount = monteCarlo?.seeds.length ?? 30
 
   return (
-    <section className="of-score of-card of-in" data-testid="scoreboard" data-panel="scoreboard" aria-label="Baseline against OmniFlow, simulated">
+    <section className="of-score of-card of-in" data-testid="scoreboard" data-panel="scoreboard" aria-label="Without OmniFlow against OmniFlow, simulated">
       <header className="of-score__head">
         <span className="of-pill of-pill--sim" data-tip={`Both stores replay run ${main.seed}`} data-tip-pos="above">Simulated</span>
         <span className="of-score__legend of-label">
-          <i className="of-score__swatch of-score__swatch--base" />Baseline
+          <i className="of-score__swatch of-score__swatch--base" />Without
           <i className="of-score__swatch of-score__swatch--omni" />OmniFlow
         </span>
         {/* Once the other runs are in, the key says what the two marks of every row are. */}
@@ -171,7 +171,7 @@ export function Scoreboard(): ReactNode {
           <thead>
             <tr>
               <th scope="col">Measure</th>
-              <th scope="col">Baseline</th>
+              <th scope="col">Without</th>
               <th scope="col">OmniFlow</th>
             </tr>
           </thead>

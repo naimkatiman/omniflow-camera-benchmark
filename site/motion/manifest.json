@@ -4,6 +4,7 @@
   "pieces": {
     "m01-wordmark": {
       "file": "m01-wordmark.json",
+      "comp": "Wordmark",
       "kind": "lottie",
       "width": 720,
       "height": 200,
@@ -21,6 +22,7 @@
     },
     "m02-journey-rail": {
       "file": "m02-journey-rail.json",
+      "comp": "JourneyRail",
       "kind": "lottie",
       "width": 1680,
       "height": 120,
@@ -41,6 +43,7 @@
     },
     "m03-entrance-forecast": {
       "file": "m03-entrance-forecast.webm",
+      "comp": "EntranceForecast",
       "kind": "webm",
       "width": 720,
       "height": 520,
@@ -66,6 +69,7 @@
     },
     "m04-sign": {
       "file": "m04-sign.webm",
+      "comp": "Sign",
       "kind": "webm",
       "width": 720,
       "height": 520,
@@ -87,6 +91,7 @@
     },
     "m05-fitting-display": {
       "file": "m05-fitting-display.webm",
+      "comp": "FittingDisplay",
       "kind": "webm",
       "width": 720,
       "height": 520,
@@ -109,6 +114,7 @@
     },
     "m06-walkway-bars": {
       "file": "m06-walkway-bars.webm",
+      "comp": "WalkwayBars",
       "kind": "webm",
       "width": 720,
       "height": 520,
@@ -134,6 +140,7 @@
     },
     "m07-task-steps": {
       "file": "m07-task-steps.json",
+      "comp": "TaskSteps",
       "kind": "lottie",
       "width": 600,
       "height": 120,
@@ -155,6 +162,7 @@
     },
     "m08-loop-pulse": {
       "file": "m08-loop-pulse.json",
+      "comp": "LoopPulse",
       "kind": "lottie",
       "width": 900,
       "height": 900,
@@ -175,6 +183,7 @@
     },
     "m09-rm96": {
       "file": "m09-rm96.webm",
+      "comp": "RM96",
       "kind": "webm",
       "width": 720,
       "height": 520,

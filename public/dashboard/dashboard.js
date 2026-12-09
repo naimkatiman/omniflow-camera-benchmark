@@ -1,8 +1,9 @@
 /*
  * OmniFlow dashboard: the store twin's recorded run, as one sentence, four figures and one chart; under it the
  * evidence for the camera model, the link and the benefit.
- * Every number is read from surge.json (scripts/record-surge.mjs records it from the twin's own engine); none is
- * typed here. The page draws with the shared shell (../shell/omniflow.css, omniflow-ui.js) and its own SVG.
+ * Every number is read from surge.json (scripts/record-surge.mjs records it from the twin's own engine) or from
+ * trial.json (scripts/measure-trial.mjs measures the live relay); none is typed here. The page draws with the
+ * shared shell (../shell/omniflow.css, omniflow-ui.js) and its own SVG.
  * No innerHTML and no style attribute written as text: sizes go through element.style.
  */
 import { mmss } from '../shell/omniflow-ui.js'
@@ -55,7 +56,9 @@ function changeWords(m, base, omni) {
   if (verdictOf(base, omni, m.less) === 'level') return 'the same'
   const down = omni < base
   const word = down ? (m.time ? 'less' : 'fewer') : 'more'
-  const pct = base > 0 ? Math.round((Math.abs(omni - base) / base) * 100) : 0
+  // From the whole numbers the cards print (the twin's changePct), so a calculator agrees with the page.
+  const b = Math.round(base)
+  const pct = b > 0 ? Math.round((Math.abs(Math.round(omni) - b) / b) * 100) : 0
   return pct > 0 ? `${pct}% ${word}` : `${fmt(Math.abs(omni - base), m.time)} ${word}`
 }
 
@@ -126,9 +129,6 @@ function cameraZones(c) {
 }
 
 const linkMain = (d) => d.links.profiles.find((l) => l.id === d.links.main)
-const linkWorst = (d) => d.links.profiles.reduce((a, b) => (b.ageS.worst > a.ageS.worst ? b : a))
-/** The profile the chip names beside 5G: Poor 4G when the engine has it, else the slowest link. */
-const linkPoor = (d) => d.links.profiles.find((l) => l.id === 'poor4g') ?? linkWorst(d)
 
 const PROV = {
   measured: () => s('svg', { class: 'of-measuredmark', viewBox: '0 0 10 10', 'aria-hidden': 'true', focusable: 'false' }, s('circle', { cx: 5, cy: 5, r: 4 })),
@@ -144,14 +144,14 @@ function proofChips(d) {
     h('span', { class: 'db-chip__text', text }),
     DOWN())
   const c = d.camera
-  if (c) chips.push(chip('#ev-ai', 'AI', 'measured', `Camera counts: ${c.matchedCrossings} of ${c.labelledCrossings} crossings matched`, 'tested on public footage'))
+  // Short enough for the three to share one row on a 1280 px projector: the row they would wrap to is the chart's.
+  if (c) chips.push(chip('#ev-ai', 'AI', 'measured', `Camera counts matched hand labels, ${c.matchedCrossings} of ${c.labelledCrossings}`, 'tested on public footage'))
   if (d.links) {
     const a = linkMain(d)
-    const b = linkPoor(d)
-    const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1)
-    chips.push(chip('#ev-link', a.label, 'sim', `Supervisor's counts at most ${secs(a.ageS.worst)} s old on ${a.label}, ${secs(b.ageS.worst)} s on ${lower(b.label)}`, 'simulated link'))
+    // The word "simulated" is in the sentence itself: the dashed tag alone let the figure read as measured.
+    chips.push(chip('#ev-link', a.label, 'sim', `Simulated: counts at most ${secs(a.ageS.worst)} s old`, 'link evidence'))
   }
-  chips.push(chip('#ev-benefit', 'Benefit', 'sim', `Same shoppers, same ${d.inputs.staff} staff`, 'simulated'))
+  chips.push(chip('#ev-benefit', 'Benefit', 'sim', `Same ${d.inputs.staff} staff in both runs`, 'simulated'))
   $('proof').replaceChildren(...chips)
 }
 
@@ -196,17 +196,30 @@ function cardAi(d) {
     'aria-label': `${c.matchedCrossings} of ${c.labelledCrossings} labelled crossings matched. ${c.caveat}`,
   },
   h('span', { class: 'ev-stat__big', 'aria-hidden': 'true', text: `${c.matchedCrossings} of ${c.labelledCrossings}` }),
-  h('span', { class: 'ev-stat__label', 'aria-hidden': 'true', text: 'crossings matched' })),
+  h('span', { class: 'ev-stat__label', 'aria-hidden': 'true', text: 'people walking past, matched to hand labels' })),
   [`${c.matchedCrossings} of ${c.labelledCrossings} labelled crossings matched within ${c.matchToleranceFrames} frames`, c.caveat])
+  // The picture is the test's own annotated frame: the camera's view beside the same view with the model's boxes.
+  const boxKey = (classes, text) => h('span', { class: 'ev-shot__key' },
+    classes.map((cls) => h('span', { class: `ev-shot__box ev-shot__box--${cls}`, 'aria-hidden': 'true' })), text)
+  const shot = h('figure', { class: 'ev-shot' },
+    h('img', {
+      class: 'ev-shot__img', src: './camera-frame-243.png', width: 768, height: 288, decoding: 'async',
+      alt: 'A corridor camera frame, and the same frame with a box round each person the model found.',
+    }),
+    h('figcaption', { class: 'ev-shot__cap' }, boxKey(['near', 'far'], 'The model’s boxes'), boxKey(['label'], 'hand labels')))
   $('ev-ai-body').replaceChildren(
-    h('p', { class: 'ev-spec', text: `${detectorName(c)} ${c.detector.version}, ${trackerName(c)} ${c.tracker.version}` }),
-    stat,
-    h('div', { class: 'ev-bars', role: 'list', 'aria-label': `Frames counted exactly, of ${c.frames}` },
-      h('p', { class: 'ev-bars__head', 'aria-hidden': 'true', text: `Frames counted exactly, of ${c.frames}` }),
-      rows),
-    h('p', { class: 'ev-say' },
-      h('span', { class: 'ev-say__mark', 'aria-hidden': 'true' }),
-      'Marked uncertain: check by eye before sending staff.'),
+    shot,
+    h('div', { class: 'ev-facts' },
+      h('p', { class: 'ev-spec', text: `${detectorName(c)} ${c.detector.version}, ${trackerName(c)} ${c.tracker.version}` }),
+      stat,
+      h('div', { class: 'ev-bars', role: 'list', 'aria-label': `Frames counted exactly, of ${c.frames}` },
+        h('p', { class: 'ev-bars__head', 'aria-hidden': 'true', text: `Frames counted exactly, of ${c.frames}` }),
+        rows),
+      h('p', { class: 'ev-say' },
+        h('span', { class: 'ev-say__mark', 'aria-hidden': 'true' }),
+        'Marked uncertain: check by eye before sending staff.'),
+      // What the model is for, and what the simulation does not claim: its alerts run on exact counts.
+      h('p', { class: 'ev-note', text: 'In a store, counts like these raise the alerts above. The simulation uses exact counts.' })),
     h('footer', { class: 'ev-foot' },
       h('span', { class: 'ev-credit', text: `Public footage: ${c.credit}` }),
       h('a', { class: 'ev-go', href: 'https://omniflow.m-naim.workers.dev/concourse/benchmark', text: 'Camera evidence' })))
@@ -243,64 +256,93 @@ function cardLink(d) {
       r.p.walkwayAlert ? `Walkway alert at ${intoRun(r.p.walkwayAlert.raisedS)}` : 'No walkway alert',
     ])
   })
-  // Says plainly when the link does not change the run: the largest walkway difference across the profiles.
+  // Says plainly when the link does not change the run: the largest walkway difference across the profiles, and
+  // what the outage row under them cost, so the sentence and the table say the same thing.
   const spread = Math.max(...L.profiles.map((p) => Math.abs(Math.round(p.metrics.walkwayBlockedS) - Math.round(ref))))
-  const say = spread === 0 ? 'Same walkway result on every link.' : `Walkway within ${spread} s on every link.`
-  $('ev-link-body').replaceChildren(
+  const across = spread === 0 ? 'Same walkway result on every link' : `Walkway within ${spread} s on every link`
+  const cost = o ? Math.round(o.metrics.walkwayBlockedS) - Math.round(ref) : null
+  const say = cost === null ? `${across}.` : cost > 0 ? `${across}; the ${o.forS} s outage cost ${cost} s.` : `${across}, the ${o.forS} s outage included.`
+  const sub = (prov, word, text) => h('p', { class: 'ev-sub' }, h('span', { class: `ev-tag ev-tag--${prov}`, text: word }), text)
+  const simulated = h('div', { class: 'ev-block' },
+    sub('sim', 'Simulated', 'Same run, each link'),
     h('table', { class: 'ev-links' },
       h('thead', null, h('tr', null,
         h('td'),
         h('th', { scope: 'col', class: 'ev-links__age' }, 'Oldest count, seconds'),
-        h('th', { scope: 'col', class: 'ev-links__walk', text: 'Walkway' }))),
+        h('th', { scope: 'col', class: 'ev-links__walk', text: 'Walkway blocked' }))),
       h('tbody', null, body)),
-    h('p', { class: 'ev-say' }, say),
+    h('p', { class: 'ev-say' }, say))
+  const body2 = $('ev-link-body')
+  body2.classList.toggle('is-solo', !d.trial)
+  body2.replaceChildren(
+    d.trial ? measuredRelay(d.trial) : null,
+    simulated,
     h('footer', { class: 'ev-foot' },
       h('a', { class: 'ev-go', href: 'https://omniflow.m-naim.workers.dev/trial/', text: 'Mobile trial' }),
-      h('span', { class: 'ev-credit', text: 'the real two-device test' })))
+      h('span', { class: 'ev-credit', text: 'the two-device test' })))
+}
+
+/** The measured block of the link card: each run of the live relay that scripts/measure-trial.mjs recorded. */
+function measuredRelay(trial) {
+  const ms = (v) => String(Number(v.toFixed(1)))
+  const when = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  const stat = (big, label) => h('div', { class: 'ev-stat', 'aria-hidden': 'true' },
+    h('span', { class: 'ev-stat__big', text: big }), h('span', { class: 'ev-stat__label', text: label }))
+  const runs = trial.runs.map((r) => {
+    const fiveG = r.network === '5g-reported'
+    const delivered = Number.isFinite(r.sent) ? `${r.acknowledged} of ${r.sent}` : String(r.acknowledged)
+    const alert = r.alert?.shownToViewer ? `Alert on the second screen ${secs(r.alert.afterS)} s after the first crowded count.` : null
+    return h('div', {
+      class: 'ev-run', role: 'listitem',
+      'aria-label': `${r.label}${fiveG ? ', operator reports 5G' : ''}, ${when(r.date)}: ${delivered} counts delivered, median round trip ${ms(r.rttMs.median)} milliseconds, ${ms(r.rttMs.min)} to ${ms(r.rttMs.max)}. ${alert ?? ''}`,
+    },
+    h('p', { class: 'ev-run__name', 'aria-hidden': 'true' }, `${r.label}${fiveG ? ', operator reports 5G' : ''}`, h('span', { class: 'ev-run__when', text: when(r.date) })),
+    stat(delivered, 'counts delivered'),
+    stat(`${ms(r.rttMs.median)} ms`, `median round trip, ${ms(r.rttMs.min)} to ${ms(r.rttMs.max)}`),
+    alert ? h('p', { class: 'ev-say', 'aria-hidden': 'true', text: alert }) : null)
+  })
+  // Says what is still missing: no run in the file was declared as 5G by its sender.
+  const pending = trial.runs.some((r) => r.network === '5g-reported') ? null : h('p', { class: 'ev-pending', text: 'Handset 5G run: not yet done.' })
+  return h('div', { class: 'ev-block' },
+    h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--measured', text: 'Measured' }), 'Live relay'),
+    h('div', { class: 'ev-runs', role: 'list' }, runs),
+    pending)
 }
 
 function cardBenefit(d) {
   const base = d.run.baseline
   const omni = d.run.omniflow
   const main = d.links ? linkMain(d) : null
-  // Two bars per row, one scale per row: blue with OmniFlow, grey without, as on the chart above. The rows' names
-  // carry the measure; the key is the line under the title.
+  const min = Math.round(d.durationS / 60)
   const hours = (v) => String(Number(v.toFixed(2)))
-  const pair = (name, b, o, f) => {
-    const top = Math.max(b, o) || 1
-    return h('div', { class: 'ev-pair', role: 'listitem', 'aria-label': `${name}: ${f(o)} with OmniFlow, ${f(b)} without` },
-      h('span', { class: 'ev-pair__name', 'aria-hidden': 'true', text: name }),
-      h('span', { class: 'ev-bar ev-bar--omni', 'aria-hidden': 'true' }, bar(o / top), h('span', { class: 'ev-bar__val', text: f(o) })),
-      h('span', { class: 'ev-bar ev-bar--base', 'aria-hidden': 'true' }, bar(b / top, 'is-base'), h('span', { class: 'ev-bar__val', text: f(b) })))
+  // Three figures, each one number and its unit in words. No bars: the two runs are already drawn above.
+  const stat = (big, label, aria, tipLines) => {
+    const el = h('div', { class: 'ev-stat', role: 'listitem', tabindex: tipLines ? '0' : null, 'aria-label': aria },
+      h('span', { class: 'ev-stat__big', 'aria-hidden': 'true', text: big }),
+      h('span', { class: 'ev-stat__label', 'aria-hidden': 'true', text: label }))
+    return tipLines ? rowTip(el, tipLines) : el
   }
+  const more = Math.round(omni.metrics.served) - Math.round(base.metrics.served)
+  const sameStaff = base.staffHours === omni.staffHours
   const kids = [
-    h('p', { class: 'ev-key', 'aria-hidden': 'true' },
-      h('span', { class: 'db-swatch db-swatch--omni' }), 'With OmniFlow', h('span', { class: 'db-swatch db-swatch--base' }), 'without'),
-    h('div', { class: 'ev-pairs', role: 'list' },
-      pair('Staff-hours', base.staffHours, omni.staffHours, hours),
-      pair('Served', base.metrics.served, omni.metrics.served, (v) => String(Math.round(v)))),
+    stat(`${more > 0 ? '+' : ''}${more}`, `shoppers served in ${min} minutes`,
+      `${Math.round(omni.metrics.served)} shoppers served with OmniFlow, ${Math.round(base.metrics.served)} without, in ${min} minutes`),
+    stat(String(d.inputs.staff), sameStaff ? 'staff in both runs' : `staff: ${hours(omni.staffHours)} staff-hours with OmniFlow, ${hours(base.staffHours)} without`,
+      `${d.inputs.staff} staff: ${hours(omni.staffHours)} staff-hours with OmniFlow, ${hours(base.staffHours)} without`,
+      [`${hours(omni.staffHours)} staff-hours with OmniFlow`, `${hours(base.staffHours)} staff-hours without`]),
   ]
   if (main) {
     const counts = main.bytesSent
     const video = main.bytesVideoEquivalent
     const cams = Math.round((video * 8) / (d.durationS * d.links.videoMbpsPerCamera * 1e6))
-    // Two squares with area to scale: the counts sent against the video they replace.
-    const side = 1 / Math.sqrt(video / counts)
-    const small = h('span', { class: 'ev-sq__counts' })
-    small.style.width = `${side * 100}%`
-    small.style.height = `${side * 100}%`
-    kids.push(rowTip(h('div', {
-      class: 'ev-data', tabindex: '0',
-      'aria-label': `Counts sent ${bytes(counts)}, against ${bytes(video)} of video, an estimate: ${Math.round(video / counts)} times less`,
-    },
-    h('span', { class: 'ev-sq', 'aria-hidden': 'true' }, small),
-    h('span', { class: 'ev-data__rows', 'aria-hidden': 'true' },
-      h('span', { class: 'ev-data__row' }, h('span', { class: 'db-swatch db-swatch--omni' }), h('b', { text: bytes(counts) }), ' counts sent'),
-      h('span', { class: 'ev-data__row' }, h('span', { class: 'db-swatch db-swatch--video' }), h('b', { text: bytes(video) }), ' video, estimated'))),
-    [`${main.messagesSent.toLocaleString('en')} count messages in ${Math.round(d.durationS / 60)} minutes`,
-      `Video estimate: ${cams} cameras at ${d.links.videoMbpsPerCamera} Mbps each`]))
+    kids.push(stat(`${Math.round(video / counts).toLocaleString('en')}×`, 'less data than video, estimated',
+      `Counts sent ${bytes(counts)}, against ${bytes(video)} of video, an estimate: ${Math.round(video / counts)} times less`,
+      [`${bytes(counts)} of counts: ${main.messagesSent.toLocaleString('en')} messages in ${min} minutes`,
+        `${bytes(video)} of video, estimated: ${cams} cameras at ${d.links.videoMbpsPerCamera} Mbps each`]))
   }
-  $('ev-benefit-body').replaceChildren(...kids)
+  $('ev-benefit-body').replaceChildren(
+    h('div', { class: 'ev-stats', role: 'list' }, kids),
+    main ? h('p', { class: 'ev-say', text: 'Only counts cross the link, never video.' }) : null)
 }
 
 function evidence(d) {
@@ -318,12 +360,14 @@ function watch(d) {
   const url = new URL($('watch').href)
   url.searchParams.set('at', String(Math.round(at)))
   $('watch').href = url.href
-  $('watch-label').textContent = `Watch this run from minute ${Math.floor(at / 60)}`
+  // The moment is the alert the list numbers, so the label names that number; without a match it names the minute.
+  const n = d.run.actions.findIndex((a) => Math.abs(a.raisedS - at) <= 60 && a.raisedS >= at) + 1
+  $('watch-label').textContent = n ? `Watch alert ${n} happen in the store` : `Watch this run from minute ${Math.floor(at / 60)}`
 }
 
 /* ---------------------------------------------------------------- the four cards, which are the measure switch */
 
-const VERDICT_WORD = { better: 'better', level: 'level', worse: 'worse' }
+const VERDICT_WORD = { better: 'better', level: 'tied', worse: 'worse' }
 const pipMark = (v) => h('span', { class: `db-pipmark is-${v}`, 'aria-hidden': 'true' })
 
 function card(d, m, k, onChoose) {
@@ -343,15 +387,20 @@ function card(d, m, k, onChoose) {
     .sort((a, b) => order[a.v] - order[b.v] || a.run - b.run)
   const count = { better: 0, level: 0, worse: 0 }
   for (const r of runs) count[r.v]++
-  // The first card says it in full; the cards after it read as the next columns of the same table.
+  // Every card says it the same way: the pips are repeat runs of the same surge, not this run.
   const head = count.better === n ? `Better in all ${n}` : `Better in ${count.better} of ${n}`
   const part = (v, text, cls) => h('span', { class: `db-count__part${cls ? ` ${cls}` : ''}` }, pipMark(v), text)
   const countParts = [
-    part('better', k === 0 ? `${head} other runs` : head),
-    count.level ? [', ', part('level', `${count.level} level`)] : null,
+    part('better', `${head} repeat runs`),
+    count.level ? [', ', part('level', `${count.level} tied`)] : null,
     count.worse ? [', ', part('worse', `${count.worse} worse`, 'db-count__worse')] : null,
   ]
-  const countText = `Better in ${count.better} of ${n} other runs${count.level ? `, ${count.level} level` : ''}${count.worse ? `, ${count.worse} worse` : ''}`
+  // The medians of the repeat runs, so the run on the cards can be seen to be an ordinary one and not the best.
+  const mid = (arm) => d.days[arm]?.[m.key]?.median
+  const midFmt = (v) => (m.time ? mmss(v) : String(Number(v.toFixed(1))))
+  const medians = Number.isFinite(mid('omniflow')) && Number.isFinite(mid('baseline'))
+    ? `Median ${midFmt(mid('omniflow'))} with, ${midFmt(mid('baseline'))} without` : null
+  const countText = `Better in ${count.better} of ${n} repeat runs${count.level ? `, ${count.level} tied` : ''}${count.worse ? `, ${count.worse} worse` : ''}${medians ? `. ${medians}` : ''}`
 
   const pips = runs.map((r, j) => {
     const pip = h('span', {
@@ -360,7 +409,7 @@ function card(d, m, k, onChoose) {
     }, h('span', { class: 'db-pip__mark' }))
     return pip
   })
-  const pipRow = h('div', { class: 'db-pips', role: 'group', 'aria-label': `30 other runs, one pip each. ${countText}` }, pips)
+  const pipRow = h('div', { class: 'db-pips', role: 'group', 'aria-label': `${n} repeat runs, one pip each. ${countText}` }, pips)
   const showPip = (j, how) => {
     const r = runs[j]
     const el = pips[j]
@@ -410,7 +459,8 @@ function card(d, m, k, onChoose) {
         h('span', { class: 'db-fig__armname', text: 'without' }))),
     h('div', { class: 'db-fig__runs' },
       pipRow,
-      h('p', { class: 'db-count', 'aria-hidden': 'true' }, countParts)))
+      h('p', { class: 'db-count', 'aria-hidden': 'true' }, countParts),
+      medians ? h('p', { class: 'db-median', 'aria-hidden': 'true', text: medians }) : null))
   el.style.animationDelay = `${k * 60}ms`
   return { el, radio, m }
 }
@@ -485,10 +535,10 @@ function chart(d, onMark) {
     const under = (arr) => `${line(arr)}L${x(dur).toFixed(1)} ${y(0)}L${x(0)} ${y(0)}Z`
     const above = (arr) => `${line(arr)}L${x(dur).toFixed(1)} ${mg.t - 40}L${x(0)} ${mg.t - 40}Z`
     const g = []
-    // Grid: 0, the middle, the top; labels at 0 and the top only, in the measure's own unit (the title names it).
+    // Grid: 0, the middle, the top, each line labelled in the measure's own unit (the title names it).
     for (const v of [0, max / 2, max]) {
       g.push(s('line', { class: v === 0 ? 'db-ax__base' : 'db-ax__grid', x1: mg.l, x2: W - mg.r, y1: y(v), y2: y(v) }))
-      if (v !== max / 2) g.push(s('text', { class: 'db-ax__label', x: mg.l - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'central', text: fmt(v, m.time) }))
+      g.push(s('text', { class: 'db-ax__label', x: mg.l - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'central', text: fmt(v, m.time) }))
     }
     for (const mn of [0, 10, 20, 30]) {
       const xs = mn * 60
@@ -704,12 +754,22 @@ function valid(d) {
     && Number.isFinite(d.run.baseline.staffHours) && Number.isFinite(d.run.omniflow.staffHours)
 }
 
+/** The measured runs of the live relay (scripts/measure-trial.mjs). Optional: without them the link card is simulation only. */
+function validTrial(t) {
+  const num = Number.isFinite
+  return Array.isArray(t?.runs) && t.runs.length > 0 && t.runs.every((r) => typeof r.label === 'string' && typeof r.date === 'string'
+    && num(r.acknowledged) && num(r.rttMs?.median) && num(r.rttMs?.min) && num(r.rttMs?.max))
+}
+
 async function load() {
-  const res = await fetch('./surge.json', { cache: 'no-cache' })
+  const [res, trial] = await Promise.all([
+    fetch('./surge.json', { cache: 'no-cache' }),
+    fetch('./trial.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ])
   if (!res.ok) throw new Error(String(res.status))
   const d = await res.json()
   if (!valid(d)) throw new Error('shape')
-  return d
+  return { ...d, trial: validTrial(trial) ? trial : null }
 }
 
 function setState(state) {

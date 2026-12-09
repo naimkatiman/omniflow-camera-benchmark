@@ -1,0 +1,23 @@
+{
+  "about": "Measured by scripts/measure-trial.mjs on the live relay of the mobile trial: the saved camera counts, one message a second, each timed from send to acknowledgement. An application round trip over the declared network, not a radio measurement.",
+  "relay": "https://omniflow.m-naim.workers.dev/trial/",
+  "runs": [
+    {
+      "label": "Laptop on Wi-Fi",
+      "measuredBy": "scripts/measure-trial.mjs --run",
+      "date": "2026-12-09",
+      "network": "unspecified",
+      "sent": 16,
+      "acknowledged": 16,
+      "rttMs": {
+        "median": 70.5,
+        "min": 55,
+        "max": 158
+      },
+      "alert": {
+        "shownToViewer": true,
+        "afterS": 4
+      }
+    }
+  ]
+}

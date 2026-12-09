@@ -128,9 +128,9 @@ body[data-state='failed'] .ev {
   letter-spacing: -0.022em;
   text-wrap: pretty;
 }
+/* What OmniFlow is, then the result: one sentence in one ink, so the product claim is not fainter than its number. */
 .db-answer__lead {
-  color: var(--ink-soft);
-  font-weight: 600;
+  font-weight: 700;
 }
 /*
  * The three proof chips, in the place of round 2's "same in both runs" line: one per judging criterion the run
@@ -194,6 +194,12 @@ body[data-state='failed'] .ev {
 }
 .ev-tag--sim {
   border: 1.5px dashed var(--ink-faint);
+  color: var(--ink);
+}
+/* A card that holds both kinds: its own tag says neither, the two blocks inside carry theirs. */
+.ev-tag--plain {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink);
 }
 
@@ -368,14 +374,12 @@ body[data-state='failed'] .ev {
   z-index: 2;
   display: grid;
   grid-template-columns: repeat(30, minmax(0, 1fr));
-  width: fit-content;
-  max-width: 100%;
   margin: 0 -2px;
 }
+/* The strip runs the width of its card at every size: each pip takes a thirtieth of it. */
 .db-pip {
   display: grid;
   place-items: center;
-  width: calc(var(--pip) + 3px);
   height: calc(var(--pip) + 10px);
   border-radius: 4px;
   cursor: default;
@@ -431,6 +435,14 @@ body[data-state='failed'] .ev {
 }
 .db-count__worse {
   color: var(--worse-ink);
+}
+/* The medians of the repeat runs under their count: the run above is an ordinary one, not the best. */
+.db-median {
+  margin: 1px 0 0;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-soft);
 }
 
 /* ------------------------------------------------------------------ the chart of the chosen measure */
@@ -903,7 +915,7 @@ body[data-state='failed'] .db {
 }
 .ev__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 0.95fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: var(--gap);
   align-items: stretch;
 }
@@ -1056,9 +1068,6 @@ body[data-state='failed'] .db {
   background: var(--hatch), color-mix(in srgb, var(--uncertain) 40%, var(--card));
   box-shadow: inset 0 0 0 1px var(--uncertain);
 }
-.ev-bar__fill.is-base {
-  background: var(--base);
-}
 .ev-bar__val {
   font-size: var(--fs-ev);
   font-weight: 700;
@@ -1161,91 +1170,148 @@ td.ev-links__age {
   transform: translateX(-100%);
 }
 
-/* The benefit: paired bars with a key, then the data sent as two squares, area to scale. */
-.ev-key {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: -4px 0 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-.ev-key .db-swatch + .db-swatch,
-.ev-key .db-swatch:not(:first-child) {
-  margin-left: 10px;
-}
-.ev-pair {
-  display: grid;
-  gap: 4px;
-}
-.ev-pair__name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-.ev-bar--omni .ev-bar__track,
-.ev-bar--base .ev-bar__track {
-  height: 10px;
-}
-.db-swatch--video {
-  background: color-mix(in srgb, var(--ink-faint) 45%, var(--card));
-}
-.ev-data {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: end;
-  gap: 14px;
-  border-radius: 8px;
-  outline-offset: 4px;
-}
-.ev-data .db-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-}
-.ev-sq {
-  position: relative;
-  display: block;
-  width: 96px;
-  height: 96px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--ink-faint) 32%, var(--card));
-}
-.ev-sq__counts {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  min-width: 3px;
-  min-height: 3px;
-  border-radius: 1px;
-  background: var(--system);
-}
-.ev-data__rows {
+/* The benefit: three figures, each one number with its unit in words. */
+.ev-stats {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-soft);
-}
-.ev-data__big {
-  font-size: var(--fs-card-title);
-  font-weight: 700;
-  color: var(--ink);
-}
-.ev-data__row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.ev-data__row b {
-  font-weight: 700;
-  color: var(--ink);
+  gap: 16px;
 }
 .db-tip__line {
   white-space: nowrap;
+}
+
+/*
+ * The camera card runs the width of the band: the test's own annotated frame at its real size (768 by 288, the
+ * camera's view beside the same view with boxes), and the figures of the test beside it.
+ */
+.ev-card--wide {
+  grid-column: 1 / -1;
+}
+.ev-ai {
+  display: grid;
+  grid-template-columns: minmax(0, 768px) minmax(300px, 1fr);
+  gap: 16px 32px;
+  align-items: start;
+}
+.ev-ai .ev-foot,
+.ev-link .ev-foot {
+  grid-column: 1 / -1;
+}
+.ev-facts,
+.ev-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.ev-shot {
+  min-width: 0;
+  margin: 0;
+}
+.ev-shot__img {
+  display: block;
+  width: 100%;
+  max-width: 768px;
+  height: auto;
+  border-radius: 10px;
+  background: var(--paper);
+}
+.ev-shot__cap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-shot__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+/* The key repeats the picture's own box colours (the camera test drew them), on the footage's dark. */
+.ev-shot__box {
+  width: 12px;
+  height: 12px;
+  border: 2px solid;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.ev-shot__box--near {
+  border-color: #00e5ff;
+}
+.ev-shot__box--far {
+  border-color: #ffe600;
+}
+.ev-shot__box--label {
+  border-color: #3ddc3d;
+}
+.ev-note {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+/* The link card: what was measured on the live relay, then what the twin simulates, each under its own tag. */
+.ev-link {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 14px 0;
+  align-items: start;
+}
+.ev-link.is-solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ev-link:not(.is-solo) .ev-block + .ev-block {
+  margin-left: 24px;
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+.ev-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: var(--fs-ev);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ev-sub .ev-tag {
+  height: 22px;
+  padding: 0 8px;
+}
+.ev-runs,
+.ev-run {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ev-run__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  font-size: var(--fs-ev);
+  font-weight: 700;
+}
+.ev-run__when {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-pending {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--ink-faint);
+  font-size: var(--fs-ev);
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 /* ------------------------------------------------------------------ narrower windows */
@@ -1267,8 +1333,16 @@ td.ev-links__age {
   .db-run {
     height: 400px;
   }
-  .ev__grid {
+  .ev__grid,
+  .ev-ai,
+  .ev-link {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .ev-link:not(.is-solo) .ev-block + .ev-block {
+    margin-left: 0;
+    padding: 14px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
   .ev__head {
     height: auto;
@@ -1348,6 +1422,19 @@ td.ev-links__age {
   }
   .ev-card {
     padding: 14px 12px;
+  }
+  /* The link table on a phone: the names get the width, the bar of each row a third. */
+  th.ev-links__age,
+  td.ev-links__age {
+    width: 34%;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  /* A phone shows the half of the picture with the boxes, at a size the boxes can be seen. */
+  .ev-shot__img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: right center;
   }
 }
 

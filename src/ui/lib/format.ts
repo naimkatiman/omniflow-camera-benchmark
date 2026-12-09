@@ -23,10 +23,14 @@ export function byteSize(bytes: number): ByteSize {
   return { value: v >= 100 || u === 0 ? String(Math.round(v)) : v.toFixed(1), unit: units[u] }
 }
 
-/** Signed percentage change from a to b. Null when the base is zero, where a percentage means nothing. */
+/**
+ * Signed percentage change from a to b, worked from the whole numbers the readout prints, so a calculator fed the
+ * two figures on screen gives the same percentage. Null when the printed base is zero, where a percentage means nothing.
+ */
 export function changePct(base: number, value: number): number | null {
-  if (!(base > 0)) return null
-  return Math.round(((value - base) / base) * 100)
+  const b = Math.round(base)
+  if (!(b > 0)) return null
+  return Math.round(((Math.round(value) - b) / b) * 100)
 }
 
 export function signed(n: number): string {

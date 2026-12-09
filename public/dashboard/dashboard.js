@@ -577,6 +577,7 @@ function cardLink(d) {
   fill(body2,
     linkFlow(d),
     d.fiveG ? measuredFiveG(d) : null,
+    d.fiveG ? traceReplayStrip(d.fiveG) : null,
     d.trial ? measuredRelay(d.trial, d.inputs.walkwayAlertAfterS) : null,
     simulated,
     outageSweep(d),
@@ -626,8 +627,7 @@ function measuredFiveG(d) {
         `Median of ${sig.fiveG.rttMs.n.toLocaleString('en')} pings. ${sig.band}, not mid-band.`,
         'ACM SIGCOMM 5G-MeMU 2022', sig.url,
         { 'data-sigcomm-5g-rtt': sig.fiveG.rttMs.median, 'data-sigcomm-5g-p90': sig.fiveG.rttMs.p90 },
-      )),
-    traceReplayStrip(g))
+      )))
 }
 
 /**
@@ -638,7 +638,7 @@ function traceReplayStrip(g) {
   const e = g.engineTraceReplay
   const t = g.trialTraceReplay
   if (!e?.fiveG || !e?.lte4G || !t?.fiveG || !t?.lte4G) return null
-  return h('div', { class: 'ev-trace', id: 'ev-link-trace', 'data-5g-blocked-s': e.fiveG.walkwayBlockedS, 'data-5g-oneway-ms': t.fiveG.oneWayMs.median },
+  return h('div', { class: 'ev-rerun ev-span ev-trace', id: 'ev-link-trace', 'data-5g-blocked-s': e.fiveG.walkwayBlockedS, 'data-5g-oneway-ms': t.fiveG.oneWayMs.median },
     h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--plain', text: 'Trace replay' }), 'Store twin and 16-count trial replayed on SIGCOMM 2022 traces'),
     h('p', {
       class: 'ev-say',

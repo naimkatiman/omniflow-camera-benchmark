@@ -109,8 +109,9 @@ function NoReply({ incident }: { incident: Incident }): ReactNode {
 /** After the decision: what was sent, to whom, how far it has got, and the forecast receipt. */
 function Follow({ incident }: { incident: Incident }): ReactNode {
   const chosen = incident.chosen ? ACTIONS[incident.chosen] : null
-  const at = FOLLOW_STEPS.findIndex((s) => s.status === incident.status)
   const worked = verdict(incident)
+  // A checked alert that has since cleared stays on its last step, where the verdict is.
+  const at = FOLLOW_STEPS.findIndex((s) => s.status === (worked === null ? incident.status : 'verified'))
   const word = followWord(incident)
   // Who it went to matters while they are on the way; once the action is in effect the row is about the action.
   const onTheWay = incident.status === 'dispatched' || incident.status === 'accepted'
@@ -212,7 +213,8 @@ export interface IncidentCardProps {
 export function IncidentCard({ incident, nowS, kind, more, onNext }: IncidentCardProps): ReactNode {
   const decide = useApp((s) => s.decide)
   const waiting = incident.status === 'new' || incident.status === 'watching'
-  const closedWord = CLOSED_WORD[incident.status]
+  // An alert that cleared after its check leaves on the check's result, not on the word for an alert nobody acted on.
+  const closedWord = verdict(incident) === null ? CLOSED_WORD[incident.status] : undefined
   const uncertain = incident.withheld && waiting
   // The clock stays under the title until the action is in effect; after that the card is about the outcome.
   const clocked = waiting || closedWord !== undefined || incident.status === 'dispatched' || incident.status === 'accepted'

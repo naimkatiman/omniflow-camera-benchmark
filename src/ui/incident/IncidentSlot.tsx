@@ -2,14 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight, Layers } from 'lucide-react'
 import { useApp } from '../../state/store'
 import type { Incident, IncidentStatus } from '../../sim/types'
-import { followWord, incidentTitle } from '../lib/copy'
+import { followWord, incidentTitle, verdict } from '../lib/copy'
 import { isOpen, pickIncident, stageLook } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
 import { Ico } from '../widgets/glyphs'
 import { AlertAge, IncidentCard, SNOOZED_WORD, StageDisc, discKind } from './IncidentCard'
 
-/** How long a dismissed or cleared card stays up, so the frozen stopwatch can be read before it leaves. */
+/** How long a dismissed or cleared card stays up, so the frozen stopwatch or the verdict can be read before it leaves. */
 const LINGER_MS = 3600
+
+/** The incident in the slot, and whether it had the whole card. */
+interface Shown { id: string; full: boolean }
 
 function pillWord(incident: Incident): string | null {
   if (incident.status === 'watching') return SNOOZED_WORD
@@ -29,31 +32,34 @@ export function IncidentSlot(): ReactNode {
   const setPanel = useApp((s) => s.setPanel)
   const pick = pickIncident(snap, stage)
 
-  // Remember the card that was just closed by a decision, and keep it up for a moment.
-  const shownId = useRef<string | null>(null)
+  // Remember what was just closed, and keep it up for a moment: the full card after a decision, and either form
+  // when a check cleared the alert, so its verdict can be read on the overview too.
+  const shown = useRef<Shown | null>(null)
   const lastStatus = useRef<Map<string, IncidentStatus>>(new Map())
-  const [lingerId, setLingerId] = useState<string | null>(null)
+  const [linger, setLinger] = useState<Shown | null>(null)
   useEffect(() => {
-    let closedNow: string | null = null
+    let closedNow: Shown | null = null
     for (const i of snap.incidents) {
       const before = lastStatus.current.get(i.id)
-      if (before && isOpen(before) && !isOpen(i.status) && i.id === shownId.current) closedNow = i.id
+      const was = shown.current
+      if (before && isOpen(before) && !isOpen(i.status) && was?.id === i.id && (was.full || verdict(i) !== null)) closedNow = was
       lastStatus.current.set(i.id, i.status)
     }
-    if (closedNow) setLingerId(closedNow)
+    if (closedNow) setLinger(closedNow)
   }, [snap.incidents])
   useEffect(() => {
-    if (!lingerId) return
-    const timer = window.setTimeout(() => setLingerId(null), LINGER_MS)
+    if (!linger) return
+    const timer = window.setTimeout(() => setLinger(null), LINGER_MS)
     return () => window.clearTimeout(timer)
-  }, [lingerId])
+  }, [linger])
 
-  const lingering = lingerId ? snap.incidents.find((i) => i.id === lingerId && !isOpen(i.status)) : undefined
+  const lingering = linger ? snap.incidents.find((i) => i.id === linger.id && !isOpen(i.status)) : undefined
   const incident = lingering ?? pick.incident
-  const full = lingering ? true : pick.full && panel !== 'link'
-  // Declared after the status effect on purpose: that one must still see the card shown before this render.
+  const full = lingering && linger ? linger.full : pick.full && panel !== 'link'
+  const more = lingering ? 0 : pick.more
+  // Declared after the status effect on purpose: that one must still see what was shown before this render.
   useEffect(() => {
-    shownId.current = incident && full ? incident.id : null
+    shown.current = incident ? { id: incident.id, full } : null
   })
   if (!incident) return null
 
@@ -61,7 +67,7 @@ export function IncidentSlot(): ReactNode {
   if (full) {
     return (
       <IncidentCard
-        key={incident.id} incident={incident} nowS={snap.timeS} kind={look.kind} more={lingering ? 0 : pick.more}
+        key={incident.id} incident={incident} nowS={snap.timeS} kind={look.kind} more={more}
         onNext={() => pick.nextStage && setStage(pick.nextStage)}
       />
     )
@@ -86,7 +92,7 @@ export function IncidentSlot(): ReactNode {
           {word ? <span className="of-label of-incpill__status">{word}</span> : <AlertAge incident={incident} nowS={snap.timeS} />}
         </span>
       </span>
-      {pick.more > 0 && <span className="of-inc__stack"><Ico icon={Layers} size={14} />{pick.more}</span>}
+      {more > 0 && <span className="of-inc__stack"><Ico icon={Layers} size={14} />{more}</span>}
       <Ico icon={ChevronRight} size={18} className="of-faint" />
     </button>
   )

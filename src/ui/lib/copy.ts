@@ -180,9 +180,13 @@ export const FOLLOW_STEPS: readonly { status: IncidentStatus; word: string }[] =
   { status: 'verified', word: 'Checked' },
 ]
 
-/** True or false once the engine has checked the action against its measure; null before that, or with no verdict. */
+/**
+ * True or false once the engine has checked the action against its measure; null before that, or with no verdict.
+ * The finding outlives the alert: the engine clears a checked alert in the same tick when its trouble is already gone,
+ * and that best case must still read as a result.
+ */
 export function verdict(incident: Incident): boolean | null {
-  return incident.status === 'verified' ? incident.outcome?.improved ?? null : null
+  return incident.status === 'verified' || incident.status === 'cleared' ? incident.outcome?.improved ?? null : null
 }
 
 /** Where an incident has got to, in one or two words. Once checked it is the engine's verdict. */

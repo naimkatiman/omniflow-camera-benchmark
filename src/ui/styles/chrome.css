@@ -910,6 +910,7 @@
 .of-panel .of-link__row {
   grid-template-columns: 18px 86px 1fr 28px 40px;
   column-gap: 6px;
+  height: 30px;
 }
 .of-link__cams {
   display: inline-flex;

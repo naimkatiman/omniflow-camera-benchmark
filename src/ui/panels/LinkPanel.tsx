@@ -11,7 +11,7 @@ import { byteSize, mmss, type ByteSize } from '../lib/format'
 import { Ico, StateGlyph } from '../widgets/glyphs'
 import { MEASURED_5G, NEAR_PUBLISHED_5G } from './measured5g'
 
-const ORDER: readonly LinkProfileId[] = ['5g', '4g', 'poor4g', 'wifi']
+const ORDER: readonly LinkProfileId[] = ['5g', '5g_trace', '4g', '4g_trace', 'poor4g', 'wifi']
 const DROP_S = 10
 const LONG_DROP_S = 60
 const CAM_COUNT = CAMERA_NODES.length
@@ -124,17 +124,20 @@ export function LinkPanel(): ReactNode {
             {ORDER.map((id) => {
               const p = LINK_PROFILES[id]
               const selected = id === profile
-              const cams = camsFitOf(p.upMbps)
+              const liveRtt = selected && p.trace ? link.rttMs : p.rttMs
+              const liveUp = selected && p.trace && link.upMbps !== undefined ? link.upMbps : p.upMbps
+              const cams = camsFitOf(liveUp)
+              const floorNote = cams === 0 ? ' Alerts wait for a staff floor check.' : ''
               return (
                 <button
                   key={id} type="button" role="radio" aria-checked={selected} className="of-link__row"
-                  aria-label={`${p.label}, ${p.rttMs} milliseconds, video of ${cams} of ${CAM_COUNT} cameras would fit. Source: ${p.provenance}`}
-                  data-tip={`${p.upMbps} Mbps up (${cams}/${CAM_COUNT} cameras' video would fit). Source: ${p.provenance}`} data-tip-pos="left" onClick={() => setLink(id)}
+                  aria-label={`${p.label}, ${Math.round(liveRtt)} milliseconds, video of ${cams} of ${CAM_COUNT} cameras fits.${floorNote} Source: ${p.provenance}`}
+                  data-tip={`${liveUp.toFixed(1)} Mbps up (${cams}/${CAM_COUNT} live cameras fit).${floorNote} Source: ${p.provenance}`} data-tip-pos="left" onClick={() => setLink(id)}
                 >
                   <span className="of-radio" />
                   <span className="of-strong">{p.label}</span>
-                  <span className="of-link__scale"><i style={{ width: `${(p.rttMs / MAX_RTT_MS) * 100}%` }} /></span>
-                  <span className="of-link__rtt">{p.rttMs}</span>
+                  <span className="of-link__scale"><i style={{ width: `${Math.min(100, (liveRtt / MAX_RTT_MS) * 100)}%` }} /></span>
+                  <span className="of-link__rtt">{Math.round(liveRtt)}</span>
                   <span className={`of-link__cams${cams === 0 ? ' is-none' : ''}`} aria-hidden>
                     <Ico icon={Camera} size={12} />{cams}/{CAM_COUNT}
                   </span>
@@ -144,7 +147,9 @@ export function LinkPanel(): ReactNode {
           </div>
           {/* Where the selected profile's figures come from, in the panel itself and not only on hover. */}
           <p className="of-link__source" data-tip="Where the delay of the profile in use comes from" data-tip-pos="above">
-            {source.charAt(0).toUpperCase() + source.slice(1)}{profile === '5g' && `, ${NEAR_PUBLISHED_5G}`}
+            {LINK_PROFILES[profile].trace
+              ? `Live trace replay: ${link.rttMs.toFixed(1)} ms · ${(link.upMbps ?? LINK_PROFILES[profile].upMbps).toFixed(1)} Mbps up (${source})`
+              : `${source.charAt(0).toUpperCase() + source.slice(1)}${profile === '5g' ? `, ${NEAR_PUBLISHED_5G}` : ''}`}
           </p>
           {/* Others' published measurements, for scale. This prototype has not measured 5G, and the panel says so. */}
           <div className="of-link__measured" role="group" aria-label="5G measured by others">

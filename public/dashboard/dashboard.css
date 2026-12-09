@@ -2050,6 +2050,13 @@ td.ev-links__video.is-none {
 .ev-5g__cite:hover {
   text-decoration: underline;
 }
+.ev-trace {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
 .ev-benefit-foot {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

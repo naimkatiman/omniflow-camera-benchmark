@@ -1,0 +1,10 @@
+{
+  // The OmniFlow presentation deck: static files only, no Worker code.
+  // site/ is a copy of a checked build from ../omniflow-deck (npx vite build --outDir .tmp/deploy).
+  // Deploy from a clean checkout of this folder: wrangler deploy
+  "name": "omniflow-deck",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site"
+  }
+}

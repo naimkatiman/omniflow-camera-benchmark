@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 900">
+  <title>loop</title>
+  <g id="udce28f3078-Layer_1" data-name="Layer 1">
+    <circle id="udce28f3078-ring" data-name="ring" cx="450" cy="450" r="360" fill="none" stroke="#dde1e6" stroke-width="2" stroke-miterlimit="10"/>
+    <g id="udce28f3078-arcs" data-name="arcs">
+      <g id="udce28f3078-arc-1-group" data-name="arc-1-group">
+        <path id="udce28f3078-arc-1" data-name="arc-1" d="M513.663 95.674 C621.059 114.97 713.907 181.935 766.116 277.749" fill="none" stroke="#2f5bea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="udce28f3078-arc-1-head" data-name="arc-1-head" points="742.754,265.891 767.311,279.96 769.196,251.721" fill="none" stroke="#2f5bea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g id="udce28f3078-arc-2-group" data-name="arc-2-group">
+        <path id="udce28f3078-arc-2" data-name="arc-2" d="M806.657 401.055 C821.492 509.157 786.497 618.154 711.506 697.416" fill="none" stroke="#2f5bea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="udce28f3078-arc-2-head" data-name="arc-2-head" points="715.564,671.532 709.772,699.235 737.212,692.302" fill="none" stroke="#2f5bea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g id="udce28f3078-arc-3-group" data-name="arc-3-group">
+        <path id="udce28f3078-arc-3" data-name="arc-3" d="M606.763 774.076 C508.536 821.591 394.059 821.991 295.503 775.163" fill="none" stroke="#2f5bea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="udce28f3078-arc-3-head" data-name="arc-3-head" points="321.374,771.024 293.237,774.076 308.31,798.03" fill="none" stroke="#2f5bea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g id="udce28f3078-arc-4-group" data-name="arc-4-group">
+        <path id="udce28f3078-arc-4" data-name="arc-4" d="M190.228 699.235 C114.685 620.499 78.93 511.749 93.01 403.546" fill="none" stroke="#2f5bea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="udce28f3078-arc-4-head" data-name="arc-4-head" points="104.941,426.872 93.343,401.055 75.219,422.793" fill="none" stroke="#2f5bea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g id="udce28f3078-arc-5-group" data-name="arc-5-group">
+        <path id="udce28f3078-arc-5" data-name="arc-5" d="M132.689 279.96 C184.228 183.784 276.606 116.173 383.864 96.127" fill="none" stroke="#2f5bea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="udce28f3078-arc-5-head" data-name="arc-5-head" points="365.368,114.682 386.337,95.674 360.063,85.155" fill="none" stroke="#2f5bea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+    <g id="udce28f3078-nodes" data-name="nodes">
+      <circle id="udce28f3078-node-1" data-name="node-1" data-step="0" cx="450" cy="90" r="48" fill="#ffffff" stroke="#14171c" stroke-width="3" stroke-miterlimit="10"/>
+      <circle id="udce28f3078-node-2" data-name="node-2" data-step="1" cx="792.38" cy="338.754" r="48" fill="#ffffff" stroke="#14171c" stroke-width="3" stroke-miterlimit="10"/>
+      <circle id="udce28f3078-node-3" data-name="node-3" data-step="2" cx="661.603" cy="741.246" r="48" fill="#ffffff" stroke="#14171c" stroke-width="3" stroke-miterlimit="10"/>
+      <circle id="udce28f3078-node-4" data-name="node-4" data-step="3" cx="238.397" cy="741.246" r="48" fill="#ffffff" stroke="#14171c" stroke-width="3" stroke-miterlimit="10"/>
+      <circle id="udce28f3078-node-5" data-name="node-5" data-step="4" cx="107.62" cy="338.754" r="48" fill="#ffffff" stroke="#14171c" stroke-width="3" stroke-miterlimit="10"/>
+    </g>
+  </g>
+</svg>

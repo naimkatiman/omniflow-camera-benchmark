@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 32 32">
+  <title>mark</title>
+  <g id="u67fcd4e1da-Layer_1" data-name="Layer 1">
+    <path id="u67fcd4e1da-tile" data-name="tile" d="M10 0 L22 0 C27.523 0 32 4.477 32 10 L32 22 C32 27.523 27.523 32 22 32 L10 32 C4.477 32 0 27.523 0 22 L0 10 C0 4.477 4.477 0 10 0 Z" fill="#2f5bea"/>
+    <g id="u67fcd4e1da-ring" data-name="ring">
+      <path id="u67fcd4e1da-seg-1" data-name="seg-1" d="M18.056 7.752 C20.761 8.426 22.964 10.384 23.95 12.992" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round"/>
+      <path id="u67fcd4e1da-seg-2" data-name="seg-2" d="M24.479 15.407 C24.674 18.188 23.492 20.887 21.318 22.631" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round"/>
+      <path id="u67fcd4e1da-seg-3" data-name="seg-3" d="M19.184 23.881 C16.6 24.925 13.668 24.636 11.337 23.107" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round"/>
+      <path id="u67fcd4e1da-seg-4" data-name="seg-4" d="M9.489 21.464 C7.697 19.329 7.066 16.45 7.8 13.761" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round"/>
+      <path id="u67fcd4e1da-seg-5" data-name="seg-5" d="M8.792 11.496 C10.269 9.132 12.812 7.643 15.596 7.51" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" opacity="0.42"/>
+    </g>
+  </g>
+</svg>

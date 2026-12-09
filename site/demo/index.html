@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#F4F5F7" />
+    <title>OmniFlow AI: 30-second demo</title>
+    <meta name="description" content="OmniFlow AI in 30 seconds. AI NXT 2026 Challenge 01. An illustrative virtual store, not an H&amp;M deployment." />
+    <meta property="og:title" content="OmniFlow AI: 30-second demo" />
+    <meta property="og:description" content="A virtual festive fashion store, followed from entrance to checkout. Simulation prototype, not an H&amp;M deployment." />
+    <meta property="og:type" content="video.other" />
+    <meta property="og:url" content="https://omniflow-deck.m-naim.workers.dev/demo/" />
+    <meta property="og:image" content="https://omniflow-deck.m-naim.workers.dev/demo/omniflow-demo-poster.jpg" />
+    <link rel="preload" href="../fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%232F5BEA'/%3E%3Cg transform='rotate(-76 16 16)' fill='none' stroke='%23fff' stroke-width='3.6'%3E%3Ccircle cx='16' cy='16' r='8.5' stroke-dasharray='8.2 2.48' opacity='.42'/%3E%3Ccircle cx='16' cy='16' r='8.5' stroke-dasharray='8.2 2.48 8.2 2.48 8.2 2.48 8.2 100'/%3E%3C/g%3E%3C/svg%3E" />
+    <style>
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('../fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+        font-weight: 200 800;
+        font-display: swap;
+      }
+      :root {
+        --paper: #f4f5f7;
+        --ink: #14171c;
+        --ink-soft: #5b6472;
+        --line: #dde1e6;
+        --blue: #2f5bea;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--paper); color: var(--ink); }
+      /* One screen, no scrolling: the video takes whatever the footer leaves. */
+      body {
+        font: 500 16px/1.45 'Plus Jakarta Sans', system-ui, sans-serif;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        height: 100vh;
+        height: 100dvh;
+      }
+      main { min-height: 0; padding: clamp(8px, 2vw, 28px); }
+      .fit { width: 100%; height: 100%; display: grid; place-items: center; container-type: size; }
+      .frame {
+        position: relative;
+        width: min(100cqw, 100cqh * 16 / 9);
+        aspect-ratio: 16 / 9;
+        border-radius: clamp(10px, 1.4vw, 22px);
+        overflow: hidden;
+        background: var(--paper) center / cover no-repeat url('./omniflow-demo-poster.jpg');
+        box-shadow: 0 1px 2px rgba(20, 23, 28, 0.06), 0 24px 60px -18px rgba(20, 23, 28, 0.28);
+      }
+      video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+      .controls {
+        position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px;
+        opacity: 0; transition: opacity 160ms ease;
+      }
+      .frame:hover .controls, .controls:focus-within, .frame.is-paused .controls { opacity: 1; }
+      @media (hover: none) { .controls { opacity: 0.92; } }
+      .controls button {
+        font: inherit; font-weight: 600; color: var(--ink);
+        padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.94); cursor: pointer;
+      }
+      button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+      footer {
+        display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between;
+        padding: 0 clamp(12px, 2.4vw, 32px) clamp(12px, 2vw, 22px);
+      }
+      .note { margin: 0; color: var(--ink-soft); font-size: 14px; }
+      .links { display: flex; gap: 10px; flex-wrap: wrap; }
+      .links a {
+        color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px;
+        padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
+      }
+      .links a.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="fit">
+        <div class="frame" id="frame">
+          <video id="demo" autoplay muted loop playsinline preload="auto" poster="./omniflow-demo-poster.jpg" aria-label="OmniFlow AI demo: a virtual festive fashion store, followed from entrance to checkout, with the response the system tests at each stage.">
+            <source src="./omniflow-demo.mp4" type='video/mp4; codecs="avc1.640032"' />
+          </video>
+          <div class="controls">
+            <button id="toggle" type="button">Pause</button>
+            <button id="full" type="button">Full screen</button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <p class="note">OmniFlow AI · AI NXT 2026 / Challenge 01 · Illustrative virtual store, not an H&amp;M deployment. Simulation prototype.</p>
+      <nav class="links" aria-label="More">
+        <a class="primary" href="../">Open the interactive deck</a>
+        <a href="./omniflow-demo.mp4" download>Download MP4</a>
+      </nav>
+    </footer>
+    <script>
+      const video = document.getElementById('demo')
+      const frame = document.getElementById('frame')
+      const toggle = document.getElementById('toggle')
+      const full = document.getElementById('full')
+      const sync = () => {
+        frame.classList.toggle('is-paused', video.paused)
+        toggle.textContent = video.paused ? 'Play' : 'Pause'
+      }
+      const flip = () => (video.paused ? video.play().catch(sync) : video.pause())
+      video.muted = true
+      video.addEventListener('play', sync)
+      video.addEventListener('pause', sync)
+      video.addEventListener('click', flip)
+      toggle.addEventListener('click', flip)
+      full.addEventListener('click', () => {
+        // iPhone Safari only offers its own full-screen player for video.
+        if (video.requestFullscreen) video.requestFullscreen().catch(() => undefined)
+        else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen()
+      })
+      if (!video.requestFullscreen && !video.webkitEnterFullscreen) full.hidden = true
+      // Muted inline video may start on its own; if a browser still refuses, the Play button stays visible.
+      video.play().catch(sync)
+    </script>
+  </body>
+</html>

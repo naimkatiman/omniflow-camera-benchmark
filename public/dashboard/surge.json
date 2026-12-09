@@ -320,6 +320,96 @@
       "version": "2.7.0"
     }
   },
+  "cameraError": {
+    "about": "The OmniFlow arm of every run again, with every head count the simulated cameras report multiplied by a scale (SimConfig.countScale). The low and high scales are the camera test's own error in its two zones: person-frames counted over person-frames labelled. Half and double are chosen, to show where it breaks. Simulated.",
+    "seeds": 30,
+    "without": {
+      "run": 422.75,
+      "median": 568.25
+    },
+    "levels": [
+      {
+        "id": "half",
+        "scale": 0.5,
+        "from": "chosen",
+        "run": {
+          "walkwayBlockedS": 147.5,
+          "served": 141,
+          "alertsRaised": 2
+        },
+        "median": {
+          "walkwayBlockedS": 81.25,
+          "served": 130.5,
+          "alertsRaised": 2
+        },
+        "walkwayBetter": 28
+      },
+      {
+        "id": "low",
+        "scale": 0.762,
+        "from": "camera.zones.right",
+        "run": {
+          "walkwayBlockedS": 108.25,
+          "served": 137,
+          "alertsRaised": 3
+        },
+        "median": {
+          "walkwayBlockedS": 64.375,
+          "served": 133,
+          "alertsRaised": 3
+        },
+        "walkwayBetter": 28
+      },
+      {
+        "id": "exact",
+        "scale": 1,
+        "from": "main",
+        "run": {
+          "walkwayBlockedS": 97.5,
+          "served": 140,
+          "alertsRaised": 3
+        },
+        "median": {
+          "walkwayBlockedS": 64.25,
+          "served": 133,
+          "alertsRaised": 3.5
+        },
+        "walkwayBetter": 28
+      },
+      {
+        "id": "high",
+        "scale": 1.407,
+        "from": "camera.zones.left",
+        "run": {
+          "walkwayBlockedS": 104.75,
+          "served": 139,
+          "alertsRaised": 3
+        },
+        "median": {
+          "walkwayBlockedS": 69.5,
+          "served": 133,
+          "alertsRaised": 4
+        },
+        "walkwayBetter": 28
+      },
+      {
+        "id": "double",
+        "scale": 2,
+        "from": "chosen",
+        "run": {
+          "walkwayBlockedS": 55,
+          "served": 139,
+          "alertsRaised": 4
+        },
+        "median": {
+          "walkwayBlockedS": 36.125,
+          "served": 134,
+          "alertsRaised": 3.5
+        },
+        "walkwayBetter": 28
+      }
+    ]
+  },
   "days": {
     "seeds": [101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130],
     "measures": ["walkwayBlockedS","avgPayWaitS","avgFitWaitS","served"],

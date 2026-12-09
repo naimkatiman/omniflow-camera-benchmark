@@ -232,7 +232,8 @@ body[data-state='failed'] .ev {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 14px;
+  /* The heading starts the sentence the line beside it finishes. */
+  gap: 2px 5px;
   min-width: 0;
 }
 .db-typical {
@@ -1074,8 +1075,35 @@ body[data-state='failed'] .db {
   outline-offset: 3px;
 }
 .ev-bars .ev-bar {
-  grid-template-columns: 6.6em minmax(0, 1fr) 2.4em;
+  grid-template-columns: 6.6em minmax(0, 1fr) 5.6em;
   row-gap: 2px;
+}
+/* The re-run with the camera's error: one bar a count scale, the track is the figure without OmniFlow. */
+.ev-rerun {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+.ev-bars--rerun .ev-bar {
+  grid-template-columns: 11.5em minmax(0, 1fr) 2.8em;
+}
+.ev-bar__src {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+.ev-bar.is-base .ev-bar__name,
+.ev-bar.is-base .ev-bar__val {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-bar__fill.is-base {
+  background: var(--base);
 }
 .ev-bar__name {
   font-size: var(--fs-ev);
@@ -1533,6 +1561,7 @@ td.ev-links__video.is-none {
   .db-watch {
     min-height: 44px;
     height: 44px;
+    font-size: 15px;
   }
   /* Short screens: the time moves to the end of the alert's line. */
   .db-act__body {
@@ -1541,6 +1570,13 @@ td.ev-links__video.is-none {
   }
   .db-act__time {
     line-height: 1.25;
+  }
+  /* Room for one moment beside the alert's name: the action's, where the chart's mark stands. */
+  .db-act__raised {
+    display: none;
+  }
+  .db-act__time::first-letter {
+    text-transform: uppercase;
   }
   .db-acts__list li:not(:last-child)::before {
     top: 34px;

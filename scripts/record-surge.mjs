@@ -14,6 +14,9 @@
 // every fixed step for the age of the oldest count; the 5G run must equal the main run. `outage`: the 5G run once
 // more with the twin's own "drop link" outage, started where the dashboard's button opens the twin. `camera`: copied
 // from public/analysis/results.json, the output of the camera test in scripts/retail_analysis/.
+//
+// Round 6 adds `cameraError`: the OmniFlow arm of all 31 seeds again with the simulated cameras counting as wrongly
+// as the camera test measured in each of its zones, and at half and double.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
@@ -271,6 +274,44 @@ async function record() {
       return [k, t]
     }))
 
+    // The camera test's error, fed back into the simulation. Each zone of the test gives one scale: person-frames the
+    // model counted over person-frames the hand labels hold. The OmniFlow arm of every seed runs again with every
+    // simulated camera count multiplied by that scale (SimConfig.countScale), and at half and double to show where it
+    // breaks. The run without OmniFlow raises no alerts, so it does not depend on the scale and is not repeated.
+    const ratio = (z) => Math.round((z.predictedPersonFrames / z.labelledPersonFrames) * 1000) / 1000
+    const errorLevels = [
+      { id: 'half', scale: 0.5, from: 'chosen' },
+      { id: 'low', scale: ratio(camera.zones.right), from: 'camera.zones.right' },
+      { id: 'exact', scale: 1, from: 'main' },
+      { id: 'high', scale: ratio(camera.zones.left), from: 'camera.zones.left' },
+      { id: 'double', scale: 2, from: 'chosen' },
+    ]
+    const endOf = (seed, countScale) => {
+      const run = sim.createSim({ seed, policy: 'omniflow', countScale })
+      run.runTo(run.config.durationS)
+      return run.snapshot().metrics
+    }
+    const ERROR_KEYS = ['walkwayBlockedS', 'served', 'alertsRaised']
+    const cameraError = []
+    for (const level of errorLevels) {
+      const own = level.scale === 1 ? twin.omniflow.metrics : endOf(SEED, level.scale)
+      const all = SEEDS.map((seed, i) => {
+        process.stderr.write(`\rcamera error ${level.id} ${i + 1}/${SEEDS.length}   `)
+        return level.scale === 1 ? runs[i].omniflow : endOf(seed, level.scale)
+      })
+      let better = 0
+      all.forEach((m, i) => { if (Math.round(m.walkwayBlockedS) < Math.round(runs[i].baseline.walkwayBlockedS)) better++ })
+      cameraError.push({
+        ...level,
+        run: Object.fromEntries(ERROR_KEYS.map((k) => [k, tidy(own[k])])),
+        median: Object.fromEntries(ERROR_KEYS.map((k) => [k, tidy(median(all.map((m) => m[k])))])),
+        walkwayBetter: better,
+      })
+    }
+    process.stderr.write('\n')
+    const exact = cameraError.find((l) => l.id === 'exact')
+    if (exact.median.walkwayBlockedS !== tidy(spread.omniflow.walkwayBlockedS.median)) throw new Error(`camera error: the exact level's median ${exact.median.walkwayBlockedS} differs from the 30-run median ${spread.omniflow.walkwayBlockedS.median}`)
+
     const counters = base.start.checkout.counters
     return {
       about: 'Recorded by scripts/record-surge.mjs from the OmniFlow store twin engine (src/sim). Simulated, not measured.',
@@ -295,6 +336,12 @@ async function record() {
         outage,
       },
       camera,
+      cameraError: {
+        about: 'The OmniFlow arm of every run again, with every head count the simulated cameras report multiplied by a scale (SimConfig.countScale). The low and high scales are the camera test\'s own error in its two zones: person-frames counted over person-frames labelled. Half and double are chosen, to show where it breaks. Simulated.',
+        seeds: SEEDS.length,
+        without: { run: tidy(twin.baseline.metrics.walkwayBlockedS), median: tidy(spread.baseline.walkwayBlockedS.median) },
+        levels: cameraError,
+      },
       days: {
         seeds: spread.seeds,
         measures: MEASURES,
@@ -355,7 +402,7 @@ const evidence = (d) => {
   const c = d.camera
   const z = (k) => `${k} ${c.zones[k].exactFrames}/${c.frames} exact, mean error ${c.zones[k].meanError.toFixed(2)}`
   const fiveG = d.links.profiles.find((l) => l.id === d.links.main)
-  return `links (typical/worst age): ${d.links.profiles.map(link).join('; ')}${out}; counts ${fiveG.bytesSent} B against video ${fiveG.bytesVideoEquivalent} B; camera ${c.detector.name} ${c.detector.version} + ${c.tracker.name} ${c.tracker.version}: crossings ${c.matchedCrossings}/${c.labelledCrossings} matched, ${z('left')}, ${z('right')}; button at ${d.run.openAtS} s`
+  return `links (typical/worst age): ${d.links.profiles.map(link).join('; ')}${out}; counts ${fiveG.bytesSent} B against video ${fiveG.bytesVideoEquivalent} B; camera ${c.detector.name} ${c.detector.version} + ${c.tracker.name} ${c.tracker.version}: crossings ${c.matchedCrossings}/${c.labelledCrossings} matched, ${z('left')}, ${z('right')}; button at ${d.run.openAtS} s; camera error (30-run median walkway, runs better than without, alerts): ${d.cameraError.levels.map((l) => `x${l.scale} ${f(l.median.walkwayBlockedS)} ${l.walkwayBetter}/${d.cameraError.seeds} ${l.median.alertsRaised}`).join(', ')}; without ${f(d.cameraError.without.median)}`
 }
 
 if (mode === '--out') {

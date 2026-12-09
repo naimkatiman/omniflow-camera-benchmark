@@ -655,6 +655,15 @@
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+/* A desktop window: each name sits left of its store's centre, so an open alert (top right) never covers the second. */
+@media (min-width: 1001px) {
+  .of-arms {
+    justify-items: start;
+  }
+  .of-arms__name {
+    margin-left: 22%;
+  }
+}
 .of-arms__name .of-score__swatch {
   margin-left: 0;
   width: 16px;

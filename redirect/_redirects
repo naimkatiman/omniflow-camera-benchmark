@@ -1,0 +1,10 @@
+# Every OmniFlow page lives under https://omniflow.m-naim.workers.dev/ since 9 December 2026.
+# This folder is all the Pages project omniflow-camera-benchmark serves from then on: temporary redirects to the same
+# page at its new place. The pages themselves are in public/ and are copied into the twin's deployment under /concourse/.
+/ https://omniflow.m-naim.workers.dev/concourse/ 302
+/index.html https://omniflow.m-naim.workers.dev/concourse/ 302
+/console https://omniflow.m-naim.workers.dev/concourse/console 302
+/console.html https://omniflow.m-naim.workers.dev/concourse/console 302
+/benchmark https://omniflow.m-naim.workers.dev/concourse/benchmark 302
+/benchmark.html https://omniflow.m-naim.workers.dev/concourse/benchmark 302
+/* https://omniflow.m-naim.workers.dev/concourse/:splat 302

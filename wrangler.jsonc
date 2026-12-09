@@ -1,10 +1,15 @@
 {
-  // The OmniFlow presentation deck: static files only, no Worker code.
-  // site/ is a copy of a checked build from ../omniflow-deck (npx vite build --outDir .tmp/deploy).
+  // The OmniFlow presentation deck: static files, plus worker.js for one job (byte ranges for the demo video).
+  // site/ is a copy of a checked build from ../omniflow-deck (gate run, then robocopy dist to site /MIR).
   // Deploy from a clean checkout of this folder: wrangler deploy
   "name": "omniflow-deck",
-  "compatibility_date": "2026-12-01",
+  "main": "./worker.js",
+  // The newest date the installed wrangler's local runtime accepts, so wrangler dev can test worker.js.
+  "compatibility_date": "2026-06-30",
   "assets": {
-    "directory": "./site"
+    "directory": "./site",
+    "binding": "ASSETS",
+    // Only the demo video goes through worker.js. Safari needs 206 answers to play it.
+    "run_worker_first": ["/demo/omniflow-demo.mp4"]
   }
 }

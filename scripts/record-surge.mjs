@@ -2,12 +2,18 @@
 //
 //   node scripts/record-surge.mjs --out <file>     record and write
 //   node scripts/record-surge.mjs --check <file>   record again in memory; exit 1 at the first path that differs
+//   Both print two summary lines: the run and its 30-run tally, then the link, outage and camera figures.
 //
 // The engine runs unchanged: Vite loads src/sim/index.ts (TypeScript) in its server-side module loader, the same
 // way the twin's tests run it. Seed 7 both arms (the twin's default run) and seeds 101 to 130 both arms (the twin's
 // 30-run comparison), so every number on the dashboard is a number the twin shows for the same run. The words for
 // alerts, actions and places come from the twin's own src/ui/lib/copy.ts. No timestamp: the same engine gives the
 // same bytes.
+//
+// Round 3 adds three blocks. `links`: the OmniFlow arm of seed 7 again on every link profile the engine has, read at
+// every fixed step for the age of the oldest count; the 5G run must equal the main run. `outage`: the 5G run once
+// more with the twin's own "drop link" outage, started where the dashboard's button opens the twin. `camera`: copied
+// from public/analysis/results.json, the output of the camera test in scripts/retail_analysis/.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
@@ -18,6 +24,12 @@ const SEED = 7
 const SEEDS = Array.from({ length: 30 }, (_, i) => 101 + i)
 const MEASURES = ['walkwayBlockedS', 'avgPayWaitS', 'avgFitWaitS', 'served']
 const LESS_IS_BETTER = { walkwayBlockedS: true, avgPayWaitS: true, avgFitWaitS: true, served: false }
+// The dashboard's button opens the twin this many seconds before the walkway alert (dashboard.js reads `openAtS`).
+const OPEN_BEFORE_S = 30
+// The twin's "drop link" button (src/ui/panels/LinkPanel.tsx DROP_S); checked against that file below.
+const OUTAGE_S = 10
+const CAMERA_FILE = 'public/analysis/results.json'
+const CAMERA_CODE = 'scripts/retail_analysis/camera.py'
 
 const [mode, file] = process.argv.slice(2)
 if (!['--out', '--check'].includes(mode) || !file) {
@@ -75,7 +87,97 @@ function armOut(rec, twinArm) {
   return { metrics, staffHours: twinArm.staffHours, series }
 }
 
+const median = (values) => {
+  const s = [...values].sort((a, b) => a - b)
+  const mid = s.length >> 1
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+}
+
+/**
+ * The OmniFlow arm of one seed on one link profile, read at every fixed step (the engine's DT_S): the age of the
+ * oldest count the supervisor sees (`snapshot().link.ageS`) moves in steps of DT_S, so a coarser reading would miss
+ * its worst. With `outage`, the uplink is dropped for `outage.forS` seconds from `outage.fromS`, and the back-fill
+ * is timed from the step the link is back to the step the engine stops back-filling.
+ */
+function recordLink(sim, dtS, seed, link, walkwayRule, outage = null) {
+  const run = sim.createSim({ seed, policy: 'omniflow', link })
+  const ages = []
+  let upS = null
+  let backfillS = null
+  let wasDown = false
+  const steps = Math.round(run.config.durationS / dtS)
+  for (let k = 1; k <= steps; k++) {
+    const t = k * dtS
+    if (outage && run.timeS === outage.fromS) run.dropLink(outage.forS)
+    run.runTo(t)
+    const l = run.snapshot().link
+    ages.push(l.ageS)
+    if (l.down) wasDown = true
+    else if (wasDown && upS === null) upS = t
+    if (upS !== null && backfillS === null && !l.backfilling) backfillS = t - upS
+  }
+  if (outage && !wasDown) throw new Error(`${link}: the outage at ${outage.fromS} s never took the link down`)
+  if (outage && backfillS === null) throw new Error(`${link}: the back-fill after the outage never finished`)
+  const end = run.snapshot()
+  const walk = end.incidents.find((i) => i.rule === walkwayRule) ?? null
+  return {
+    end,
+    out: {
+      metrics: Object.fromEntries(MEASURES.map((k) => [k, tidy(end.metrics[k])])),
+      ageS: { typical: tidy(median(ages)), worst: tidy(Math.max(...ages)) },
+      walkwayAlert: walk && { raisedS: tidy(walk.raisedAtS), actionedS: tidy(walk.actionedAtS), action: walk.chosen, withheld: walk.withheld },
+      messagesSent: end.link.messagesSent,
+      messagesLost: end.link.messagesLost,
+      bytesSent: end.link.bytesSent,
+      bytesVideoEquivalent: tidy(end.link.bytesVideoEquivalent),
+      ...(outage ? { backfillS: tidy(backfillS) } : {}),
+    },
+  }
+}
+
+/** The camera test's own result, copied: the page shows only what this file says. */
+function readCamera() {
+  let results
+  try {
+    results = JSON.parse(readFileSync(new URL(`../${CAMERA_FILE}`, import.meta.url), 'utf8'))
+  } catch (e) {
+    throw new Error(`camera: cannot read ${CAMERA_FILE}: ${e.message}`)
+  }
+  const c = results.camera
+  if (!c) throw new Error(`camera: ${CAMERA_FILE} has no "camera" key`)
+  // The detector and tracker classes the test ran, by name, from the test's own code.
+  const code = readFileSync(new URL(`../${CAMERA_CODE}`, import.meta.url), 'utf8')
+  const detector = code.match(/^\s*from rfdetr import (\w+)/m)?.[1]
+  const tracker = code.match(/^\s*from trackers import (\w+)/m)?.[1]
+  if (!detector || !tracker) throw new Error(`camera: no detector or tracker import found in ${CAMERA_CODE}`)
+  const zone = (z) => ({
+    exactFrames: z.exact_frames, meanError: tidy(z.mae),
+    labelledPersonFrames: z.labelled_person_frames, predictedPersonFrames: z.predicted_person_frames,
+  })
+  for (const k of ['clip', 'credit', 'frames', 'fps', 'labelled_crossings', 'predicted_crossings', 'matched_crossings', 'identity_caveat', 'occupancy', 'versions']) {
+    if (c[k] === undefined) throw new Error(`camera: ${CAMERA_FILE} camera.${k} is missing`)
+  }
+  return {
+    source: CAMERA_FILE,
+    code: CAMERA_CODE,
+    clip: c.clip,
+    credit: c.credit,
+    sourceUrl: c.source_url,
+    frames: c.frames,
+    fps: c.fps,
+    labelledCrossings: c.labelled_crossings,
+    predictedCrossings: c.predicted_crossings,
+    matchedCrossings: c.matched_crossings,
+    matchToleranceFrames: c.match_tolerance_frames,
+    zones: { left: zone(c.occupancy.left), right: zone(c.occupancy.right) },
+    caveat: c.identity_caveat,
+    detector: { name: detector, package: 'rfdetr', version: c.versions.rfdetr },
+    tracker: { name: tracker, package: 'trackers', version: c.versions.trackers },
+  }
+}
+
 async function record() {
+  const camera = readCamera()
   const server = await createServer({
     root: ROOT, configFile: false, logLevel: 'error', appType: 'custom',
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
@@ -86,6 +188,7 @@ async function record() {
     const layout = await server.ssrLoadModule('/src/sim/layout.ts')
     const params = await server.ssrLoadModule('/src/sim/params.ts')
     const copy = await server.ssrLoadModule('/src/ui/lib/copy.ts')
+    const rules = await server.ssrLoadModule('/src/sim/rules.ts')
 
     // Seed 7: the twin's comparison, and the same two runs again sampled along the way. Both must agree to the bit.
     const twin = sim.runComparison(SEED)
@@ -112,6 +215,36 @@ async function record() {
         action: i.chosen, actionName: i.chosen ? copy.ACTIONS[i.chosen].name : null, outcome,
       }
     })
+
+    // The walkway alert: the engine's own rule for a queue standing in the walkway (src/sim/rules.ts RULE_INFO.pay).
+    const walkwayRule = rules.RULE_INFO.pay.name
+    const walkway = actions.find((a) => a.rule === walkwayRule) ?? null
+    const openAtS = walkway ? Math.max(0, walkway.raisedS - OPEN_BEFORE_S) : null
+
+    // The same OmniFlow run on every link profile the engine has. 5G is the engine's default: it must be the main run.
+    const links = []
+    let fiveG = null
+    for (const [id, p] of Object.entries(layout.LINK_PROFILES)) {
+      const r = recordLink(sim, params.DT_S, SEED, id, walkwayRule)
+      if (id === omni.config.link) {
+        const d = same(r.end.metrics, twin.omniflow.metrics, `links.${id}.metrics`) ?? same(r.end.series, twin.omniflow.series, `links.${id}.series`)
+        if (d) throw new Error(`the ${p.label} run differs from the main run at ${d}`)
+        fiveG = r
+      }
+      links.push({ id, label: p.label, rttMs: p.rttMs, jitterMs: p.jitterMs, lossPct: p.lossPct, upMbps: p.upMbps, provenance: p.provenance, ...r.out })
+      process.stderr.write(`\rlinks ${links.length}/${Object.keys(layout.LINK_PROFILES).length}`)
+    }
+    process.stderr.write('\n')
+    if (!fiveG) throw new Error(`no link profile matches the main run's link ${omni.config.link}`)
+
+    // One outage on the main run's link, as long as the twin's own button makes it, from where the button opens the twin.
+    const panel = readFileSync(new URL('../src/ui/panels/LinkPanel.tsx', import.meta.url), 'utf8')
+    const dropS = Number(panel.match(/const DROP_S = (\d+)/)?.[1])
+    if (dropS !== OUTAGE_S) throw new Error(`the twin's drop-link button is ${dropS} s, the recorder says ${OUTAGE_S} s`)
+    const outage = openAtS === null ? null : {
+      profile: omni.config.link, fromS: openAtS, forS: OUTAGE_S,
+      ...recordLink(sim, params.DT_S, SEED, omni.config.link, walkwayRule, { fromS: openAtS, forS: OUTAGE_S }).out,
+    }
 
     const runs = []
     for (const seed of SEEDS) {
@@ -143,7 +276,18 @@ async function record() {
         baseline: armOut(base, twin.baseline),
         omniflow: armOut(omni, twin.omniflow),
         actions,
+        walkwayRule,
+        openAtS,
       },
+      links: {
+        about: 'The OmniFlow arm of this seed on each simulated link profile of the engine (src/sim/layout.ts LINK_PROFILES), read at every fixed step. Each profile\'s figures and provenance are the engine\'s own settings, not measurements.',
+        main: omni.config.link,
+        stepS: params.DT_S,
+        videoMbpsPerCamera: params.SENSE.videoMbpsPerCamera,
+        profiles: links,
+        outage,
+      },
+      camera,
       days: {
         seeds: spread.seeds,
         measures: MEASURES,
@@ -193,10 +337,22 @@ const head = (d) => {
   return `seed ${d.seed}: walkway blocked ${f(m('baseline').walkwayBlockedS)} -> ${f(m('omniflow').walkwayBlockedS)}, checkout wait ${f(m('baseline').avgPayWaitS)} -> ${f(m('omniflow').avgPayWaitS)}, fitting wait ${f(m('baseline').avgFitWaitS)} -> ${f(m('omniflow').avgFitWaitS)}, served ${m('baseline').served} -> ${m('omniflow').served}; actions ${d.run.actions.length}; 30 runs better ${d.days.measures.map((k) => `${k} ${d.days.tally[k].better}/${d.days.seeds.length}`).join(', ')}`
 }
 
+const evidence = (d) => {
+  const f = (s) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`
+  const link = (l) => `${l.label} age ${l.ageS.typical}/${l.ageS.worst} s walkway ${f(l.metrics.walkwayBlockedS)} lost ${l.messagesLost}/${l.messagesSent}`
+  const o = d.links.outage
+  const out = o ? `; outage ${o.forS} s from ${f(o.fromS)}: age worst ${o.ageS.worst} s, back-fill ${o.backfillS} s, walkway alert ${o.walkwayAlert ? f(o.walkwayAlert.raisedS) : 'none'}, walkway ${f(o.metrics.walkwayBlockedS)}` : '; no outage run'
+  const c = d.camera
+  const z = (k) => `${k} ${c.zones[k].exactFrames}/${c.frames} exact, mean error ${c.zones[k].meanError.toFixed(2)}`
+  const fiveG = d.links.profiles.find((l) => l.id === d.links.main)
+  return `links (typical/worst age): ${d.links.profiles.map(link).join('; ')}${out}; counts ${fiveG.bytesSent} B against video ${fiveG.bytesVideoEquivalent} B; camera ${c.detector.name} ${c.detector.version} + ${c.tracker.name} ${c.tracker.version}: crossings ${c.matchedCrossings}/${c.labelledCrossings} matched, ${z('left')}, ${z('right')}; button at ${d.run.openAtS} s`
+}
+
 if (mode === '--out') {
   writeFileSync(file, text)
   console.log(`wrote ${file}: ${Buffer.byteLength(text)} bytes in ${took}s`)
   console.log(head(data))
+  console.log(evidence(data))
 } else {
   let old
   try {
@@ -208,6 +364,7 @@ if (mode === '--out') {
   if (old.replace(/\r\n/g, '\n') === text) {
     console.log(`check: ${file} matches the engine (${Buffer.byteLength(text)} bytes, ${took}s)`)
     console.log(head(data))
+    console.log(evidence(data))
   } else {
     let path = '$'
     try {

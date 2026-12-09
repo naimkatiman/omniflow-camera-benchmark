@@ -67,7 +67,7 @@ if (!live) {
 // Two displays since 9 December: the simulation (the store twin) and the dashboard. The camera evidence and the mobile
 // trial are in the switcher as the evidence behind them; concourse, console and analysis are out of the navigation.
 const PAGES = [
-  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 260 },
+  { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 325 },
 ]
 // The twin is a built app: it is checked only against the published site.
 if (live) PAGES.push({ key: 'twin', url: `${origin.twin}/`, limit: 80 })

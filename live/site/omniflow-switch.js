@@ -1,5 +1,5 @@
 /*
- * <omniflow-switch current="twin|dashboard">
+ * <omniflow-switch current="twin|dashboard|evidence|trial">
  *
  * The one piece of navigation every OmniFlow page shares: a square button with a grid icon that opens the tiles,
  * one for each page, icon over label, the current page marked. On a phone the tiles rise as a bottom sheet.
@@ -26,12 +26,27 @@ const PAGES = [
     // lucide: gauge
     icon: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
   },
+  // The two displays first, then the evidence behind them: the camera model's test and the two-device link trial.
+  {
+    key: 'evidence',
+    label: 'Camera evidence',
+    href: 'https://omniflow.m-naim.workers.dev/concourse/benchmark',
+    // lucide: camera
+    icon: '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
+  },
+  {
+    key: 'trial',
+    label: 'Mobile trial',
+    href: 'https://omniflow.m-naim.workers.dev/trial/',
+    // lucide: smartphone
+    icon: '<rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  },
 ]
 
 // lucide: layout-grid
 const GRID_ICON = '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>'
 
-const COLUMNS = Math.min(3, PAGES.length)
+const COLUMNS = Math.min(2, PAGES.length)
 const SHEET_QUERY = '(max-width: 600px)'
 const EDGE = 8
 

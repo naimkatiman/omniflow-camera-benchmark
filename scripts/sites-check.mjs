@@ -126,6 +126,11 @@ for (const page of PAGES) {
     tab.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`) })
     try {
       await tab.goto(page.url, { waitUntil: 'load', timeout: 45000 })
+      // The switcher is a module of its own and starts after the page's own script: wait for it, not for a fixed time.
+      await tab.waitForFunction(() => {
+        const sw = document.querySelector('omniflow-switch')
+        return !!(sw && sw.shadowRoot && sw.shadowRoot.querySelector('button'))
+      }, null, { timeout: 20000 }).catch(() => {})
       await tab.waitForTimeout(2500)
     } catch (e) {
       fail(`${page.key} ${label}: did not load (${e.message.split('\n')[0]})`)

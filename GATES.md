@@ -56,7 +56,7 @@ Scope: a working, visual-first 3D store twin for the OmniFlow pitch deck, with a
   EVIDENCE: pending
 
 - [ ] G10: the user has seen the stills and approved them
-  EVIDENCE: pending
+  EVIDENCE: pending. 2026-12-09: the user asked for fixes to the dashboard and for the handset run (cook/ROUNDS.md, User feedback); that is direction, not approval of stills.
 
 - [ ] G11: the five rebuilt pages share one shell, typeface and action colour, stay inside their word limits, fit a phone and load with zero errors (from the files, before publishing)
   CHECK: node scripts/sites-check.mjs
@@ -69,7 +69,7 @@ Scope: a working, visual-first 3D store twin for the OmniFlow pitch deck, with a
   EVIDENCE: pending. Positive control 2026-12-08 21:20 against the pages as published before the rebuild: SITES CHECK FAILED: 49 problems.
 
 - [ ] G13: fresh-context critics score every dimension of each rebuilt page and the consistency of the set at 9.9 or above (median), logged in cook/ROUNDS.md
-  EVIDENCE: pending
+  EVIDENCE: pending. Not met. 2026-12-09, dashboard round 9, three fresh judges on screenshots: investor 7.3, engineer 6.8, criteria judge 6.90 weighted (design: layout 8.0, colour 8.5, surfaces 8.0, charts 8.0, text 7.0, consistency 7.0). The scope since 2026-12-09 is two displays (the twin and the dashboard), not six pages. What holds the score down is evidence the page cannot make by itself: a phone on a 5G network, footage from a real store, a real store to validate against.
 
 - [ ] G14: the rebuilt deck has at most 35 words a slide, every number on it is marked verified in scripts/deck/facts.json, and it is saved beside the original in the proof folder with refreshed product screenshots and an index
   EVIDENCE: pending

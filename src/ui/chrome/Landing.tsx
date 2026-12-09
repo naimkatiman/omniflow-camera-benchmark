@@ -3,15 +3,15 @@ import { FastForward, FlaskConical, Gauge, MousePointerClick, Play, Store, type 
 import { useApp } from '../../state/store'
 import { BrandMark, Ico } from '../widgets/glyphs'
 import { SiteSwitch } from './SiteSwitch'
+import { CHARTED_SEED, SPILL_JUMP_S } from './spillJump'
 
 const LINES: readonly { icon: LucideIcon; text: string }[] = [
   { icon: Store, text: 'Queue spills into the walkway.' },
-  { icon: MousePointerClick, text: 'AI forecasts spills and dispatches staff.' },
-  { icon: FlaskConical, text: 'Store simulated; camera, 5G measured.' },
+  { icon: MousePointerClick, text: 'Forecasts queue spills, sends tasks to staff.' },
+  { icon: FlaskConical, text: 'Store and link simulated; 5G not tested here.' },
 ]
 
-/** Simulated second just before the charted checkout walkway spill alert (seed 7). */
-const SPILL_JUMP_S = 1037
+const DASHBOARD_HREF = `${import.meta.env.BASE_URL}dashboard/`
 
 /**
  * First screen: what this is, what to press, what is simulated. The page switcher stands where it stands once
@@ -22,6 +22,8 @@ export function Landing(): ReactNode {
   const setAutopilot = useApp((s) => s.setAutopilot)
   const setStage = useApp((s) => s.setStage)
   const seek = useApp((s) => s.seek)
+  // The jump time is read off the recorded run, so on any other seed it would land at an unrelated moment.
+  const charted = useApp((s) => s.seed) === CHARTED_SEED
 
   const jumpToSpill = (): void => {
     setAutopilot(true)
@@ -50,11 +52,14 @@ export function Landing(): ReactNode {
             Play surge
           </button>
           <div className="of-landing__row">
-            <button type="button" className="of-btn of-btn--secondary" data-testid="landing-spill" onClick={jumpToSpill}>
-              <Ico icon={FastForward} size={16} />
-              Peak spill
-            </button>
-            <a className="of-btn of-btn--secondary" href="./dashboard/" data-testid="landing-dashboard">
+            {charted && (
+              <button type="button" className="of-btn of-btn--secondary" data-testid="landing-spill" onClick={jumpToSpill}>
+                <Ico icon={FastForward} size={16} />
+                Peak spill
+              </button>
+            )}
+            {/* Same tab: nothing is running yet, so leaving loses nothing. */}
+            <a className="of-btn of-btn--secondary" href={DASHBOARD_HREF} data-testid="landing-dashboard">
               <Ico icon={Gauge} size={16} />
               Dashboard
             </a>

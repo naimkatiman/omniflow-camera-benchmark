@@ -9,19 +9,15 @@ import { isOnHold, openIncidents } from '../lib/derive'
 import { useSnap } from '../lib/hooks'
 import { byteSize, mmss, type ByteSize } from '../lib/format'
 import { Ico, StateGlyph } from '../widgets/glyphs'
+import { MEASURED_5G, NEAR_PUBLISHED_5G } from './measured5g'
 
 const ORDER: readonly LinkProfileId[] = ['5g', '4g', 'poor4g', 'wifi']
 const DROP_S = 10
 const LONG_DROP_S = 60
 const CAM_COUNT = CAMERA_NODES.length
-/** Live verification cameras that fit on a link's uplink at 2 Mbps per camera. */
-const liveCamsOf = (upMbps: number): number => Math.min(CAM_COUNT, Math.floor(upMbps / SENSE.videoMbpsPerCamera))
-/** Measured 5G dataset benchmarks (public/dashboard/5g-dataset.json). */
-const MEASURED_5G: readonly { label: string; value: string; tip: string }[] = [
-  { label: 'Ookla H1 2026 (U Mobile)', value: '31 ms · 34.4 Mbps', tip: 'Malaysia Speedtest Intelligence Jan-Jun 2026: 348.73 Mbps down, 34.38 Mbps up, 31 ms latency' },
-  { label: 'IFIP 2024 (7,310 cells)', value: '24.2 vs 14.0 Mbps', tip: '75.7% of measured 5G cells fit all 5 live 2 Mbps cameras vs 59.5% on 4G LTE' },
-  { label: 'SIGCOMM 2022 (walking)', value: '14.5 vs 34.2 ms', tip: 'Walking smartphone RTT: 14.5 ms median (p90 19.0 ms) on 5G vs 34.2 ms (p90 80.7 ms) on 4G' },
-]
+const VIDEO_MBPS = SENSE.videoMbpsPerCamera
+/** How many cameras' video a link's uplink would have room for. Room only: the engine never sends video. */
+const camsFitOf = (upMbps: number): number => Math.min(CAM_COUNT, Math.floor(upMbps / VIDEO_MBPS))
 /** The video bar is the full width; the counts part is drawn to scale but never thinner than this, so it stays visible. */
 const MIN_BAR_PCT = 1
 /** The longest delay among the profiles is the full bar, so the four bars are one scale. */
@@ -104,7 +100,7 @@ export function LinkPanel(): ReactNode {
       {link.down ? <Lost snap={snap} /> : (
         <>
           <header className="of-panel__head">
-            <span className="of-link__title" data-tip="Round trip delay and live verification camera capacity per link" data-tip-pos="right">
+            <span className="of-link__title" data-tip={`Round trip delay, and how many of the ${CAM_COUNT} cameras' video the uplink would have room for (video is never sent)`} data-tip-pos="right">
               <span className="of-strong">Delay</span>
               <span className="of-label">ms · cams</span>
             </span>
@@ -116,7 +112,7 @@ export function LinkPanel(): ReactNode {
             </button>
             <button
               type="button" className="of-iconbtn of-panel__tool" data-testid="drop-link-60" onClick={() => dropLink(LONG_DROP_S)}
-              aria-label={`Drop the simulated link for ${LONG_DROP_S} seconds`} data-tip={`Drop link ${LONG_DROP_S} s (misses spill alert)`} data-tip-pos="left"
+              aria-label={`Drop the simulated link for ${LONG_DROP_S} seconds`} data-tip={`Drop link ${LONG_DROP_S} s`} data-tip-pos="left"
             >
               <Ico icon={WifiOff} size={16} />
             </button>
@@ -128,12 +124,12 @@ export function LinkPanel(): ReactNode {
             {ORDER.map((id) => {
               const p = LINK_PROFILES[id]
               const selected = id === profile
-              const cams = liveCamsOf(p.upMbps)
+              const cams = camsFitOf(p.upMbps)
               return (
                 <button
                   key={id} type="button" role="radio" aria-checked={selected} className="of-link__row"
-                  aria-label={`${p.label}, ${p.rttMs} milliseconds, ${cams} of ${CAM_COUNT} live cameras. Source: ${p.provenance}`}
-                  data-tip={`${p.upMbps} Mbps up (${cams}/${CAM_COUNT} live video checks). Source: ${p.provenance}`} data-tip-pos="left" onClick={() => setLink(id)}
+                  aria-label={`${p.label}, ${p.rttMs} milliseconds, video of ${cams} of ${CAM_COUNT} cameras would fit. Source: ${p.provenance}`}
+                  data-tip={`${p.upMbps} Mbps up (${cams}/${CAM_COUNT} cameras' video would fit). Source: ${p.provenance}`} data-tip-pos="left" onClick={() => setLink(id)}
                 >
                   <span className="of-radio" />
                   <span className="of-strong">{p.label}</span>
@@ -148,21 +144,23 @@ export function LinkPanel(): ReactNode {
           </div>
           {/* Where the selected profile's figures come from, in the panel itself and not only on hover. */}
           <p className="of-link__source" data-tip="Where the delay of the profile in use comes from" data-tip-pos="above">
-            {profile === '5g' ? 'Calibrated to Ookla H1 2026 U Mobile 5G median (31 ms, 34.4 Mbps up)' : source.charAt(0).toUpperCase() + source.slice(1)}
+            {source.charAt(0).toUpperCase() + source.slice(1)}{profile === '5g' && `, ${NEAR_PUBLISHED_5G}`}
           </p>
-          <div className="of-link__measured" aria-label="Measured 5G datasets">
-            <span className="of-link__mtag">Measured 5G datasets</span>
+          {/* Others' published measurements, for scale. This prototype has not measured 5G, and the panel says so. */}
+          <div className="of-link__measured" role="group" aria-label="5G measured by others">
+            <span className="of-link__mtag">5G measured by others</span>
             <ul className="of-link__mlist">
               {MEASURED_5G.map((row) => (
-                <li key={row.label} data-tip={row.tip} data-tip-pos="left">
+                <li key={row.label} tabIndex={0} data-tip={row.tip} data-tip-pos="left">
                   <span className="of-label">{row.label}</span>
                   <span className="of-strong">{row.value}</span>
                 </li>
               ))}
             </ul>
+            <p className="of-link__untested">A phone on a 5G network: not yet tested.</p>
           </div>
           <div className="of-diet" aria-label={`Sent as counts: ${sent.value} ${sent.unit} a minute. Continuous video would need ${video.value} ${video.unit} a minute, and is never sent`}>
-            <span className="of-diet__track" data-tip="Video is never sent. Size assumes 2 Mbps" data-tip-pos="above">
+            <span className="of-diet__track" data-tip={`Video is never sent. Size assumes ${VIDEO_MBPS} Mbps per camera`} data-tip-pos="above">
               <span className="of-diet__bar of-diet__bar--video" />
               <span className="of-diet__bar of-diet__bar--sent" style={{ width: `${sentPct}%` }} />
             </span>

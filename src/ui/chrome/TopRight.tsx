@@ -61,15 +61,18 @@ function CompareToggle(): ReactNode {
   )
 }
 
+const DASHBOARD_HREF = `${import.meta.env.BASE_URL}dashboard/`
+
 /** Top right: the compare toggle, the link chip, the dashboard shortcut, and the page switcher. */
 export function TopRight(): ReactNode {
   return (
     <div className="of-tr" data-panel="links">
       <CompareToggle />
       <LinkChip />
+      {/* A new tab: the run is in progress, and leaving this tab would lose it. */}
       <a
-        className="of-iconbtn of-card of-tr__dash" href="./dashboard/" data-testid="top-dashboard"
-        aria-label="Open Dashboard" data-tip="Dashboard" data-tip-pos="below"
+        className="of-iconbtn of-card of-tr__dash" href={DASHBOARD_HREF} target="_blank" rel="noopener" data-testid="top-dashboard"
+        aria-label="Open Dashboard in a new tab" data-tip="Dashboard, new tab" data-tip-pos="below"
       >
         <Ico icon={Gauge} size={18} />
       </a>

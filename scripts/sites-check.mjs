@@ -84,8 +84,11 @@ const PAGES = [
   // came to about 90 words; about 45 were cut elsewhere (1242 words).
   { key: 'dashboard', url: `${origin.twin}/dashboard/`, limit: 1250 },
 ]
-// The twin is a built app: it is checked only against the published site.
-if (live) PAGES.push({ key: 'twin', url: `${origin.twin}/`, limit: 80 })
+// The twin is a built app: it is checked only against the published site. Its limit is on the words of the interface
+// (.of). The 3D floor's own marks (staff tags S1 to S6, distance units, gauge counts: up to 28 tokens) are reported
+// beside it and not limited: how many have mounted when the check reads depends on how fast the scene loads, so with
+// them in the count the same build read 71 on one load and 88 on the next.
+if (live) PAGES.push({ key: 'twin', url: `${origin.twin}/`, limit: 80, wordsIn: '.of' })
 
 const failures = []
 const fail = (msg) => { failures.push(msg); console.log(`  FAIL ${msg}`) }
@@ -150,8 +153,11 @@ for (const page of PAGES) {
       await tab.close()
       continue
     }
-    const m = await tab.evaluate(({ bannedSource }) => {
+    const m = await tab.evaluate(({ bannedSource, wordsIn }) => {
       const banned = new RegExp(bannedSource, 'i')
+      const count = (text) => text.trim().split(/\s+/).filter(Boolean).length
+      const all = count(document.body.innerText)
+      const scope = wordsIn ? document.querySelector(wordsIn) : null
       const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05 }
       const textEls = [...document.querySelectorAll('body *')].filter((el) => visible(el) && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
       const firstFont = (el) => getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase()
@@ -162,7 +168,9 @@ for (const page of PAGES) {
       const unnamed = [...document.querySelectorAll('a[href], button, input, select, summary, [tabindex]')].filter(visible)
         .filter((el) => !(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.textContent.trim() || el.getAttribute('title') || (el.labels && el.labels.length))).length
       return {
-        words: document.body.innerText.trim().split(/\s+/).filter(Boolean).length,
+        words: scope ? count(scope.innerText) : all,
+        outside: scope ? all - count(scope.innerText) : 0,
+        scopeMissing: !!wordsIn && !scope,
         overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
         offFont: [...new Set(offFont)].slice(0, 6), upper: [...new Set(upper)].slice(0, 6),
         switchCurrent: sw ? sw.getAttribute('current') : null,
@@ -171,9 +179,10 @@ for (const page of PAGES) {
         primaryBg: primary ? getComputedStyle(primary).backgroundColor : null,
         unnamed,
       }
-    }, { bannedSource: BANNED_FONT.source })
+    }, { bannedSource: BANNED_FONT.source, wordsIn: page.wordsIn ?? null })
     const tag = `${page.key} ${label}`
-    console.log(`${tag}: words ${m.words}/${page.limit}, switch ${m.switchCurrent ?? 'none'}, errors ${errors.length}`)
+    console.log(`${tag}: words ${m.words}/${page.limit}${page.wordsIn ? ` in the interface, ${m.outside} floor marks outside it` : ''}, switch ${m.switchCurrent ?? 'none'}, errors ${errors.length}`)
+    if (m.scopeMissing) fail(`${tag}: no ${page.wordsIn} element to count words in`)
     if (m.words > page.limit) fail(`${tag}: ${m.words} words visible, limit ${page.limit}`)
     if (errors.length) fail(`${tag}: ${errors.slice(0, 3).join(' | ')}`)
     if (m.overflow) fail(`${tag}: page is wider than the screen`)

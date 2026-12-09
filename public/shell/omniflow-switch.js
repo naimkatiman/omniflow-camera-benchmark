@@ -15,7 +15,7 @@ const PAGES = [
   {
     key: 'concourse',
     label: 'Concourse',
-    href: 'https://omniflow-camera-benchmark.pages.dev/',
+    href: 'https://omniflow.m-naim.workers.dev/concourse/',
     // lucide: landmark
     icon: '<path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>',
   },
@@ -29,14 +29,14 @@ const PAGES = [
   {
     key: 'console',
     label: 'Console',
-    href: 'https://omniflow-camera-benchmark.pages.dev/console',
+    href: 'https://omniflow.m-naim.workers.dev/concourse/console',
     // lucide: monitor
     icon: '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
   },
   {
     key: 'evidence',
     label: 'Camera evidence',
-    href: 'https://omniflow-camera-benchmark.pages.dev/benchmark',
+    href: 'https://omniflow.m-naim.workers.dev/concourse/benchmark',
     // lucide: camera
     icon: '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
   },
@@ -50,7 +50,7 @@ const PAGES = [
   {
     key: 'trial',
     label: 'Mobile trial',
-    href: 'https://omniflow-live-uplink.m-naim.workers.dev/',
+    href: 'https://omniflow.m-naim.workers.dev/trial/',
     // lucide: smartphone
     icon: '<rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/>',
   },

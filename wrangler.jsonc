@@ -1,7 +1,16 @@
 {
-  // The store twin and the checkout analysis under /analysis/, served as static files.
-  // Build first (npm run build), then deploy from a clean checkout: wrangler deploy
+  // One address for every OmniFlow page. Static files: the store twin at /, the checkout analysis under /analysis/,
+  // the concourse, console and camera evidence under /concourse/ (copied in by scripts/assemble-site.mjs).
+  // The mobile trial keeps its own service and is mounted under /trial/ by src/edge/worker.ts.
+  // Build first (npm run build, then node scripts/assemble-site.mjs), then deploy from a clean checkout: wrangler deploy
   "name": "omniflow",
+  "main": "src/edge/worker.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" }
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // The Worker runs for the trial only; everything else is served straight from the files.
+    "run_worker_first": ["/trial", "/trial/*", "/api/*"]
+  },
+  "services": [{ "binding": "UPLINK", "service": "omniflow-live-uplink" }]
 }

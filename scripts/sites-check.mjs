@@ -18,9 +18,10 @@ const sitesRoot = resolve(value('--sites', join(twinRoot, '..', 'omniflow-sites'
 const shots = value('--shots', null)
 
 const LIVE = {
-  pages: 'https://omniflow-camera-benchmark.pages.dev',
+  // One address: the concourse pages and the trial are folders of the twin's deployment.
+  pages: 'https://omniflow.m-naim.workers.dev/concourse',
   twin: 'https://omniflow.m-naim.workers.dev',
-  trial: 'https://omniflow-live-uplink.m-naim.workers.dev',
+  trial: 'https://omniflow.m-naim.workers.dev/trial',
 }
 // The chrome, then the shared 3D world and interface parts every page draws with.
 const SHELL_FILES = [
@@ -97,6 +98,20 @@ for (const file of SHELL_FILES) {
   const same = hashes.every(([, h]) => h === hashes[0][1] && h !== 'missing')
   console.log(`shell ${file}: ${hashes.map(([n, h]) => `${n} ${h}`).join(', ')}`)
   if (!same) fail(`shell file ${file} differs between deployments`)
+}
+
+// 1b. One address: every tile of the page switcher points into the twin's deployment, and when published, answers.
+const switcher = live
+  ? await (await fetch(`${LIVE.twin}/shell/omniflow-switch.js`)).text()
+  : readFileSync(join(twinRoot, 'public', 'shell', 'omniflow-switch.js'), 'utf8')
+const tiles = [...switcher.matchAll(/href: '([^']+)'/g)].map((m) => m[1])
+if (tiles.length !== 6) fail(`page switcher lists ${tiles.length} pages, expected 6`)
+for (const href of tiles) {
+  if (!href.startsWith(`${LIVE.twin}/`)) { fail(`switcher tile ${href} leaves the one address ${LIVE.twin}`); continue }
+  if (!live) continue
+  const res = await fetch(href, { redirect: 'manual' })
+  console.log(`tile ${href}: HTTP ${res.status}`)
+  if (res.status !== 200) fail(`switcher tile ${href} answers HTTP ${res.status}`)
 }
 
 // 2. Every page, at a desktop and a phone size.

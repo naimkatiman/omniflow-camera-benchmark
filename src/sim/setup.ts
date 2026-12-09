@@ -29,6 +29,7 @@ export function withDefaults(config: SimConfig): Required<SimConfig> {
     spillThreshold: config.spillThreshold ?? 2,
     demandScale: config.demandScale ?? 1,
     standInPhones: config.standInPhones ?? false,
+    countScale: config.countScale ?? 1,
   }
 }
 
@@ -123,7 +124,7 @@ export function createWorld(config: SimConfig): World {
     tally: { entered: 0, left: 0, served: 0, staffMoves: 0 },
     heat: createHeat(),
     series: createSeries(),
-    control: createControl(full.policy, full.link, full.spillThreshold, full.standInPhones),
+    control: createControl(full.policy, full.link, full.spillThreshold, full.standInPhones, full.countScale),
   }
   seedOpeningCrowd(w)
   drawNextArrival(w)

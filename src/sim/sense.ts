@@ -31,6 +31,12 @@ function counted(w: World, trueCount: number): number {
   return trueCount
 }
 
+/** A camera's systematic error, when a run asks for one: the head count it would report for what is really there. */
+function scaled(w: World, trueCount: number): number {
+  const k = w.control.countScale
+  return k === 1 ? trueCount : Math.max(0, Math.round(trueCount * k))
+}
+
 function confidenceOf(count: number): number {
   const c = SENSE.confidenceFull - SENSE.confidenceLossPerHead * count
   return Math.round(Math.max(SENSE.confidenceFloor, c) * 100) / 100
@@ -52,7 +58,7 @@ function since(now: number, before: number): number {
 
 function zoneReading(w: World, sense: SenseSim, node: number, area: AreaId, zn: number, extra: SimEvent['payload']): SimEvent {
   const z = w.zones
-  const count = counted(w, extra.count as number)
+  const count = counted(w, scaled(w, extra.count as number))
   const payload: SimEvent['payload'] = {
     ...extra,
     count,
@@ -81,13 +87,13 @@ export function senseTick(w: World): SimEvent[] {
   out.push(zoneReading(w, sense, NODE.camB, 'B', ZONE_B, { count: counts[ZONE_B] }))
   out.push(zoneReading(w, sense, NODE.camC, 'C', ZONE_C, {
     count: Math.max(0, counts[ZONE_C] - inRooms),
-    waiting: w.fitting.queue.length,
+    waiting: scaled(w, w.fitting.queue.length),
     waitS: Math.round(mean(w.fitting.recentWaits)),
   }))
   const c = w.checkout
   const camD = zoneReading(w, sense, NODE.camD, 'D', ZONE_D, {
     count: counts[ZONE_D],
-    queueLen: payQueueCount(w),
+    queueLen: scaled(w, payQueueCount(w)),
     waitS: Math.round(mean(c.recentWaits)),
   })
   // At the checkout an arrival is someone joining the queue: that is the demand the lanes have to serve.
@@ -97,7 +103,7 @@ export function senseTick(w: World): SimEvent[] {
   const wk = w.walkway
   out.push(zoneReading(w, sense, NODE.camW, 'W', ZONE_W, {
     count: counts[ZONE_W],
-    spill: wk.spill,
+    spill: scaled(w, wk.spill),
     overlapPct: wk.blockedPct,
     clearCm: Math.round(wk.clearWidthM * 100),
     passPerMin: Math.round((wk.passTimes.length * 60) / WALK.flowWindowS),

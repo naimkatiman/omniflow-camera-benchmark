@@ -418,6 +418,12 @@ export interface SimConfig {
    * ready on arrival) instead of waiting for staffReply(). Default false. Under omniflow staff always answer.
    */
   standInPhones?: boolean
+  /**
+   * A systematic camera error, for testing how wrong the cameras may be: every head count a camera reports (zone
+   * counts, the queues, the people standing in the walkway) is multiplied by this and rounded. 1.4 is a camera that
+   * counts 40% high. Default 1, which leaves every reading as it is.
+   */
+  countScale?: number
 }
 
 export type Decision = 'dispatch' | 'watch' | 'dismiss'

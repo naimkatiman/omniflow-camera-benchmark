@@ -1,11 +1,63 @@
 /*
  * Dashboard: the flat display of OmniFlow. Tokens, cards, pills, buttons and the top bar come from
- * ../shell/omniflow.css; this file only lays them out and draws the charts. Colour roles as on every page:
- * system blue is OmniFlow and the primary action, the neutral grey is the run without it, red is blocked.
+ * ../shell/omniflow.css; this file only lays them out and draws the chart. Colour roles as on every page:
+ * system blue is OmniFlow and the primary action, the neutral grey is the run without it, red is worse.
+ * Nothing on this page is smaller than 13 px.
  */
 :root {
   /* The run without OmniFlow: the twin's neutral (ink-faint), one step deeper so a 2 px line reads at 3 to 1. */
   --base: color-mix(in srgb, var(--ink-faint) 78%, var(--ink));
+  --worse: var(--blocked);
+  --worse-ink: var(--blocked-ink);
+  /* Type that grows with the window: 1280x720 projector, 1440x900 laptop, 1920x1080 screen. */
+  --fs-answer: 26px;
+  --fs-same: 15px;
+  --fs-name: 15px;
+  --fs-meta: 13px;
+  --fs-big: 44px;
+  --fs-small: 22px;
+  --fs-chg: 17px;
+  --fs-axis: 13px;
+  --fs-act: 15px;
+  --side: 300px;
+  --pip: 8px;
+}
+@media (min-width: 1361px) and (min-height: 820px) {
+  :root {
+    --fs-answer: 29px;
+    --fs-big: 48px;
+    --fs-small: 24px;
+    --fs-act: 16px;
+    --side: 320px;
+  }
+}
+@media (min-width: 1700px) and (min-height: 1000px) {
+  :root {
+    --fs-answer: 36px;
+    --fs-same: 18px;
+    --fs-name: 18px;
+    --fs-meta: 15px;
+    --fs-big: 60px;
+    --fs-small: 30px;
+    --fs-chg: 20px;
+    --fs-axis: 15px;
+    --fs-act: 19px;
+    --side: 420px;
+    --pip: 10px;
+  }
+}
+/* A projector at 1280x720: the same page a little tighter, so nothing falls below the fold. */
+@media (max-height: 760px) and (min-width: 1001px) {
+  :root {
+    --fs-answer: 24px;
+    --fs-big: 40px;
+    --fs-small: 20px;
+  }
+}
+
+/* The shell's 12 px words, raised to the page's floor of 13 px. */
+.of-topbar .of-pill {
+  font-size: 13px;
 }
 
 .db-sr {
@@ -20,321 +72,339 @@
 /* ------------------------------------------------------------------ grid */
 .db {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--col);
+  grid-template-columns: minmax(0, 1fr) var(--side);
   grid-template-areas:
-    'lede lede'
+    'answer answer'
+    'same same'
     'figs figs'
     'run side';
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   gap: var(--gap);
-  padding: var(--gap) var(--m) var(--m);
+  padding: calc(var(--gap) + 6px) var(--m) var(--m);
 }
-/* A desktop window: the whole answer on one screen, the chart taking what is left. */
-@media (min-width: 1001px) and (min-height: 760px) {
+/* A desktop window: the whole page on one screen, the chart taking what is left. */
+@media (min-width: 1001px) {
   .db {
     height: calc(100vh - var(--m) - var(--bar));
-    min-height: 680px;
+    min-height: 600px;
   }
 }
-.db[data-state='failed'] > :not(.db-fail) {
-  display: none;
-}
-.db[data-state='loading'] .db-figs,
-.db[data-state='loading'] .db-run,
-.db[data-state='loading'] .db-side {
+body[data-state='loading'] .db > * {
   visibility: hidden;
 }
-
-/* ------------------------------------------------------------------ the line above the figures, and the key */
-/*
- * The label tips of this page wrap at 220 px and open from the label's own edge (its start, or its end in the right
- * half of a row), so no tip reaches past the window, hidden or shown.
- */
-.db [data-tip]::after {
-  width: max-content;
-  max-width: 220px;
-  white-space: normal;
-  left: 0;
-  transform: translate(0, 3px);
-}
-.db [data-tip]:hover::after,
-.db [data-tip]:focus-visible::after {
-  transform: none;
-}
-.db-fig:last-child .db-fig__label[data-tip]::after,
-.db-in:nth-child(even) .db-in__label[data-tip]::after {
-  left: auto;
-  right: 0;
-}
-@media (max-width: 1000px) {
-  .db-fig:nth-child(even) .db-fig__label[data-tip]::after {
-    left: auto;
-    right: 0;
-  }
+body[data-state='failed'] .db > :not(.db-fail),
+body[data-state='failed'] .db-data {
+  display: none;
 }
 
-.db-lede {
-  grid-area: lede;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px 28px;
-  min-height: 24px;
-  padding: 0 4px;
-}
-.db-lede__text {
+/* ------------------------------------------------------------------ the answer and what was held the same */
+.db-answer {
+  grid-area: answer;
+  max-width: 64ch;
   margin: 0;
-  font-size: 17px;
+  padding: 0 2px;
+  font-size: var(--fs-answer);
   font-weight: 700;
-  line-height: 22px;
-  letter-spacing: -0.015em;
+  line-height: 1.22;
+  letter-spacing: -0.022em;
+  text-wrap: pretty;
 }
-.db-legend {
-  display: flex;
-  gap: 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
+.db-answer__lead {
+  color: var(--ink-soft);
   font-weight: 600;
-  line-height: 16px;
+}
+.db-same {
+  grid-area: same;
+  margin: -2px 0 4px;
+  padding: 0 2px;
+  font-size: var(--fs-same);
+  font-weight: 500;
+  line-height: 1.35;
   color: var(--ink-soft);
 }
-.db-legend li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-/* The key mirrors the marks: a short line with the arm's dot on it, filled blue or a grey ring. */
-.db-key {
-  position: relative;
-  display: inline-block;
-  flex: none;
-  width: 20px;
-  height: 10px;
-}
-.db-key::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 4px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--key, var(--base));
-}
-.db-key::after {
-  content: '';
-  position: absolute;
-  left: 5px;
-  top: 0;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  box-sizing: border-box;
-  background: var(--card);
-  border: 2px solid var(--key, var(--base));
-}
-.db-key--omni {
-  --key: var(--system);
-}
-.db-key--omni::after {
-  background: var(--system);
-  box-shadow: 0 0 0 2px var(--card);
-}
-.db-key--base::after {
-  box-shadow: 0 0 0 2px var(--card);
-}
-
-/* ------------------------------------------------------------------ the four figures */
-.db-figs {
-  grid-area: figs;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--gap);
-  margin: 0;
-}
-.db-fig {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: var(--pad) var(--pad) 10px;
-}
-.db-fig__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.db-fig__label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  white-space: nowrap;
-}
-.db-fig__chg {
-  font-size: 17px;
-  line-height: 20px;
+.db-same b {
+  font-weight: 700;
   color: var(--ink);
 }
-.db-fig__chg.is-better {
-  color: var(--system);
+.db-same__lead {
+  font-weight: 700;
+  color: var(--ink);
 }
-.db-fig__chg.is-equal {
-  color: var(--ink-faint);
+
+/* ------------------------------------------------------------------ the four cards: this run, and the measure switch */
+.db-figs {
+  grid-area: figs;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+.db-eyebrow,
+.db-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.db-eyebrow {
+  padding: 0 4px;
+}
+.db-tag {
+  flex: none;
+  white-space: nowrap;
+}
+.db-figs__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  column-gap: var(--gap);
+  row-gap: 0;
+}
+/* Each card spans three rows of the grid (title, figures, runs), so the four line up row by row. */
+.db-fig {
+  position: relative;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head chg'
+    'vals vals'
+    'runs runs';
+  column-gap: 8px;
+  min-width: 0;
+  padding: var(--pad) var(--pad) calc(var(--pad) - 4px);
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  animation: of-in 340ms var(--ease-out) both;
+}
+.db-fig:hover {
+  border-color: var(--ink-faint);
+}
+/* The measure in the chart: a blue ring, and its name in ink. */
+.db-fig.is-on {
+  border-color: var(--system);
+  box-shadow: inset 0 0 0 1px var(--system), var(--shadow-card);
+}
+/* The whole card is the radio; the pips sit above it so they can be pointed at on their own. */
+.db-fig__hit {
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-card);
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.db-fig__hit:focus-visible {
+  outline: 2px solid var(--system);
+  outline-offset: 3px;
+}
+.db-fig__head {
+  grid-area: head;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.db-fig__name {
+  font-size: var(--fs-name);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.db-fig__meaning {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-soft);
 }
 .db-fig__vals {
+  grid-area: vals;
   display: flex;
-  align-items: baseline;
-  gap: 18px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 18px;
   margin-top: 10px;
 }
-.db-fig__omni,
-.db-fig__base {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.db-fig__omni .db-key,
-.db-fig__base .db-key {
-  align-self: center;
+.db-fig__arm {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 .db-fig__big {
-  font-size: 44px;
+  font-size: var(--fs-big);
   font-weight: 700;
-  line-height: 44px;
+  line-height: 0.95;
   letter-spacing: -0.04em;
-  font-variant-numeric: normal;
-  font-feature-settings: normal;
+  color: var(--ink);
 }
 .db-fig__small {
-  font-size: 20px;
+  font-size: var(--fs-small);
   font-weight: 600;
-  line-height: 24px;
+  line-height: 1;
   letter-spacing: -0.02em;
   color: var(--ink-soft);
 }
+.db-fig__armname {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.db-fig__arm--omni .db-fig__armname {
+  color: var(--system);
+}
+.db-fig__chg {
+  grid-area: chg;
+  align-self: start;
+  justify-self: end;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: var(--fs-chg);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.db-fig__chg.is-better {
+  background: var(--system-soft);
+  color: color-mix(in srgb, var(--system) 82%, var(--ink));
+}
+.db-fig__chg.is-worse {
+  background: color-mix(in srgb, var(--worse) 12%, var(--card));
+  color: var(--worse-ink);
+}
+.db-fig__chg.is-level {
+  background: var(--paper);
+  color: var(--ink-soft);
+}
+
+/* The 30 other runs: one pip each, sorted better, level, worse. Shape as well as colour tells them apart. */
 .db-fig__runs {
+  grid-area: runs;
+  align-self: end;
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
-.db-fig__tally {
+.db-pips {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 -2px;
+}
+.db-pip {
+  display: grid;
+  place-items: center;
+  width: calc(var(--pip) + 3px);
+  height: calc(var(--pip) + 10px);
+  border-radius: 4px;
+  cursor: default;
+  outline: none;
+}
+.db-pip:focus-visible {
+  box-shadow: 0 0 0 2px var(--system);
+}
+.db-pip__mark,
+.db-pipmark {
   display: block;
+  flex: none;
+  width: var(--pip);
+  height: var(--pip);
+  border-radius: 50%;
+  background: var(--system);
+}
+.db-pip.is-level .db-pip__mark,
+.db-pipmark.is-level {
+  background: var(--card);
+  box-shadow: inset 0 0 0 2px var(--base);
+}
+.db-pip.is-worse .db-pip__mark,
+.db-pipmark.is-worse {
+  border-radius: 0;
+  background: var(--worse);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transform: scale(1.25);
+}
+.db-pip.is-on .db-pip__mark {
+  transform: scale(1.45);
+}
+.db-pip.is-worse.is-on .db-pip__mark {
+  transform: scale(1.7);
+}
+/* The count is also the key to the pips: each part starts with its own pip shape. */
+.db-count {
+  margin: 6px 0 0;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.35;
   color: var(--ink);
 }
-/* A measure where OmniFlow lost a run says so in the same type as a win. */
-.db-fig__runs.has-worse .db-fig__tally {
-  color: var(--ink);
+.db-count .db-pipmark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 5px 1px 0;
+  vertical-align: middle;
 }
-
-/* 30 runs on one axis: blue dots with OmniFlow, grey rings without, the middle half as a band, the median a tick. */
-.db-fig__tally > span {
+.db-count__part:not(:first-child) {
   white-space: nowrap;
 }
-/* The rows of the strip carry the same keys as the figures above them. */
-.db-strip__wrap {
-  display: flex;
-  gap: 8px;
-  margin-top: 4px;
-}
-.db-strip__keys {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 8px 0;
-}
-.db-strip {
-  display: block;
-  flex: 1;
-  min-width: 0;
-  height: 50px;
-  border-radius: 8px;
-  cursor: crosshair;
-}
-.db-strip svg {
-  display: block;
-  overflow: visible;
-}
-.db-strip__iqr--omni {
-  fill: var(--system-soft);
-}
-.db-strip__iqr--base {
-  fill: color-mix(in srgb, var(--ink-faint) 16%, var(--card));
-}
-.db-strip__dot--omni {
-  fill: var(--system);
-  fill-opacity: 0.5;
-}
-.db-strip__dot--base {
-  fill: none;
-  stroke: var(--base);
-  stroke-width: 1.5;
-}
-.db-strip__med {
-  stroke-width: 3;
-  stroke-linecap: round;
-  paint-order: stroke;
-}
-.db-strip__med--omni {
-  stroke: var(--system);
-}
-.db-strip__med--base {
-  stroke: var(--ink-soft);
-}
-.db-strip__pick {
-  stroke: var(--card);
-  stroke-width: 2;
-}
-.db-strip__pick--omni {
-  fill: var(--system);
-}
-.db-strip__pick--base {
-  fill: var(--card);
-  stroke: var(--ink);
+.db-count__worse {
+  color: var(--worse-ink);
 }
 
-/* ------------------------------------------------------------------ the run over time */
+/* ------------------------------------------------------------------ the chart of the chosen measure */
 .db-run {
   grid-area: run;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 300px;
-  padding: var(--pad) var(--pad) 6px;
+  min-height: 0;
+  padding: var(--pad) var(--pad) 8px;
 }
 .db-run__head {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
-.db-seg button {
-  height: 32px;
-  padding: 0 14px;
-  font-size: 13px;
+.db-run__title {
+  margin: 0;
+  font-size: var(--fs-name);
+  font-weight: 700;
+  line-height: 1.25;
 }
-.db-seg button:focus-visible {
-  outline: 2px solid var(--system);
-  outline-offset: 1px;
+.db-run__unit {
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 .db-plot {
   position: relative;
   flex: 1;
-  min-height: 220px;
-  margin-top: 8px;
+  min-height: 200px;
+  margin-top: 6px;
   border-radius: 10px;
   touch-action: pan-y;
   cursor: crosshair;
 }
 .db-plot:focus-visible {
   outline: 2px solid var(--system);
-  outline-offset: 5px;
+  outline-offset: 4px;
 }
 .db-plot__svg,
 .db-plot__svg svg {
@@ -351,16 +421,24 @@
   stroke: var(--line);
   stroke-width: 1;
 }
-.db-ax__label {
+.db-ax__label,
+.db-ax__title {
   fill: var(--ink-soft);
   font-family: var(--font);
-  font-size: 12px;
+  font-size: var(--fs-axis);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.db-area--base {
-  fill: var(--base);
-  fill-opacity: 0.1;
+.db-ax__title {
+  font-weight: 500;
+}
+.db-gap--good {
+  fill: var(--system);
+  fill-opacity: 0.12;
+}
+.db-gap--bad {
+  fill: var(--worse);
+  fill-opacity: 0.14;
 }
 .db-line {
   fill: none;
@@ -373,10 +451,36 @@
 }
 .db-line--omni {
   stroke: var(--system);
-  stroke-width: 2.5;
+  stroke-width: 3;
 }
 .db-line.is-drawing {
   transition: stroke-dashoffset 900ms var(--ease-out);
+}
+.is-fresh .db-gap {
+  animation: db-fade 700ms var(--ease-out) 300ms both;
+}
+@keyframes db-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.db-end {
+  font-family: var(--font);
+  font-size: var(--fs-name);
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.db-end__name {
+  font-weight: 600;
+  fill: var(--ink-soft);
+}
+.db-end__val {
+  font-weight: 700;
+  fill: var(--ink);
+}
+.db-end--omni .db-end__name {
+  fill: color-mix(in srgb, var(--system) 82%, var(--ink));
 }
 .db-cross__line {
   stroke: var(--ink);
@@ -396,57 +500,60 @@
   stroke-width: 2.5;
 }
 
-/* An action the console took: the twin's blue action pin, on the OmniFlow line where it was decided. */
+/* An action OmniFlow took, numbered as in the list, on the OmniFlow line when it took effect. */
 .db-plot__marks {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.db-plot__marks.is-late .db-mark {
-  animation: db-pop 360ms var(--ease-out) 700ms both;
-}
-@keyframes db-pop {
-  from { opacity: 0; transform: scale(0.4); }
-  to { opacity: 1; transform: none; }
-}
 .db-mark {
   position: absolute;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  margin: -16px 0 0 -16px;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
   cursor: pointer;
   pointer-events: auto;
+  outline: none;
   -webkit-tap-highlight-color: transparent;
 }
-.db-mark::before {
-  content: '';
-  position: absolute;
-  inset: 6px;
+.db-mark__num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: var(--card);
-  box-shadow: 0 1px 3px rgba(20, 23, 28, 0.25);
-  transition: inset 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  background: var(--system);
+  color: var(--card);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--card), 0 1px 4px rgba(20, 23, 28, 0.3);
+  transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
 }
-.db-mark .of-glyph {
-  position: relative;
+.db-mark:hover .db-mark__num,
+.db-mark.is-on .db-mark__num {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 5px color-mix(in srgb, var(--system) 30%, transparent);
 }
-.db-mark:hover::before,
-.db-mark.is-on::before {
-  inset: 3px;
-  box-shadow: 0 0 0 3px var(--system-soft), 0 1px 3px rgba(20, 23, 28, 0.25);
+/* The focus ring hugs the number, so it never reaches the time labels under the axis. */
+.db-mark:focus-visible .db-mark__num {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--system);
 }
-.db-mark:focus-visible {
-  outline: 2px solid var(--system);
-  outline-offset: 0;
+.is-intro .db-mark {
+  animation: db-pop 360ms var(--ease-out) both;
+}
+@keyframes db-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: none; }
 }
 
-/* ------------------------------------------------------------------ the right column */
+/* ------------------------------------------------------------------ what OmniFlow did, and the one button */
 .db-side {
   grid-area: side;
   display: flex;
@@ -454,24 +561,48 @@
   gap: var(--gap);
   min-height: 0;
 }
+.db-acts {
+  flex: 1;
+  min-height: 0;
+  padding: var(--pad) calc(var(--pad) - 6px) 8px;
+}
+.db-acts__title {
+  margin: 0 6px;
+  font-size: var(--fs-name);
+  font-weight: 700;
+  line-height: 1.25;
+}
 .db-acts__list {
+  --act-gap: clamp(2px, 4.4vh - 14px, 40px);
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin: 10px calc(var(--pad) * -0.5) 0;
+  gap: var(--act-gap);
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
+/* The three actions in order, joined by a thin rail from one number to the next. */
+.db-acts__list li {
+  position: relative;
+}
+.db-acts__list li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 38px;
+  bottom: calc(-1 * var(--act-gap) - 8px);
+  width: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--system) 22%, var(--card));
+}
 .db-act {
   display: grid;
-  grid-template-columns: 18px 40px minmax(0, 1fr);
-  grid-template-rows: auto auto;
+  grid-template-columns: 24px minmax(0, 1fr);
   column-gap: 10px;
-  row-gap: 2px;
-  align-items: center;
+  align-items: start;
   width: 100%;
   margin: 0;
-  padding: 8px;
+  padding: 10px 6px;
   border: 0;
   border-radius: 12px;
   background: none;
@@ -492,99 +623,79 @@
   outline: 2px solid var(--system);
   outline-offset: 0;
 }
-.db-act .of-glyph {
-  grid-row: 1;
+.db-act__num {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--system);
+  color: var(--card);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.db-act__body {
+  display: grid;
+  grid-template-areas: 'time' 'alert' 'name';
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
 }
 .db-act__time {
-  grid-row: 1;
-  font-size: 15px;
-  line-height: 20px;
-}
-.db-act__alert {
-  grid-row: 1;
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  grid-area: time;
 }
 .db-act__name {
-  grid-column: 3;
-  grid-row: 2;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  color: var(--ink-soft);
+  grid-area: name;
 }
-
-.db-ins__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 14px;
-  margin: 12px 0 0;
+.db-act__alert {
+  grid-area: alert;
+  font-size: var(--fs-act);
+  font-weight: 700;
+  line-height: 1.25;
 }
-.db-in {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  margin: 0;
-}
-.db-in--wide {
-  grid-column: 1 / -1;
-}
-.db-in__label {
+.db-act__name {
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin: 0;
-  white-space: nowrap;
-}
-.db-in__num {
-  margin: 0;
-  font-size: 24px;
-  line-height: 28px;
-}
-.db-in__unit {
-  margin-left: 2px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
+  gap: 6px;
+  font-size: var(--fs-act);
+  font-weight: 500;
+  line-height: 1.25;
   color: var(--ink-soft);
 }
-.db-in__curve {
+.db-act__arrow {
+  flex: none;
+  width: 14px;
+  height: 2px;
+  margin-right: 2px;
+  border-radius: 1px;
+  background: currentColor;
   position: relative;
-  height: 44px;
-  margin: 16px 0 0;
 }
-.db-in__curve svg {
-  display: block;
-  width: 100%;
-  height: 44px;
-  overflow: visible;
-}
-.db-in__area {
-  fill: var(--ink-faint);
-  fill-opacity: 0.18;
-}
-.db-in__line {
-  fill: none;
-  stroke: var(--base);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.db-in__peak {
+.db-act__arrow::after {
+  content: '';
   position: absolute;
-  top: -20px;
-  transform: translateX(-50%);
-  font-size: 15px;
-  line-height: 18px;
+  right: -1px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
 }
-
+/* Time into the run, over the alert: a timeline, not a clock. */
+.db-act__time {
+  margin-bottom: 1px;
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--system);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .db-watch {
   flex: none;
-  margin-top: auto;
+  width: 100%;
 }
 .db-watch .of-ico {
   fill: currentColor;
@@ -599,7 +710,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  max-width: 640px;
+  max-width: 560px;
+  padding: var(--pad) var(--pad) var(--pad) calc(var(--pad) + 4px);
+}
+.db-fail__text {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+body[data-state='failed'] .db {
+  height: auto;
+  min-height: 0;
+  grid-template-areas: none;
+  grid-template-rows: none;
 }
 
 /* ------------------------------------------------------------------ the one tooltip */
@@ -608,14 +731,14 @@
   z-index: 70;
   top: 0;
   left: 0;
-  max-width: 280px;
-  padding: 8px 10px;
+  max-width: 300px;
+  padding: 8px 12px 9px;
   border-radius: 10px;
   background: var(--ink);
   color: var(--card);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 16px;
+  line-height: 18px;
   box-shadow: var(--shadow-lift);
   pointer-events: none;
   opacity: 0;
@@ -627,19 +750,35 @@
 .db-tip__head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 4px;
-  color: color-mix(in srgb, var(--card) 72%, var(--ink));
-  white-space: pre;
-}
-.db-tip__alert {
-  color: var(--card);
+  color: color-mix(in srgb, var(--card) 76%, var(--ink));
   white-space: nowrap;
 }
+.db-tip__num {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--system);
+  color: var(--card);
+  font-weight: 800;
+}
+.db-tip__verdict.is-better {
+  color: color-mix(in srgb, var(--system) 45%, var(--card));
+}
+.db-tip__verdict.is-worse {
+  color: color-mix(in srgb, var(--worse) 55%, var(--card));
+}
+.db-tip__alert,
 .db-tip__act {
   font-size: 15px;
   font-weight: 700;
   line-height: 20px;
+}
+.db-tip__act {
+  font-weight: 500;
 }
 .db-tip__row {
   display: flex;
@@ -648,145 +787,176 @@
   white-space: nowrap;
 }
 .db-tip__val {
-  min-width: 34px;
+  min-width: 36px;
   font-size: 15px;
   font-weight: 700;
   line-height: 20px;
 }
-.db-tip__name,
-.db-tip__foot {
-  color: color-mix(in srgb, var(--card) 72%, var(--ink));
+.db-tip__name {
+  color: color-mix(in srgb, var(--card) 76%, var(--ink));
 }
-.db-tip__foot {
-  margin-top: 2px;
+.db-swatch {
+  flex: none;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
 }
-.db-tip .db-key::after,
-.db-tip .db-key--omni::after {
-  box-shadow: 0 0 0 2px var(--ink);
+.db-swatch--omni {
+  background: color-mix(in srgb, var(--system) 70%, var(--card));
 }
-.db-tip .db-key--base {
-  --key: color-mix(in srgb, var(--ink-faint) 80%, var(--card));
-}
-.db-tip .db-key--base::after {
-  background: var(--ink);
+.db-swatch--base {
+  background: color-mix(in srgb, var(--ink-faint) 85%, var(--card));
 }
 
 /* ------------------------------------------------------------------ narrower windows */
 @media (max-width: 1180px) {
-  .db-fig__big {
-    font-size: 36px;
-    line-height: 38px;
-  }
-  .db-fig__small {
-    font-size: 17px;
+  :root {
+    --fs-big: 38px;
+    --fs-small: 19px;
   }
 }
 @media (max-width: 1000px) {
   .db {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'lede' 'figs' 'run' 'side';
+    grid-template-areas: 'answer' 'same' 'figs' 'run' 'side';
     grid-template-rows: none;
   }
-  .db-figs {
+  .db-figs__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .db-run {
-    min-height: 380px;
+    height: 400px;
   }
 }
 
-/* Phones: one column in the same order; the measure switch moves under the chart, where a thumb reaches it. */
+/* Phones: one column in reading order, the cards two by two with their pips in two rows of 15. */
 @media (max-width: 600px) {
+  :root {
+    --fs-answer: 22px;
+    --fs-same: 15px;
+    --fs-name: 15px;
+    --fs-big: 34px;
+    --fs-small: 18px;
+    --fs-chg: 14px;
+    --pip: 7px;
+  }
+  .of-brand__page {
+    font-size: 13px;
+  }
   .db {
-    padding-top: 12px;
+    padding-top: 14px;
+    gap: 10px;
   }
-  .db-lede {
-    padding: 0 2px;
-  }
-  .db-lede__text {
-    font-size: 15px;
-    line-height: 20px;
-  }
-  .db-legend {
-    gap: 14px;
-  }
-  .db-figs {
+  .db-figs__grid {
     gap: 8px;
   }
   .db-fig {
-    padding: 12px 12px 8px;
+    grid-row: span 4;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'vals' 'chg' 'runs';
+    padding: 12px 10px 10px 12px;
   }
-  .db-fig__head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
-  .db-fig__label {
-    white-space: normal;
-  }
-  /* Two by two: the same rows in every card, so the four strips line up. */
   .db-fig__vals {
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
-    margin-top: 6px;
+    gap: 6px;
+    margin-top: 8px;
   }
-  .db-fig__tally {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-end;
-    min-height: 32px;
+  .db-fig__arm--base {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
   }
-  .db-strip__wrap {
-    gap: 4px;
+  .db-fig__chg {
+    justify-self: start;
+    margin-top: 8px;
+    padding: 3px 8px;
   }
-  .db-fig__big {
-    font-size: 32px;
-    line-height: 36px;
-  }
-  .db-fig__small {
-    font-size: 15px;
-    line-height: 20px;
-  }
-  .db-fig__tally {
-    font-size: 12px;
-  }
-  .db-run {
-    min-height: 0;
-    padding: 12px 10px 12px;
-  }
-  .db-run__head {
-    order: 2;
+  .db-fig__runs {
     margin-top: 10px;
   }
-  .db-plot {
-    order: 1;
-    flex: none;
-    height: 260px;
-    margin-top: 0;
+  .db-pips {
+    grid-template-columns: repeat(15, minmax(0, 1fr));
   }
-  .db-seg {
-    display: flex;
-    width: 100%;
+  .db-run {
+    height: 340px;
+    padding: 12px 10px 6px;
   }
-  .db-seg button {
-    flex: 1;
-    height: 40px;
-    padding: 0 6px;
+  .db-acts__list {
+    --act-gap: 4px;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 1001px) {
+  .db {
+    padding-top: var(--gap);
+  }
+  .db-fig__vals {
+    margin-top: 6px;
+  }
+  .db-fig__runs {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .db-act {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  /* Short screens: the time moves to the end of the alert's line. */
+  .db-act__body {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'alert time' 'name name';
+  }
+  .db-act__time {
+    line-height: 1.25;
+  }
+  .db-acts__list li:not(:last-child)::before {
+    top: 34px;
+  }
+}
+
+/* A large screen: the marks, numbers and the button grow with the type. */
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .db-eyebrow,
+  .db-tag {
+    font-size: 15px;
+  }
+  .db-mark__num,
+  .db-act__num {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+  .db-mark {
+    width: 36px;
+    height: 36px;
+    margin: -18px 0 0 -18px;
+  }
+  .db-act {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .db-act__time {
+    line-height: 28px;
+  }
+  .db-acts__list li:not(:last-child)::before {
+    left: 19px;
+    top: 42px;
   }
   .db-watch {
-    width: 100%;
+    height: 56px;
+    font-size: 19px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .db-fig,
   .db-line.is-drawing,
-  .db-mark::before,
+  .is-fresh .db-gap,
+  .is-intro .db-mark,
+  .db-mark__num,
   .db-act,
   .db-tip {
-    transition: none !important;
-  }
-  .db-plot__marks.is-late .db-mark {
     animation: none !important;
+    transition: none !important;
   }
 }

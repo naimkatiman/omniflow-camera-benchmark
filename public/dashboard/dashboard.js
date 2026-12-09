@@ -1,13 +1,12 @@
 /*
- * OmniFlow dashboard: the store twin's runs, recorded, as figures and charts.
+ * OmniFlow dashboard: the store twin's recorded run, as one sentence, four figures and one chart.
  * Every number is read from surge.json (scripts/record-surge.mjs records it from the twin's own engine); none is
  * typed here. The page draws with the shared shell (../shell/omniflow.css, omniflow-ui.js) and its own SVG.
  * No innerHTML and no style attribute written as text: sizes go through element.style.
  */
-import { icon, mmss, stateMark } from '../shell/omniflow-ui.js'
+import { mmss } from '../shell/omniflow-ui.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
-const MINUS = '−'
 
 function setAll(node, attrs) {
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -19,7 +18,7 @@ function setAll(node, attrs) {
   return node
 }
 const add = (node, kids) => {
-  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) node.append(c)
+  for (const c of kids.flat(Infinity)) if (c !== null && c !== undefined && c !== false) node.append(c)
   return node
 }
 const h = (tag, attrs, ...kids) => add(setAll(document.createElement(tag), attrs), kids)
@@ -27,57 +26,52 @@ const s = (tag, attrs, ...kids) => add(setAll(document.createElementNS(SVG_NS, t
 const $ = (id) => document.getElementById(id)
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/* The four figures: the twin's three headline measures (Scoreboard.tsx) and shoppers served. */
-const FIGS = [
-  { key: 'walkwayBlockedS', label: 'Walkway blocked', icon: 'footprints', time: true, less: true, tip: 'Time the checkout line left too little of the walkway clear to pass' },
-  { key: 'avgPayWaitS', label: 'Checkout wait', icon: 'hourglass', time: true, less: true, tip: 'Average wait in the checkout line' },
-  { key: 'avgFitWaitS', label: 'Fitting wait', icon: 'shirt', time: true, less: true, tip: 'Average wait for a fitting room' },
-  { key: 'served', label: 'Shoppers served', icon: 'shopping-bag', time: false, less: false, tip: 'Shoppers who paid at a counter' },
-]
-
-/* The measures of the time chart, each a series the engine samples every 10 simulated seconds. */
+/* The four measures, as cards and as the chart. The engine's own metric keys; the words are the page's. */
 const MEASURES = [
-  { id: 'walkway', name: 'Walkway', series: 'walkwayBlockedS', time: true, unit: 'blocked', tip: 'Walkway blocked so far' },
-  { id: 'pay', name: 'Checkout', series: 'payQueue', time: false, unit: 'people', tip: 'Checkout line' },
-  { id: 'fit', name: 'Fitting', series: 'fitQueue', time: false, unit: 'people', tip: 'Fitting line' },
-  { id: 'inside', name: 'In store', series: 'inside', time: false, unit: 'people', tip: 'People in the store' },
+  { key: 'walkwayBlockedS', name: 'Walkway blocked', meaning: () => 'in total', time: true, less: true, chart: 'Walkway blocked so far' },
+  { key: 'avgPayWaitS', name: 'Checkout wait', meaning: () => 'average per shopper', time: true, less: true, chart: 'Average checkout wait so far' },
+  { key: 'avgFitWaitS', name: 'Fitting-room wait', meaning: () => 'average per shopper', time: true, less: true, chart: 'Average fitting-room wait so far' },
+  { key: 'served', name: 'Shoppers served', meaning: (min) => `in ${min} minutes`, time: false, less: false, chart: 'Shoppers served so far' },
 ]
 
 const fmt = (v, time) => (time ? mmss(v) : String(Math.round(v)))
+/** Time into the run, in a form that cannot be read as a clock time: "10m 32s". */
+function intoRun(sec) {
+  const t = Math.round(sec)
+  return `${Math.floor(t / 60)}m ${t % 60}s`
+}
 
 /** The twin's verdict (Scoreboard.tsx): whole seconds or whole people, level when they round the same. */
 function verdictOf(base, omni, less) {
   const b = Math.round(base)
   const o = Math.round(omni)
-  if (b === o) return 'equal'
+  if (b === o) return 'level'
   return (less ? o < b : o > b) ? 'better' : 'worse'
 }
 
-/** The twin's change figure: a signed percentage, or the difference in time where a percentage means nothing. */
-function changeText(base, omni, time) {
-  const pct = base > 0 ? Math.round(((omni - base) / base) * 100) : null
-  if (pct === null || pct === 0) {
-    const d = omni - base
-    return `${d < 0 ? MINUS : '+'}${time ? mmss(Math.abs(d)) : Math.abs(Math.round(d))}`
-  }
-  return pct > 0 ? `+${pct}%` : `${MINUS}${Math.abs(pct)}%`
+/** The change in words: "77% less", "16% more", "8% fewer"; a difference where a percentage means nothing. */
+function changeWords(m, base, omni) {
+  if (verdictOf(base, omni, m.less) === 'level') return 'the same'
+  const down = omni < base
+  const word = down ? (m.time ? 'less' : 'fewer') : 'more'
+  const pct = base > 0 ? Math.round((Math.abs(omni - base) / base) * 100) : 0
+  return pct > 0 ? `${pct}% ${word}` : `${fmt(Math.abs(omni - base), m.time)} ${word}`
 }
 
-/* One tooltip for the page, filled with textContent only. */
+/* ---------------------------------------------------------------- one tooltip for the page */
+
 const tip = h('div', { class: 'db-tip', role: 'tooltip', id: 'db-tip' })
 let tipOwner = null
 function showTip(owner, rows, anchor) {
   tipOwner = owner
   tip.replaceChildren(...rows)
   tip.dataset.on = '1'
-  const r = anchor
   const tw = tip.offsetWidth
   const th = tip.offsetHeight
   const vw = document.documentElement.clientWidth
-  let left = r.x - tw / 2
-  left = Math.max(8, Math.min(vw - tw - 8, left))
-  let top = r.below ? r.y + 10 : r.y - th - 14
-  if (top < 8) top = r.y + 18
+  const left = Math.max(8, Math.min(vw - tw - 8, anchor.x - tw / 2))
+  let top = anchor.below ? anchor.y + 10 : anchor.y - th - 12
+  if (top < 8) top = anchor.y + 22
   tip.style.left = `${Math.round(left + window.scrollX)}px`
   tip.style.top = `${Math.round(top + window.scrollY)}px`
 }
@@ -86,158 +80,175 @@ function hideTip(owner) {
   tipOwner = null
   tip.dataset.on = '0'
 }
-const tipRow = (key, value, name) => h('div', { class: 'db-tip__row' }, key, h('span', { class: 'db-tip__val', text: value }), h('span', { class: 'db-tip__name', text: name }))
-const keyEl = (arm) => h('span', { class: `db-key db-key--${arm}`, 'aria-hidden': 'true' })
+const tipRow = (arm, value, name) => h('div', { class: 'db-tip__row' },
+  h('span', { class: `db-swatch db-swatch--${arm}`, 'aria-hidden': 'true' }),
+  h('span', { class: 'db-tip__val', text: value }),
+  h('span', { class: 'db-tip__name', text: name }))
 
-/* ---------------------------------------------------------------- figures and the 30 runs */
+/* ---------------------------------------------------------------- the sentence and the line held the same */
 
-/** In how many of the runs OmniFlow did better, and, with the same weight, in how many it did worse. */
-function tallyParts(t, n) {
-  const parts = [t.better === n ? `All ${n} runs better` : `${t.better} of ${n} runs better`]
-  if (t.worse > 0) parts.push(`${t.worse} worse`)
-  return parts
+function answer(d) {
+  const min = Math.round(d.durationS / 60)
+  const m = (key) => MEASURES.find((x) => x.key === key)
+  const pair = (key) => [d.run.baseline.metrics[key], d.run.omniflow.metrics[key]]
+  const [wb, wo] = pair('walkwayBlockedS')
+  const [sb, so] = pair('served')
+  const walk = wb === 0 && wo === 0 ? 'the walkway was never blocked'
+    : verdictOf(wb, wo, true) === 'level' ? 'the walkway was blocked for as long'
+      : `the walkway was blocked ${changeWords(m('walkwayBlockedS'), wb, wo)}`
+  const served = verdictOf(sb, so, false) === 'level' ? 'as many shoppers were served' : `${changeWords(m('served'), sb, so)} shoppers were served`
+  $('answer').replaceChildren(
+    h('span', { class: 'db-answer__lead', text: 'OmniFlow alerts staff before queues block the store. ' }),
+    h('span', { text: `In a simulated ${min}-minute sale surge, ${walk} and ${served}.` }))
 }
-const tallyText = (t, n) => tallyParts(t, n).join(', ')
 
-function figure(d, f, k) {
-  const base = d.run.baseline.metrics[f.key]
-  const omni = d.run.omniflow.metrics[f.key]
-  const verdict = verdictOf(base, omni, f.less)
-  const t = d.days.tally[f.key]
-  const n = d.days.seeds.length
-  const change = verdict === 'equal'
-    ? h('span', { class: 'db-fig__chg of-num is-equal', role: 'img', 'aria-label': 'No difference', text: '=' })
-    : h('span', { class: `db-fig__chg of-num is-${verdict}`, text: changeText(base, omni, f.time) })
-  const strip = h('div', { class: 'db-strip', tabindex: '0', role: 'img' })
-  const stripRow = h('div', { class: 'db-strip__wrap' }, h('span', { class: 'db-strip__keys', 'aria-hidden': 'true' }, keyEl('omni'), keyEl('base')), strip)
-  const card = h('article', { class: 'db-fig of-card of-in', 'aria-label': `${f.label}: with OmniFlow ${fmt(omni, f.time)}, without ${fmt(base, f.time)}` },
+function heldSame(d) {
+  const i = d.inputs
+  const peak = Math.round(Math.max(...i.arrivals.perMin))
+  const b = (text) => h('b', { text })
+  $('same').replaceChildren(
+    h('span', { class: 'db-same__lead', text: 'Same in both runs: ' }),
+    'shoppers, ', b(`${i.staff} staff`), ', ', b(`${i.countersOpenAtStart} of ${i.counters} counters`), ' open at the start, ',
+    b(`${i.fittingRooms} fitting rooms`), ', arrivals peaking at ', b(`${peak} a minute`))
+}
+
+/* ---------------------------------------------------------------- the four cards, which are the measure switch */
+
+const VERDICT_WORD = { better: 'better', level: 'level', worse: 'worse' }
+const pipMark = (v) => h('span', { class: `db-pipmark is-${v}`, 'aria-hidden': 'true' })
+
+function card(d, m, k, onChoose) {
+  const min = Math.round(d.durationS / 60)
+  const base = d.run.baseline.metrics[m.key]
+  const omni = d.run.omniflow.metrics[m.key]
+  const verdict = verdictOf(base, omni, m.less)
+  const change = changeWords(m, base, omni)
+  const meaning = m.time ? `${m.meaning(min)}, min:sec` : m.meaning(min)
+
+  // The 30 other runs, one pip each, sorted: better, level, worse.
+  const i = d.days.measures.indexOf(m.key)
+  const n = d.days.perSeed.length
+  const order = { better: 0, level: 1, worse: 2 }
+  const runs = d.days.perSeed
+    .map((r, j) => ({ run: j + 1, base: r.baseline[i], omni: r.omniflow[i], v: verdictOf(r.baseline[i], r.omniflow[i], m.less) }))
+    .sort((a, b) => order[a.v] - order[b.v] || a.run - b.run)
+  const count = { better: 0, level: 0, worse: 0 }
+  for (const r of runs) count[r.v]++
+  // The first card says it in full; the cards after it read as the next columns of the same table.
+  const head = count.better === n ? `Better in all ${n}` : `Better in ${count.better} of ${n}`
+  const part = (v, text, cls) => h('span', { class: `db-count__part${cls ? ` ${cls}` : ''}` }, pipMark(v), text)
+  const countParts = [
+    part('better', k === 0 ? `${head} other runs` : head),
+    count.level ? [', ', part('level', `${count.level} level`)] : null,
+    count.worse ? [', ', part('worse', `${count.worse} worse`, 'db-count__worse')] : null,
+  ]
+  const countText = `Better in ${count.better} of ${n} other runs${count.level ? `, ${count.level} level` : ''}${count.worse ? `, ${count.worse} worse` : ''}`
+
+  const pips = runs.map((r, j) => {
+    const pip = h('span', {
+      class: `db-pip is-${r.v}`, role: 'img', tabindex: j === 0 ? '0' : '-1', 'data-j': String(j),
+      'aria-label': `Run ${r.run} of ${n}, ${VERDICT_WORD[r.v]}: ${fmt(r.omni, m.time)} with OmniFlow, ${fmt(r.base, m.time)} without`,
+    }, h('span', { class: 'db-pip__mark' }))
+    return pip
+  })
+  const pipRow = h('div', { class: 'db-pips', role: 'group', 'aria-label': `30 other runs, one pip each. ${countText}` }, pips)
+  const showPip = (j, how) => {
+    const r = runs[j]
+    const el = pips[j]
+    for (const p of pips) p.classList.toggle('is-on', p === el)
+    const rect = el.getBoundingClientRect()
+    showTip(pipRow, [
+      h('div', { class: 'db-tip__head' }, h('span', { text: `Run ${r.run} of ${n}` }), h('span', { class: `db-tip__verdict is-${r.v}`, text: VERDICT_WORD[r.v] })),
+      tipRow('omni', fmt(r.omni, m.time), 'with OmniFlow'),
+      tipRow('base', fmt(r.base, m.time), 'without'),
+    ], { x: rect.left + rect.width / 2, y: rect.bottom, below: true })
+    if (how === 'focus') for (const p of pips) p.tabIndex = p === el ? 0 : -1
+  }
+  const clearPip = () => { for (const p of pips) p.classList.remove('is-on'); hideTip(pipRow) }
+  pipRow.addEventListener('pointermove', (e) => {
+    const el = e.target.closest('.db-pip')
+    if (el) showPip(Number(el.dataset.j), 'hover')
+  })
+  pipRow.addEventListener('pointerleave', () => { if (!pipRow.contains(document.activeElement)) clearPip() })
+  pipRow.addEventListener('focusin', (e) => { const el = e.target.closest('.db-pip'); if (el) showPip(Number(el.dataset.j), 'focus') })
+  pipRow.addEventListener('focusout', (e) => { if (!pipRow.contains(e.relatedTarget)) clearPip() })
+  pipRow.addEventListener('keydown', (e) => {
+    const j = Number(document.activeElement?.dataset?.j ?? 0)
+    const half = Math.ceil(n / 2)
+    const to = { ArrowLeft: j - 1, ArrowRight: j + 1, ArrowUp: j - half, ArrowDown: j + half, Home: 0, End: n - 1 }[e.key]
+    if (to === undefined) return
+    e.preventDefault()
+    pips[Math.max(0, Math.min(n - 1, to))].focus()
+  })
+
+  const radio = h('button', {
+    type: 'button', role: 'radio', class: 'db-fig__hit', 'aria-checked': 'false', tabindex: '-1', 'data-key': m.key,
+    'aria-label': `${m.name}, ${meaning}: ${fmt(omni, m.time)} with OmniFlow, ${fmt(base, m.time)} without, ${change}. Show in the chart`,
+    onclick: () => onChoose(m.key, false),
+  })
+  const el = h('article', { class: 'db-fig of-card', 'data-key': m.key },
+    radio,
     h('header', { class: 'db-fig__head' },
-      h('span', { class: 'of-label db-fig__label', 'data-tip': f.tip, 'data-tip-pos': k === 3 ? 'above-end' : 'above' }, icon(f.icon, 14), f.label),
-      change),
+      h('span', { class: 'db-fig__name', text: m.name }),
+      h('span', { class: 'db-fig__meaning', text: meaning })),
+    h('span', { class: `db-fig__chg is-${verdict}`, text: change }),
     h('div', { class: 'db-fig__vals' },
-      h('span', { class: 'db-fig__omni' }, keyEl('omni'), h('span', { class: 'db-fig__big', text: fmt(omni, f.time) })),
-      h('span', { class: 'db-fig__base' }, keyEl('base'), h('span', { class: 'db-fig__small', text: fmt(base, f.time) }))),
-    h('div', { class: `db-fig__runs${t.worse > 0 ? ' has-worse' : ''}` },
-      h('span', { class: 'of-label db-fig__tally' }, ...tallyParts(t, n).map((p, k, all) => h('span', { text: k < all.length - 1 ? `${p}, ` : p }))),
-      stripRow))
-  card.style.animationDelay = `${k * 60}ms`
-  const i = d.days.measures.indexOf(f.key)
-  const runs = d.days.perSeed.map((r) => ({ seed: r.seed, base: r.baseline[i], omni: r.omniflow[i] }))
-  const spread = { base: d.days.baseline[f.key], omni: d.days.omniflow[f.key] }
-  strip.setAttribute('aria-label', `${tallyText(t, n)}${t.equal ? `, ${t.equal} level` : ''}. Median with OmniFlow ${fmt(spread.omni.median, f.time)}, without ${fmt(spread.base.median, f.time)}`)
-  return { card, strip, runs, spread, f, n, t }
+      h('span', { class: 'db-fig__arm db-fig__arm--omni' },
+        h('span', { class: 'db-fig__big', text: fmt(omni, m.time) }),
+        h('span', { class: 'db-fig__armname', text: 'with OmniFlow' })),
+      h('span', { class: 'db-fig__arm db-fig__arm--base' },
+        h('span', { class: 'db-fig__small', text: fmt(base, m.time) }),
+        h('span', { class: 'db-fig__armname', text: 'without' }))),
+    h('div', { class: 'db-fig__runs' },
+      pipRow,
+      h('p', { class: 'db-count', 'aria-hidden': 'true' }, countParts)))
+  el.style.animationDelay = `${k * 60}ms`
+  return { el, radio, m }
 }
 
-/** 30 runs of one measure on one axis: a row per arm, each run a dot, the middle half as a band, the median as a tick. */
-function drawStrip(fig) {
-  const { strip, runs, spread, f } = fig
-  const W = Math.max(120, strip.clientWidth)
-  const H = 50
-  const pad = 7
-  const max = Math.max(1, ...runs.map((r) => Math.max(r.base, r.omni)))
-  const min = f.less ? 0 : Math.min(...runs.map((r) => Math.min(r.base, r.omni)))
-  const lo = f.less ? 0 : Math.floor(min * 0.96)
-  const x = (v) => pad + ((v - lo) / (max - lo)) * (W - 2 * pad)
-  const rows = { omni: 13, base: 37 }
-  const g = []
-  for (const arm of ['omni', 'base']) {
-    const sp = spread[arm]
-    const y = rows[arm]
-    g.push(s('rect', { class: `db-strip__iqr db-strip__iqr--${arm}`, x: x(sp.q1) - 6, y: y - 9, width: Math.max(12, x(sp.q3) - x(sp.q1) + 12), height: 18, rx: 9 }))
-    for (const r of runs) {
-      g.push(arm === 'omni'
-        ? s('circle', { class: 'db-strip__dot db-strip__dot--omni', cx: x(r.omni), cy: y, r: 4 })
-        : s('circle', { class: 'db-strip__dot db-strip__dot--base', cx: x(r.base), cy: y, r: 3.6 }))
-    }
-    g.push(s('line', { class: `db-strip__med db-strip__med--${arm}`, x1: x(sp.median), x2: x(sp.median), y1: y - 10, y2: y + 10 }))
-  }
-  const hl = s('g', { class: 'db-strip__hl' })
-  g.push(hl)
-  strip.replaceChildren(s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true', focusable: 'false' }, g))
-  fig.geom = { x, rows, hl, W }
-}
+/* ---------------------------------------------------------------- the chart of the chosen measure */
 
-function stripTip(fig, run) {
-  const { f, spread, n } = fig
-  if (run) {
-    return [
-      h('div', { class: 'db-tip__head', text: `Run ${run.seed}` }),
-      tipRow(keyEl('omni'), fmt(run.omni, f.time), 'With OmniFlow'),
-      tipRow(keyEl('base'), fmt(run.base, f.time), 'Without'),
-    ]
-  }
-  const band = (sp) => `${fmt(sp.q1, f.time)} to ${fmt(sp.q3, f.time)}`
-  return [
-    h('div', { class: 'db-tip__head', text: `${f.label}, ${n} runs` }),
-    tipRow(keyEl('omni'), fmt(spread.omni.median, f.time), `median, middle half ${band(spread.omni)}`),
-    tipRow(keyEl('base'), fmt(spread.base.median, f.time), `median, middle half ${band(spread.base)}`),
-    fig.t.equal ? h('div', { class: 'db-tip__foot', text: `${fig.t.equal} runs level` }) : null,
-  ].filter(Boolean)
-}
-
-function wireStrip(fig) {
-  const { strip } = fig
-  const mark = (run) => {
-    const { x, rows, hl } = fig.geom
-    hl.replaceChildren(...(run ? [
-      s('circle', { class: 'db-strip__pick db-strip__pick--omni', cx: x(run.omni), cy: rows.omni, r: 5 }),
-      s('circle', { class: 'db-strip__pick db-strip__pick--base', cx: x(run.base), cy: rows.base, r: 5 }),
-    ] : []))
-  }
-  strip.addEventListener('pointermove', (e) => {
-    const r = strip.getBoundingClientRect()
-    const px = e.clientX - r.left
-    const py = e.clientY - r.top
-    const arm = py < 25 ? 'omni' : 'base'
-    const { x } = fig.geom
-    let best = null
-    for (const run of fig.runs) {
-      const dx = Math.abs(x(run[arm]) - px)
-      if (!best || dx < best.dx) best = { dx, run }
-    }
-    // Under the strip, so the figures above stay in sight.
-    if (!best || best.dx > 14) { mark(null); showTip(fig, stripTip(fig, null), { x: r.left + r.width / 2, y: r.bottom, below: true }); return }
-    mark(best.run)
-    showTip(fig, stripTip(fig, best.run), { x: r.left + x(best.run[arm]), y: r.bottom, below: true })
-  })
-  strip.addEventListener('pointerleave', () => { mark(null); hideTip(fig) })
-  strip.addEventListener('focus', () => {
-    const r = strip.getBoundingClientRect()
-    showTip(fig, stripTip(fig, null), { x: r.left + r.width / 2, y: r.bottom, below: true })
-  })
-  strip.addEventListener('blur', () => hideTip(fig))
-}
-
-/* ---------------------------------------------------------------- the time chart */
-
-/** The lowest top of scale at two to four steps; of two equal tops, the one with fewer steps. */
-function niceMax(v, time) {
-  const steps = time ? [30, 60, 120, 180, 300, 600, 900] : [1, 2, 5, 10, 20, 25, 50, 100, 200]
-  let best = null
-  for (const step of steps) {
-    const max = Math.max(step * 2, Math.ceil(v / step) * step)
-    if (max / step > 4) continue
-    if (!best || max < best.max || (max === best.max && step > best.step)) best = { max, step }
-  }
-  return best || { max: v, step: v }
+/** A top of scale with room for the end labels, halved once for the middle line. */
+function niceTop(v, time) {
+  const tops = time ? [60, 90, 120, 180, 240, 300, 360, 480, 600, 720, 900, 1200, 1800] : [10, 20, 40, 60, 80, 100, 120, 160, 200, 240, 300, 400, 600, 800, 1000]
+  return tops.find((t) => t >= v * 1.12) ?? Math.ceil((v * 1.12) / 100) * 100
 }
 
 function chart(d, onMark) {
   const plot = $('plot')
   const t = d.run.t
   const dur = d.durationS
-  const actions = d.run.actions.filter((a) => a.action && a.decidedS !== null)
-  let measure = MEASURES[0]
+  const actions = d.run.actions.filter((a) => a.action && a.actionedS !== null)
+  let m = MEASURES[0]
   let geo = null
   let cross = null
-  let drawn = false
-  const live = h('div', { class: 'db-sr', 'aria-live': 'polite' })
+  let intro = !still()
   const svgHost = h('div', { class: 'db-plot__svg' })
-  const marks = h('div', { class: 'db-plot__marks' })
-  plot.replaceChildren(svgHost, marks, live)
+  const markHost = h('div', { class: 'db-plot__marks' })
+  const live = h('div', { class: 'db-sr', 'aria-live': 'polite' })
+  plot.replaceChildren(svgHost, markHost, live)
   plot.setAttribute('tabindex', '0')
   plot.setAttribute('role', 'group')
   plot.setAttribute('aria-roledescription', 'chart')
+
+  // The action marks are made once and only moved on a redraw, so a resize never replays their entrance.
+  const marks = actions.map((a, k) => {
+    const b = h('button', { type: 'button', class: 'db-mark', 'data-k': String(k), 'aria-label': `Action ${k + 1}, ${intoRun(a.actionedS)} into the run: ${a.alert}, ${a.actionName}` },
+      h('span', { class: 'db-mark__num', 'aria-hidden': 'true', text: String(k + 1) }))
+    b.style.animationDelay = `${900 + k * 120}ms`
+    b.addEventListener('pointerenter', () => onMark(k, 'hover'))
+    b.addEventListener('pointerleave', () => onMark(null, 'hover'))
+    b.addEventListener('focus', () => onMark(k, 'focus'))
+    b.addEventListener('blur', () => onMark(null, 'focus'))
+    b.addEventListener('click', () => onMark(k, 'tap'))
+    b.addEventListener('pointermove', (e) => e.stopPropagation())
+    return b
+  })
+  markHost.replaceChildren(...marks)
+  if (intro) {
+    plot.classList.add('is-intro')
+    setTimeout(() => plot.classList.remove('is-intro'), 1800)
+  }
 
   const at = (arr, time) => {
     const f = time / d.sampleS
@@ -246,62 +257,124 @@ function chart(d, onMark) {
     return arr[i] + (arr[j] - arr[i]) * (f - i)
   }
 
-  function draw() {
+  function draw(animate) {
     const W = plot.clientWidth
     const H = plot.clientHeight
     if (W < 10 || H < 10) return
-    const base = d.run.baseline.series[measure.series]
-    const omni = d.run.omniflow.series[measure.series]
-    const top = Math.max(...base, ...omni)
-    const { max, step } = niceMax(top, measure.time)
+    const base = d.run.baseline.series[m.key]
+    const omni = d.run.omniflow.series[m.key]
+    const max = niceTop(Math.max(...base, ...omni, 1), m.time)
     const narrow = W < 520
-    const m = { l: measure.time ? 44 : 34, r: narrow ? 12 : 20, t: 30, b: 36 }
-    const pw = W - m.l - m.r
-    const ph = H - m.t - m.b
-    const x = (s0) => m.l + (s0 / dur) * pw
-    const y = (v) => m.t + ph - (v / max) * ph
-    geo = { x, y, m, pw, ph, W, H, max }
-    const line = (arr) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(t[i]).toFixed(1)} ${y(v).toFixed(1)}`).join('')
-    const area = (arr) => `${line(arr)}L${x(t[t.length - 1]).toFixed(1)} ${y(0)}L${x(0)} ${y(0)}Z`
+    const mg = { l: m.time ? (narrow ? 40 : 46) : (narrow ? 34 : 40), r: 6, t: 10, b: 50 }
+    const pw = W - mg.l - mg.r
+    const ph = H - mg.t - mg.b
+    const x = (v) => mg.l + (v / dur) * pw
+    const y = (v) => mg.t + ph - (v / max) * ph
+    geo = { x, y, mg, pw, ph, W, H }
+    const pts = (arr) => arr.map((v, i) => `${x(t[i]).toFixed(1)} ${y(v).toFixed(1)}`)
+    const line = (arr) => `M${pts(arr).join('L')}`
+    const under = (arr) => `${line(arr)}L${x(dur).toFixed(1)} ${y(0)}L${x(0)} ${y(0)}Z`
+    const above = (arr) => `${line(arr)}L${x(dur).toFixed(1)} ${mg.t - 40}L${x(0)} ${mg.t - 40}Z`
     const g = []
-    for (let v = 0; v <= max + 1e-9; v += step) {
-      g.push(s('line', { class: v === 0 ? 'db-ax__base' : 'db-ax__grid', x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }))
-      g.push(s('text', { class: 'db-ax__label', x: m.l - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'central', text: measure.time ? mmss(v) : String(v) }))
+    // Grid: 0, the middle, the top. Labels in the measure's own unit; the title above the chart names it.
+    for (const v of [0, max / 2, max]) {
+      g.push(s('line', { class: v === 0 ? 'db-ax__base' : 'db-ax__grid', x1: mg.l, x2: W - mg.r, y1: y(v), y2: y(v) }))
+      g.push(s('text', { class: 'db-ax__label', x: mg.l - 8, y: y(v), 'text-anchor': 'end', 'dominant-baseline': 'central', text: fmt(v, m.time) }))
     }
-    // The unit, as the title of the value axis.
-    g.push(s('text', { class: 'db-ax__label db-ax__unit', x: 0, y: 10, 'dominant-baseline': 'central', text: measure.unit }))
-    for (const mn of [10, 20, 30]) {
+    for (const mn of [0, 10, 20, 30]) {
       const xs = mn * 60
       if (xs > dur) continue
-      g.push(s('text', { class: 'db-ax__label', x: x(xs), y: H - 8, 'text-anchor': mn === 0 ? 'start' : mn * 60 === dur ? 'end' : 'middle', text: mn * 60 === dur ? `${mn} min` : String(mn) }))
+      g.push(s('text', { class: 'db-ax__label', x: x(xs), y: y(0) + 26, 'text-anchor': mn === 0 ? 'start' : xs === dur ? 'end' : 'middle', text: String(mn) }))
     }
+    g.push(s('text', { class: 'db-ax__title', x: mg.l + pw / 2, y: H - 4, 'text-anchor': 'middle', text: 'minutes into the run' }))
+
+    // The gap between the lines: blue where OmniFlow is ahead (the saving), red where it is behind.
+    const better = m.less ? { hi: base, lo: omni } : { hi: omni, lo: base }
+    g.push(s('defs', null,
+      s('clipPath', { id: 'db-clip-good' }, s('path', { d: above(better.lo) })),
+      s('clipPath', { id: 'db-clip-bad' }, s('path', { d: above(better.hi) }))))
+    g.push(s('path', { class: 'db-gap db-gap--good', d: under(better.hi), 'clip-path': 'url(#db-clip-good)' }))
+    g.push(s('path', { class: 'db-gap db-gap--bad', d: under(better.lo), 'clip-path': 'url(#db-clip-bad)' }))
+
     const baseLine = s('path', { class: 'db-line db-line--base', d: line(base) })
     const omniLine = s('path', { class: 'db-line db-line--omni', d: line(omni) })
-    g.push(s('path', { class: 'db-area db-area--base', d: area(base) }), baseLine)
-    const xLine = s('line', { class: 'db-cross__line', y1: m.t, y2: m.t + ph })
+    const xLine = s('line', { class: 'db-cross__line', y1: mg.t, y2: mg.t + ph })
     const dotBase = s('circle', { class: 'db-cross__dot db-cross__dot--base', r: 4.5 })
     const dotOmni = s('circle', { class: 'db-cross__dot db-cross__dot--omni', r: 4.5 })
     const crossG = s('g', { class: 'db-cross' }, xLine, dotBase, dotOmni)
-    g.push(crossG, omniLine)
+    g.push(baseLine, crossG, omniLine)
+
+    // Each line named at its right end with its end value: the card's own number.
+    const ends = [
+      { arm: 'base', name: 'Without OmniFlow', v: base[base.length - 1] },
+      { arm: 'omni', name: 'With OmniFlow', v: omni[omni.length - 1] },
+    ].map((e) => ({ ...e, y: y(e.v) }))
+    const [hi, lo] = ends[0].y <= ends[1].y ? [ends[0], ends[1]] : [ends[1], ends[0]]
+    hi.side = -1
+    lo.side = 1
+    hi.ly = hi.y - 9
+    lo.ly = lo.y + 19
+    if (lo.ly > y(0) - 4) { lo.side = -1; lo.ly = lo.y - 9; hi.ly = Math.min(hi.y - 9, lo.ly - 19) }
+    for (const e of ends) {
+      e.el = s('text', { class: `db-end db-end--${e.arm}`, x: W - mg.r, y: e.ly, 'text-anchor': 'end' },
+        s('tspan', { class: 'db-end__name', text: `${e.name} ` }),
+        s('tspan', { class: 'db-end__val', text: fmt(e.v, m.time) }))
+      g.push(e.el)
+    }
+
     const svg = s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true', focusable: 'false' }, g)
     svgHost.replaceChildren(svg)
     geo.cross = { g: crossG, xLine, dotBase, dotOmni }
     crossG.style.display = 'none'
 
-    marks.replaceChildren(...actions.map((a, k) => {
-      const b = h('button', { type: 'button', class: 'db-mark', 'data-k': String(k), 'aria-label': `${mmss(a.decidedS)}, ${a.alert}: ${a.actionName}` }, stateMark('active', 18))
-      b.style.left = `${x(a.decidedS)}px`
-      b.style.top = `${y(at(omni, a.decidedS))}px`
-      b.addEventListener('pointerenter', () => onMark(k, 'hover'))
-      b.addEventListener('pointerleave', () => onMark(null, 'hover'))
-      b.addEventListener('focus', () => onMark(k, 'focus'))
-      b.addEventListener('blur', () => onMark(null, 'focus'))
-      b.addEventListener('click', () => onMark(k, 'tap'))
-      b.addEventListener('pointermove', (e) => e.stopPropagation())
-      return b
-    }))
+    const spots = actions.map((a) => ({ x: x(a.actionedS), y: y(at(omni, a.actionedS)) }))
+    marks.forEach((b, k) => {
+      b.style.left = `${spots[k].x}px`
+      b.style.top = `${spots[k].y}px`
+    })
+    // Each label sits beside its line's end and touches no line, no numbered mark and no other label: the first
+    // place that is clear, of beside its own side of the line, the other side, then just above or below a mark.
+    const R = 17
+    const placed = []
+    const clear = (bb) => {
+      if (bb.y < mg.t - 4 || bb.y + bb.height > y(0) - 2) return false
+      const from = Math.max(0, Math.floor(((bb.x - 4 - mg.l) / pw) * (t.length - 1)))
+      for (const arr of [base, omni]) {
+        for (let i = from; i < arr.length; i++) { const yy = y(arr[i]); if (yy > bb.y - 3 && yy < bb.y + bb.height + 3) return false }
+      }
+      if (spots.some((p) => p.x + R > bb.x && p.x - R < bb.x + bb.width && p.y + R > bb.y && p.y - R < bb.y + bb.height)) return false
+      return !placed.some((o) => o.x < bb.x + bb.width && o.x + o.width > bb.x && o.y < bb.y + bb.height + 2 && o.y + o.height + 2 > bb.y)
+    }
+    const tryPlace = (e) => {
+      e.el.setAttribute('y', 0)
+      const b0 = e.el.getBBox()
+      const from = Math.max(0, Math.floor(((b0.x - 4 - mg.l) / pw) * (t.length - 1)))
+      const own = (e.arm === 'base' ? base : omni).slice(from)
+      const above = (yl) => yl - 5 - (b0.y + b0.height)
+      const below = (yl) => yl + 5 - b0.y
+      const a = above(y(Math.max(...own)))
+      const b = below(y(Math.min(...own)))
+      const tries = [e.side < 0 ? a : b, e.side < 0 ? b : a, ...spots.flatMap((p) => [above(p.y - R), below(p.y + R)])]
+      for (const ly of tries) {
+        e.el.setAttribute('y', ly)
+        if (clear(e.el.getBBox())) return true
+      }
+      e.el.setAttribute('y', tries[0])
+      return false
+    }
+    for (const e of [hi, lo]) {
+      // Where one line is too long to fit anywhere, the value goes under the name.
+      if (!tryPlace(e)) {
+        const [name, val] = e.el.children
+        name.textContent = e.name
+        val.setAttribute('x', W - mg.r)
+        val.setAttribute('dy', '1.15em')
+        tryPlace(e)
+      }
+      placed.push(e.el.getBBox())
+    }
 
-    if (!drawn && !still()) {
+    if (animate && !still()) {
       for (const p of [baseLine, omniLine]) {
         const len = p.getTotalLength()
         p.style.strokeDasharray = `${len} ${len}`
@@ -310,10 +383,9 @@ function chart(d, onMark) {
         p.classList.add('is-drawing')
         p.style.strokeDashoffset = '0'
       }
-      marks.classList.add('is-late')
+      svg.classList.add('is-fresh')
     }
-    drawn = true
-    plot.setAttribute('aria-label', `${measure.tip} over 30 minutes, with and without OmniFlow. Arrow keys read each 10 seconds.`)
+    plot.setAttribute('aria-label', `${m.chart}, ${m.time ? 'min:sec, ' : ''}over ${Math.round(dur / 60)} minutes of this run, with and without OmniFlow. Arrow keys read each 10 seconds.`)
     if (cross !== null) showCross(cross, false)
   }
 
@@ -321,21 +393,20 @@ function chart(d, onMark) {
     cross = Math.max(0, Math.min(t.length - 1, i))
     if (!geo) return
     const { x, y, cross: c } = geo
-    const base = d.run.baseline.series[measure.series][cross]
-    const omni = d.run.omniflow.series[measure.series][cross]
+    const base = d.run.baseline.series[m.key][cross]
+    const omni = d.run.omniflow.series[m.key][cross]
     const xs = x(t[cross])
     c.g.style.display = ''
     c.xLine.setAttribute('x1', xs); c.xLine.setAttribute('x2', xs)
     c.dotBase.setAttribute('cx', xs); c.dotBase.setAttribute('cy', y(base))
     c.dotOmni.setAttribute('cx', xs); c.dotOmni.setAttribute('cy', y(omni))
     const r = plot.getBoundingClientRect()
-    const rows = [
-      h('div', { class: 'db-tip__head', text: `${mmss(t[cross])}  ${measure.tip}` }),
-      tipRow(keyEl('omni'), fmt(omni, measure.time), 'With OmniFlow'),
-      tipRow(keyEl('base'), fmt(base, measure.time), 'Without'),
-    ]
-    showTip(plot, rows, { x: r.left + xs, y: r.top + Math.min(y(base), y(omni)) })
-    if (announce) live.textContent = `${mmss(t[cross])}: with OmniFlow ${fmt(omni, measure.time)}, without ${fmt(base, measure.time)}`
+    showTip(plot, [
+      h('div', { class: 'db-tip__head', text: `${intoRun(t[cross])} into the run` }),
+      tipRow('omni', fmt(omni, m.time), 'with OmniFlow'),
+      tipRow('base', fmt(base, m.time), 'without'),
+    ], { x: r.left + xs, y: r.top + Math.min(y(base), y(omni)) })
+    if (announce) live.textContent = `${intoRun(t[cross])} into the run: ${fmt(omni, m.time)} with OmniFlow, ${fmt(base, m.time)} without`
   }
   function hideCross() {
     cross = null
@@ -347,183 +418,162 @@ function chart(d, onMark) {
     if (!geo) return
     const r = plot.getBoundingClientRect()
     const px = e.clientX - r.left
-    if (px < geo.m.l - 6 || px > geo.W - geo.m.r + 6) { hideCross(); return }
-    showCross(Math.round(((px - geo.m.l) / geo.pw) * dur / d.sampleS), false)
+    if (px < geo.mg.l - 6 || px > geo.W - geo.mg.r + 6) { hideCross(); return }
+    showCross(Math.round(((px - geo.mg.l) / geo.pw) * dur / d.sampleS), false)
   })
   plot.addEventListener('pointerleave', hideCross)
   plot.addEventListener('keydown', (e) => {
     if (e.target !== plot) return
     const n = t.length
     const step = { ArrowLeft: -1, ArrowRight: 1, PageDown: -6, PageUp: 6 }[e.key]
-    if (step !== undefined) showCross((cross ?? Math.floor(n / 2)) + step, true)
+    if (step !== undefined) showCross((cross ?? n - 1) + step, true)
     else if (e.key === 'Home') showCross(0, true)
     else if (e.key === 'End') showCross(n - 1, true)
     else if (e.key === 'Escape') hideCross()
     else return
     e.preventDefault()
   })
-  plot.addEventListener('focus', (e) => { if (e.target === plot) showCross(cross ?? Math.round((actions[0]?.decidedS ?? dur / 2) / d.sampleS), true) })
+  plot.addEventListener('focus', (e) => { if (e.target === plot) showCross(cross ?? t.length - 1, true) })
   plot.addEventListener('blur', (e) => { if (e.target === plot) hideCross() })
 
-  new ResizeObserver(() => draw()).observe(plot)
+  let lastW = 0
+  let lastH = 0
+  new ResizeObserver(() => {
+    if (plot.clientWidth === lastW && plot.clientHeight === lastH) return
+    lastW = plot.clientWidth
+    lastH = plot.clientHeight
+    draw(false)
+  }).observe(plot)
   return {
-    set(id) { measure = MEASURES.find((mm) => mm.id === id) || MEASURES[0]; drawn = false; draw() },
-    markRect(k) { const b = marks.children[k]; return b ? b.getBoundingClientRect() : null },
-    markEl(k) { return marks.children[k] || null },
-    get measure() { return measure },
+    set(key, animate) {
+      m = MEASURES.find((x) => x.key === key) || MEASURES[0]
+      $('chart-h').replaceChildren(...[h('span', { text: m.chart }), m.time ? h('span', { class: 'db-run__unit', text: ', min:sec' }) : null].filter(Boolean))
+      draw(animate && !intro)
+      intro = false
+    },
+    markRect(k) { return marks[k] ? marks[k].getBoundingClientRect() : null },
   }
 }
 
-/* ---------------------------------------------------------------- the actions, as marks and as a list */
+/* ---------------------------------------------------------------- what OmniFlow did, as marks and as a list */
 
-function actionTip(a) {
-  const when = [`In effect ${a.actionedS !== null ? mmss(a.actionedS) : '–'}`]
-  if (a.outcome && a.outcome.word) when.push(a.outcome.word)
-  else if (a.clearedS !== null) when.push(`cleared ${mmss(a.clearedS)}`)
+function actionTip(a, k) {
   return [
-    h('div', { class: 'db-tip__head' }, stateMark('active', 14), h('span', { text: mmss(a.decidedS) }), h('span', { class: 'db-tip__alert', text: a.alert })),
+    h('div', { class: 'db-tip__head' }, h('span', { class: 'db-tip__num', text: String(k + 1) }), h('span', { text: `${intoRun(a.actionedS)} into the run` })),
+    h('div', { class: 'db-tip__alert', text: a.alert }),
     h('div', { class: 'db-tip__act', text: a.actionName }),
-    h('div', { class: 'db-tip__foot', text: when.join(', ') }),
   ]
 }
 
-function actionsList(d, focusMark) {
-  const list = $('acts')
-  const actions = d.run.actions.filter((a) => a.action && a.decidedS !== null)
-  list.replaceChildren(...actions.map((a, k) => h('li', null,
+function actionsList(d, onMark) {
+  const actions = d.run.actions.filter((a) => a.action && a.actionedS !== null)
+  $('acts').replaceChildren(...actions.map((a, k) => h('li', null,
     h('button', {
       type: 'button', class: 'db-act', 'data-k': String(k),
-      onpointerenter: () => focusMark(k, 'hover'), onpointerleave: () => focusMark(null, 'hover'),
-      onfocus: () => focusMark(k, 'focus'), onblur: () => focusMark(null, 'focus'), onclick: () => focusMark(k, 'tap'),
-      'aria-label': `${mmss(a.decidedS)}, ${a.alert}: ${a.actionName}`,
+      'aria-label': `Action ${k + 1}, ${intoRun(a.actionedS)} into the run: ${a.alert}, ${a.actionName}`,
+      onpointerenter: () => onMark(k, 'hover'), onpointerleave: () => onMark(null, 'hover'),
+      onfocus: () => onMark(k, 'focus'), onblur: () => onMark(null, 'focus'), onclick: () => onMark(k, 'tap'),
     },
-    stateMark('active', 18),
-    h('span', { class: 'db-act__time of-num', text: mmss(a.decidedS) }),
-    h('span', { class: 'db-act__alert', text: a.alert }),
-    h('span', { class: 'db-act__name', text: a.actionName })))))
+    h('span', { class: 'db-act__num', 'aria-hidden': 'true', text: String(k + 1) }),
+    h('span', { class: 'db-act__body' },
+      h('span', { class: 'db-act__time', text: intoRun(a.actionedS) }),
+      h('span', { class: 'db-act__alert', text: a.alert }),
+      h('span', { class: 'db-act__name' }, h('span', { class: 'db-act__arrow', 'aria-hidden': 'true' }), a.actionName))))))
   return actions
-}
-
-/* ---------------------------------------------------------------- inputs */
-
-function inputs(d) {
-  const i = d.inputs
-  const tile = (ic, label, value, unit, tipText, cls = '') => h('div', { class: `db-in ${cls}` },
-    h('dt', { class: 'of-label db-in__label', 'data-tip': tipText || null, 'data-tip-pos': 'above' }, icon(ic, 14), label),
-    h('dd', { class: 'db-in__num of-num' }, String(value), unit ? h('span', { class: 'db-in__unit', text: unit }) : null))
-  const arr = i.arrivals.perMin
-  const peak = Math.max(...arr)
-  const W = 240
-  const H = 40
-  const x = (k) => (k / (arr.length - 1)) * W
-  const y = (v) => H - 2 - (v / peak) * (H - 8)
-  const pts = arr.map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join('')
-  const kPeak = arr.indexOf(peak)
-  const kMid = (kPeak + arr.lastIndexOf(peak)) / 2
-  const curve = h('div', { class: 'db-in db-in--wide' },
-    h('dt', { class: 'of-label db-in__label', 'data-tip': 'Planned arrivals per minute over the 30 minutes, the same in both runs', 'data-tip-pos': 'above' }, icon('users', 14), 'Arrivals /min'),
-    h('dd', { class: 'db-in__curve' },
-      s('svg', { viewBox: `0 -2 ${W} ${H + 2}`, preserveAspectRatio: 'none', role: 'img', focusable: 'false', 'aria-label': `From ${arr[0]} a minute up to ${Math.round(peak)} by minute ${Math.round((kPeak * i.arrivals.binS) / 60)}, then back to ${arr[arr.length - 1]}` },
-        s('path', { class: 'db-in__area', d: `${pts}L${W} ${H}L0 ${H}Z` }),
-        s('path', { class: 'db-in__line', d: pts, 'vector-effect': 'non-scaling-stroke' })),
-      h('span', { class: 'db-in__peak of-num', 'aria-hidden': 'true', text: String(Math.round(peak)) })))
-  curve.querySelector('.db-in__peak').style.left = `${(x(kMid) / W) * 100}%`
-  $('ins').replaceChildren(
-    tile('users', 'Staff', i.staff, null, 'The same people in both runs'),
-    tile('credit-card', 'Counters', i.countersOpenAtStart, `/${i.counters}`, `${i.countersOpenAtStart} of ${i.counters} open at the start`),
-    tile('shirt', 'Fitting rooms', i.fittingRooms, null, null),
-    tile('footprints', 'Walkway limit', i.walkwayBlockedBelowClearM, 'm', `Blocked when less of the ${i.walkwayWidthM} m walkway is clear`),
-    curve)
 }
 
 /* ---------------------------------------------------------------- start */
 
 function valid(d) {
   const n = d?.run?.t?.length
-  const arm = (a) => a && a.metrics && ['walkwayBlockedS', 'payQueue', 'fitQueue', 'inside'].every((k) => a.series?.[k]?.length === n)
-  return n > 1 && arm(d.run.baseline) && arm(d.run.omniflow) && Array.isArray(d.run.actions) && d.days?.perSeed?.length > 0 && d.inputs?.arrivals?.perMin?.length > 1
+  const arm = (a) => a && a.metrics && MEASURES.every((m) => a.series?.[m.key]?.length === n && Number.isFinite(a.metrics[m.key]))
+  return n > 1 && arm(d.run.baseline) && arm(d.run.omniflow) && Array.isArray(d.run.actions)
+    && d.days?.perSeed?.length > 0 && MEASURES.every((m) => d.days.measures?.includes(m.key)) && d.inputs?.arrivals?.perMin?.length > 1
 }
 
-function fail() {
+async function load() {
+  const res = await fetch('./surge.json', { cache: 'no-cache' })
+  if (!res.ok) throw new Error(String(res.status))
+  const d = await res.json()
+  if (!valid(d)) throw new Error('shape')
+  return d
+}
+
+function setState(state) {
+  document.body.dataset.state = state
   const app = $('app')
-  app.dataset.state = 'failed'
-  app.removeAttribute('aria-busy')
-  $('fail').hidden = false
+  if (state === 'loading') app.setAttribute('aria-busy', 'true')
+  else app.removeAttribute('aria-busy')
+  $('fail').hidden = state !== 'failed'
 }
 
-async function start() {
-  document.body.append(tip)
-  let d
-  try {
-    const res = await fetch('./surge.json', { cache: 'no-cache' })
-    if (!res.ok) throw new Error(String(res.status))
-    d = await res.json()
-    if (!valid(d)) throw new Error('shape')
-  } catch {
-    fail()
-    return
-  }
+function render(d) {
+  answer(d)
+  heldSame(d)
 
-  // The run's name in the brand card, from the file: its length and its seed.
-  const runName = $('run-name')
-  runName.replaceChildren(h('span', { class: 'of-strong', text: `${Math.round(d.durationS / 60)} min` }), h('span', { class: 'of-faint', text: `, seed ${d.seed}` }))
-  runName.setAttribute('aria-label', `One ${Math.round(d.durationS / 60)}-minute run, seed ${d.seed}`)
-
-  const figs = FIGS.map((f, k) => figure(d, f, k))
-  $('figs').replaceChildren(...figs.map((f) => f.card))
-  for (const f of figs) { drawStrip(f); wireStrip(f) }
-  new ResizeObserver(() => figs.forEach(drawStrip)).observe($('figs'))
-
-  /* One action can be lit at a time, by pointer, focus or tap; the mark and its row light together. */
+  /* One action is lit at a time, by pointer, focus or tap; its mark and its row light together. */
   let pinned = null
   let lit = null
   let actions = []
+  let view = null
   const light = (k) => {
     lit = k
     for (const el of document.querySelectorAll('.db-act, .db-mark')) el.classList.toggle('is-on', el.dataset.k === String(k))
     if (k === null) { hideTip('act'); return }
     const r = view.markRect(k)
-    if (r) showTip('act', actionTip(actions[k]), { x: r.left + r.width / 2, y: r.top })
+    if (r && r.width) showTip('act', actionTip(actions[k], k), { x: r.left + r.width / 2, y: r.top })
   }
   const onMark = (k, how) => {
     if (how === 'tap') { pinned = pinned === k ? null : k; light(pinned); return }
-    if (k === null) light(pinned)
-    else light(k)
+    light(k === null ? pinned : k)
   }
-  const view = chart(d, onMark)
+
+  /* The cards are a radio group: arrow keys move and choose, as a segmented control does. */
+  const cards = MEASURES.map((m, k) => card(d, m, k, (key, focus) => choose(key, focus, true)))
+  const choose = (key, focus, animate) => {
+    for (const c of cards) {
+      const on = c.m.key === key
+      c.radio.setAttribute('aria-checked', on ? 'true' : 'false')
+      c.radio.tabIndex = on ? 0 : -1
+      c.el.classList.toggle('is-on', on)
+      if (on && focus) c.radio.focus()
+    }
+    view.set(key, animate)
+    if (lit !== null) light(lit)
+  }
+  $('figs').replaceChildren(...cards.map((c) => c.el))
+  $('figs').addEventListener('keydown', (e) => {
+    if (e.target.getAttribute('role') !== 'radio') return
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (!step) return
+    e.preventDefault()
+    const k = cards.findIndex((c) => c.radio === e.target)
+    choose(cards[(k + step + cards.length) % cards.length].m.key, true, true)
+  })
+
+  view = chart(d, onMark)
   actions = actionsList(d, onMark)
   document.addEventListener('pointerdown', (e) => {
     if (pinned !== null && !e.target.closest('.db-mark, .db-act')) { pinned = null; light(null) }
   })
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lit !== null) { pinned = null; light(null) } })
   window.addEventListener('scroll', () => { if (lit !== null) light(lit); else hideTip() }, { passive: true })
-
-  /* The measure switch: a radio group of buttons, arrow keys move and choose. */
-  const seg = $('measure')
-  const choose = (id, focus) => {
-    for (const b of seg.children) {
-      const on = b.dataset.id === id
-      b.setAttribute('aria-checked', on ? 'true' : 'false')
-      b.tabIndex = on ? 0 : -1
-      if (on && focus) b.focus()
-    }
-    view.set(id)
-    if (lit !== null) light(lit)
-  }
-  seg.replaceChildren(...MEASURES.map((mm) => h('button', { type: 'button', role: 'radio', 'data-id': mm.id, 'aria-checked': 'false', text: mm.name, onclick: () => choose(mm.id, false) })))
-  seg.addEventListener('keydown', (e) => {
-    const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-    if (!k) return
-    const ids = MEASURES.map((mm) => mm.id)
-    const next = ids[(ids.indexOf(view.measure.id) + k + ids.length) % ids.length]
-    choose(next, true)
-    e.preventDefault()
-  })
-  inputs(d)
-  choose('walkway', false)
-  const app = $('app')
-  app.dataset.state = 'ready'
-  app.removeAttribute('aria-busy')
+  choose(MEASURES[0].key, false, false)
 }
 
+async function start() {
+  document.body.append(tip)
+  setState('loading')
+  let d
+  try {
+    d = await load()
+  } catch {
+    setState('failed')
+    return
+  }
+  render(d)
+  setState('ready')
+}
+
+$('retry').addEventListener('click', () => { start() })
 start()

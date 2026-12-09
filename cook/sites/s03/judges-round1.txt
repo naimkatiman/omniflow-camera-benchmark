@@ -1,0 +1,259 @@
+
+===== critic:C (7052 chars) =====
+{
+ "layout": 7.3,
+ "colour": 8,
+ "surfaces": 7.4,
+ "charts": 6.6,
+ "text": 7,
+ "sibling": {
+  "score": 7.6,
+  "notes": [
+   "Brand mark, 'Simulation' dashed pill, white pill header, blue primary button, rounded white cards and the grid-icon switcher all match the twin (dashboard-firstload-desktop.png vs twin-firstload-desktop.png). Good.",
+   "Header label differs in form: twin header carries clock '0:00 / 30:00' plus three icon toggles; dashboard carries '30 min, seed 7' plus a 'Data' pill. 'Data' is a text pill the twin never uses, and the only control on the dashboard header apart from the grid icon (dashboard-firstload-desktop.png).",
+   "The switcher: in the twin it is a bare grid icon with no label (twin-firstload-desktop.png); on the dashboard phone it opens a sheet labelled 'Store twin / Dashboard' (dashboard-switcher-phone.png). The desktop icon has no label or tooltip visible, so a judge cannot tell it is the way to the other display.",
+   "Duplication in the same form: the twin's Compare panel shows Walkway blocked, Checkout wait, Fitting wait with the same icons, same grey versus blue legend (twin-compare-desktop.png), and the twin's bottom-right readout shows Walkway blocked, Checkout wait, Served (twin-firstload-desktop.png). The dashboard KPI cards repeat exactly these measures with the same icons and labels (dashboard-firstload-desktop.png). The arrivals curve in Inputs is the same shape as the twin's timeline demand curve (twin-firstload-desktop.png). Inputs (staff, counters, fitting rooms) repeat the twin's left staff/stage rail and zone chips (16/120, 9/24, 3/8). Actions with times duplicate the twin's Alert/Action markers.",
+   "Timeline: the twin scrubber uses a dashed demand curve on 0/10/20/30 axis; the dashboard chart uses 10/20/30 min with different tick style (no 0 label), so the two time axes do not read as one system.",
+   "Phone: twin header is clipped ('Omn', 'Compare' truncated, card cut at right edge, twin-firstload-phone.png) while the dashboard header fits cleanly (dashboard-firstload-phone.png). Header treatment differs between the two on phone: dashboard shows two round icon buttons (Data, grid), twin overflows."
+  ]
+ },
+ "gaps": [
+  "Cut Inputs, Actions and the three twin-duplicated measures from the dashboard or make each one say something the twin cannot: the dashboard should only hold the 30-run result (strip plots, verdict) and the recorded-run chart. Right now Inputs (staff 6, counters 2/3, fitting rooms 8, walkway 1.5 m, arrivals 15) is a settings panel, not a result.",
+  "The strip plots (30 runs per KPI) have no axis, no scale, no unit and no key for the tall tick and shaded band (median? interquartile?). Judges cannot read what a circle is. Add a one-line key ('each dot = one of 30 runs; bar = median') and a shared axis in the card's own unit, or drop to a simple paired bar plus range.",
+  "Hero chart: y-axis label is a lowercase floating 'blocked' with mm:ss ticks 0:00 to 8:00 and no unit meaning (people-seconds? longest block? per shopper?). The grey and blue lines are unlabelled on the chart itself (legend lives far above under the title). Label lines directly at their ends ('Without 7:03', 'With 1:38') and state the metric in a real axis title.",
+  "Provenance of numbers: '-77%' is a delta of medians, but the card does not say median, nor that the 1:38 vs 7:03 are 30-run medians versus the single run drawn in the chart below. Chart shows one run (seed 7) while cards summarise 30; make that distinction explicit or the chart contradicts the card at a glance.",
+  "1280x720 laptop projector: chart bottom, Inputs and the primary 'Watch this run' button are clipped below the fold (dashboard-firstload-1280x720.png). The key action must be visible without scroll at the sizes a hackathon stage uses.",
+  "Chart tabs (Walkway, Checkout, Fitting, In store) sit above the chart on desktop but below it on phone; 'In store' is a different measure kind (headcount, 'people' axis) mixed with wait-time tabs, and the y unit silently changes from mm:ss to people (dashboard-measure-inside-desktop.png).",
+  "Text is very small on desktop: legend 'Without OmniFlow / With OmniFlow', card labels, '28 of 30 runs better' are about 11-12 px; the legend is the key to every mark and is the smallest thing on the page. Raise to 13-14 px and move the legend into the chart or cards.",
+  "Failed state is a near-empty page with one line and a 'Data' button (dashboard-failed-desktop.png); no retry wording, no cause, no fallback. Reduced-motion and tooltip states are fine but the tooltip on the chart is tiny and dark with 10 px text (dashboard-crosshair-desktop.png).",
+  "Jargon: 'seed 7' and 'Simulation' pill mean nothing to a judge; 'Data' button purpose is unclear. Say 'Simulated, 30 runs' and give the button a verb.",
+  "Phone: KPI cards are 2x2 with mini strip plots squeezed to about 150 px, circles overlap into unreadable clusters (dashboard-firstload-phone.png). Chart is below the fold on first load; the switcher icons carry no labels.",
+  "Single accent colour blue plus grey carries everything; the 'worse' case ('1 worse') and Served +16% have no distinct treatment, and positive deltas are blue not semantic. Acceptable for brand, but hierarchy among four equal KPI cards means no headline: nothing says which of the four is the answer."
+ ],
+ "defects": [
+  "dashboard-firstload-1280x720.png: chart, Inputs and Watch this run button clipped at the bottom of the viewport.",
+  "dashboard-firstload-1920x1080.png: content keeps tiny type and a lot of empty chart area; the layout does not scale up, labels stay about 11 px.",
+  "dashboard-firstload-phone.png and dashboard-end-phone.png: strip-plot dots overlap into solid blobs; 'Arrivals /min' curve is cropped at the bottom with the '15' label floating above it.",
+  "dashboard-switcher-phone.png: the bottom sheet covers the page and the chart behind is cut mid-axis; the switcher icon on the header has no text label.",
+  "twin-firstload-phone.png: header clipped ('Omn', 'Compare', '5G' overflow off the right edge) and the intro card is cut at the right edge, so the sibling display is broken on phone.",
+  "dashboard-failed-desktop.png and dashboard-failed-phone.png: empty page with a single line and a 'Data' button, no retry or explanation.",
+  "dashboard-markfocus-desktop.png and dashboard-crosshair-desktop.png: tooltips are 10 px white on black, overlapping the plot lines, with unexplained 'In effect 10:32, cleared 20:34'.",
+  "dashboard-measure-*.png: y-axis label 'blocked' / 'people' is a floating lowercase word, not an axis title; unit changes between tabs without warning."
+ ],
+ "wouldShip": false,
+ "shipReason": "The dashboard is tidy and on-brand, but it still repeats the twin's measures, Inputs and Actions (the owner's explicit no-duplication ask), its 30-run strip plots have no key or scale, and the page clips the chart and primary button at 1280x720 and breaks the twin header on phone, so I would fix du
+
+===== critic:A (7160 chars) =====
+{
+ "layout": 7,
+ "colour": 7.6,
+ "surfaces": 7.6,
+ "charts": 6.6,
+ "text": 7.3,
+ "sibling": {
+  "score": 6,
+  "notes": [
+   "DUPLICATE: twin Compare panel (twin-compare-desktop.png, twin-compare-phone.png) shows Baseline vs OmniFlow for Walkway blocked / Checkout wait / Fitting wait with a '30 runs' button and 'Scaled per measure'. That is the dashboard KPI row (dashboard-firstload-desktop.png) answering the same question in a second form on the other display. This breaks the owner's 'nothing duplicated' rule. One of them has to go: the twin should keep only the live split view, and the 30-run verdict should live only on the dashboard.",
+   "DUPLICATE: the dashboard Inputs card 'Arrivals /min' bell curve (dashboard-firstload-desktop.png) has the same shape, the same 0 to 30 min span and the same grey-line form as the dashed arrival curve behind the twin timeline scrubber (twin-midrun-desktop.png).",
+   "NEAR-DUPLICATE: the twin's bottom-right readout card 'Walkway blocked 0:00 / Checkout wait 0:00 / Served' (twin-midrun-desktop.png) uses the same label-over-big-mm:ss card form as the dashboard KPI cards, with the same measure names. The live versus recorded split is not signalled visually.",
+   "Naming mismatch: the dashboard says 'Without OmniFlow / With OmniFlow' (dashboard-firstload-desktop.png) and the twin says 'Baseline / OmniFlow' (twin-compare-desktop.png). The same pair of conditions carries two names across the displays.",
+   "Legend glyph mismatch: the dashboard uses a hollow ring '-O-' and a filled dot '-•-'. The twin uses grey and blue rounded bar swatches (twin-compare-desktop.png). The colour roles match but the marks do not.",
+   "Measure label mismatch: dashboard 'Shoppers served' versus twin 'Served' (twin-midrun-desktop.png). Dashboard tab 'Walkway' versus KPI 'Walkway blocked' versus twin rail 'Enter'.",
+   "Status colour mismatch: the twin uses green check badges and a red Alert dot (twin-compare-desktop.png). The dashboard has no alert or status colour at all, and its actions use only the blue arrow icon.",
+   "Header right cluster differs: the twin has Compare + 5G + switcher, and the dashboard has Data + switcher. The twin header pill carries a run clock (0:56 / 30:00) where the dashboard carries '30 min, seed 7'. These are acceptable but the two do not read as one system.",
+   "Twin phone header is broken: 'Omn' is truncated and the Compare and 5G pills overlap the brand pill (twin-firstload-phone.png, twin-compare-phone.png). The intro card is clipped on the right edge (twin-firstload-phone.png). The dashboard phone header is clean, so the siblings diverge badly at 390.",
+   "Matches well: brand mark, white rounded header pill, dashed 'Simulation' pill, grid switcher button, card radius and shadow, blue primary pill button ('Watch this run' and 'Play the surge'), and the type family."
+  ]
+ },
+ "gaps": [
+  "No answer headline. The title 'Same sale surge, shoppers and staff' describes the setup, not the result. Put the verdict in the largest type on the page (for example 'OmniFlow cut walkway blocking 77% in 28 of 30 runs'), or make the -77% the dominant number. Right now four equal cards compete and the eye has no first stop.",
+  "The 30-run strip plots under each KPI read as noise. Overlapping hollow rings render as 'oooOOOoo' text-like clusters, the median tick is barely distinguishable, and there is no axis or unit. Replace them with a two-row range bar (min to max span plus a median dot per condition) or a simple 'better in N of 30' proportion bar.",
+  "Remove the duplication with the twin: drop the twin Compare measures panel and the 30-runs button (or drop the KPI row here), and drop the Inputs 'Arrivals /min' curve that copies the twin timeline curve.",
+  "Chart tab and KPI disagree on measure. KPI 'Checkout wait' is a time, but the Checkout tab plots 'people' in the queue (dashboard-measure-pay-desktop.png). KPI 'Shoppers served' has no matching chart, and 'In store' occupancy has no KPI. Make the tabs the KPI cards themselves (click a card to load its chart) so there is one set of four measures, not two.",
+  "The y-axis label 'blocked' with ticks 0:00 to 8:00 does not say cumulative minutes. Use 'Walkway blocked, cumulative (min)' or a unit on the ticks. Add a 0 tick on the x axis.",
+  "The grey fill sits under the Without line only. Shade the gap between the two lines (the saving) instead of the area to zero, so the benefit is the visible shape.",
+  "Action markers confuse the story. The 10:12 'Zone A blocked' and 13:36 markers sit on a flat zero line (dashboard-markfocus-desktop.png), and the tooltip says 'in effect 10:32, cleared 20:34' while blocking only begins near minute 16. Show the in-effect span as a band, or explain nothing and drop the markers from tabs they do not affect.",
+  "Delta colour carries no direction semantics. -77% and +16% are the same blue. Either use one 'better' colour with an arrow or match the twin's green check language.",
+  "At 1280x720 the With line and the 'Watch this run' CTA sit below the fold (dashboard-firstload-1280x720.png). The main chart needs a max-height tied to the viewport.",
+  "At 1920x1080 there is a ~160px dead gap between the Inputs card and the 'Watch this run' button (dashboard-firstload-1920x1080.png). Stretch the side column or pin the CTA to the cards.",
+  "The Inputs arrivals sparkline has a floating '15' with no axis or time reference. Small but unexplained."
+ ],
+ "defects": [
+  "dashboard-failed-desktop.png / dashboard-failed-phone.png: the error state shows two 'Data' buttons (header and inline) and no retry action, and the rest of the page is blank grey. There is no recovery path a judge would understand.",
+  "dashboard-fullpage-phone.png: the Walkway chart has no action markers, but dashboard-firstload-phone.png and dashboard-end-phone.png show three markers on the same chart. The render is inconsistent.",
+  "dashboard-firstload-phone.png / dashboard-fullpage-phone.png: the 'Shoppers served' With-row strip dots run flush to the card's right inner edge (x of about 358 px on a 390 viewport), so they are on the edge of clipping.",
+  "dashboard-firstload-1920x1080.png: the side column leaves a large empty gap above the 'Watch this run' button, so the columns are misaligned in height.",
+  "dashboard-firstload-1280x720.png: the primary comparison (the With line) and the CTA are not visible on first load.",
+  "twin-firstload-phone.png / twin-compare-phone.png (sibling display): the header pills overlap and truncate ('Omn', 'vi', 'ati'), the intro card is clipped on the right, and the compare panel labels are cut off ('Pred not meas')."
+ ],
+ "wouldShip": false,
+ "shipReason": "The dashboard alone is tidy, and a judge can find '-77%' within five seconds. But the owner's explicit rule (two displays, nothing duplicated) is broken. The twin's Compare panel restates the same Baseline vs OmniFlow measures across 30 runs, and the arrival curve appears on both displays. The twin phone heade
+
+===== critic:B (7750 chars) =====
+{
+ "layout": 7.4,
+ "colour": 8,
+ "surfaces": 7.8,
+ "charts": 6.3,
+ "text": 7.4,
+ "sibling": {
+  "score": 5.6,
+  "notes": [
+   "Navigation mismatch: the dashboard switcher offers 2 destinations (Store twin, Dashboard) in dashboard-switcher-desktop.png and dashboard-switcher-phone.png. The twin switcher still offers 6 (Concourse, Store twin, Console, Camera evidence, Checkout analysis, Mobile trial) and has no Dashboard entry, in twin-switcher-desktop.png and twin-switcher-phone.png. A judge on the twin cannot reach the dashboard, and the owner's 'only 2 displays' rule is broken on that side.",
+   "Comparison wording differs: the dashboard says 'Without OmniFlow / With OmniFlow' (dashboard-firstload-desktop.png). The twin compare panel and scene tags say 'Baseline / OmniFlow' (twin-compare-desktop.png).",
+   "Series glyphs differ: the dashboard uses a ring for without and a filled dot for with (-O- / -●-). The twin uses rounded pill swatches and solid bars (twin-compare-desktop.png).",
+   "Mode pill differs: the dashboard header says 'Simulation' with a dashed outline. The twin compare panel says 'Simulated' in a different pill (twin-compare-desktop.png).",
+   "Stage names differ: the twin rail reads Enter / Browse / Fit / Pay / Staff (twin-midrun-desktop.png). The dashboard tabs read Walkway / Checkout / Fitting / In store (dashboard-firstload-desktop.png). Fit and Fitting, Pay and Checkout name the same stages with different words.",
+   "Metric label differs: 'Served' in the twin KPI tile (twin-midrun-desktop.png) and 'Shoppers served' on the dashboard.",
+   "Run identity differs: the twin header shows a clock, '0:56 / 30:00'. The dashboard header shows '30 min, seed 7'. The two displays do not share one run identifier.",
+   "Marker colour roles differ: the twin timeline legend has a red 'Alert' and a blue 'Action' (twin-compare-desktop.png). The dashboard charts show blue action arrows only and no alert mark, so a red alert in the twin has no counterpart on the dashboard.",
+   "Primary button differs: the twin uses 'Play the surge' with an outline play icon and a ring (twin-firstload-desktop.png). The dashboard uses 'Watch this run' with a filled triangle and no ring.",
+   "Duplicated in the same form: the twin bottom-right tile (Walkway blocked / Checkout wait / Served as big min:sec numbers, twin-midrun-desktop.png) repeats the dashboard KPI card headline.",
+   "Duplicated in the same form: the twin Compare panel (Walkway blocked / Checkout wait / Fitting wait, baseline against OmniFlow, plus a '30 runs' button, twin-compare-desktop.png) repeats the dashboard's four with-against-without KPI cards and their 30-run strips.",
+   "Duplicated in the same form: the twin timeline draws the arrivals curve over 0-30 min (twin-midrun-desktop.png), and the dashboard Inputs card draws the same arrivals sparkline (dashboard-firstload-desktop.png).",
+   "Matches: brand mark, wordmark, white rounded cards on a grey field, the round grid switcher button and the bottom-sheet switcher on phone are consistent between the two displays."
+  ]
+ },
+ "gaps": [
+  "The Checkout and Fitting tabs plot queue length in people (dashboard-measure-pay-desktop.png, dashboard-measure-fit-desktop.png), but the KPI cards above them report wait time in min:sec. Either plot wait time over the run so each tab answers its card, or rename the cards to match the charts. As it stands the unit switches silently and the chart does not prove the headline number.",
+  "Show the effect of each action on the chart. Draw a light band from 'in effect' to 'cleared' (the tooltip already knows 10:32 to 20:34) and shade the gap between the grey and blue lines as the saving. Today the 10:12 and 13:36 markers sit on a flat zero line with no visible consequence (dashboard-firstload-desktop.png).",
+  "Rebuild the 30-run strip plots in the KPI cards. Rings overlap into unreadable 'OOOO' chains, there is no axis or unit, the median tick is unlabelled and the IQR band is nearly invisible. Paired outcomes ('28 of 30 better') cannot be read from two unpaired rows. Use a slope or dumbbell of 30 paired runs, or a single difference dot strip around a zero line with a labelled axis.",
+  "Remove the duplication with the twin. If the twin keeps its live KPI tile and Compare panel, the dashboard cards must show something the twin cannot, such as the 30-run distribution and uncertainty. One display should own the with/without headline, not both.",
+  "The walkway chart spends 0 to 16 min on a flat zero line, and the grey ramp is a perfectly straight line that reads as synthetic. Consider starting the view nearer the activity or annotating the surge onset, and check that the baseline series is real.",
+  "Add units to the y-axes. 'blocked' with 8:00 has no min:sec, and 'people' has no context. Action times such as 10:12 can be read as clock time; label them as run time, for example 'min 10:12'.",
+  "1280x720 (a typical projector size): the main chart is cut at its midpoint and 'Watch this run' is below the fold (dashboard-firstload-1280x720.png). Compress the KPI row or chart height so the whole story fits.",
+  "1920x1080: the right rail leaves about 160px of empty space between Inputs and 'Watch this run' (dashboard-firstload-1920x1080.png). The rail does not resolve to the chart's height.",
+  "The In store tab shows two nearly identical lines (dashboard-measure-inside-desktop.png). It carries no message unless the difference is shaded or shown as a delta.",
+  "Drop 'seed 7' from the judge-facing header. It is jargon. Unify the run identity with the twin's run clock.",
+  "All the deltas (-77%, +16%) are the same blue as the series colour. A 'better' semantic or an arrow would separate 'good change' from 'With OmniFlow series'.",
+  "The phone layout moves the tabs below the chart, so they sit far from the KPI cards that frame them. Desktop puts them above. Pick one order."
+ ],
+ "defects": [
+  "dashboard-fullpage-phone.png: the walkway chart shows no action markers, though the same chart in dashboard-firstload-phone.png and dashboard-crosshair-phone.png shows them. Either the markers render inconsistently or the capture caught them missing.",
+  "dashboard-failed-desktop.png and dashboard-failed-phone.png: two 'Data' buttons with different icons sit on the screen at once (database in the header, download in the error card). The error has no retry. The header still claims '30 min, seed 7' for data that did not load.",
+  "dashboard-firstload-1280x720.png: the primary chart is clipped at the fold, and the primary call to action is off-screen at a common presentation resolution.",
+  "twin-switcher-desktop.png and twin-switcher-phone.png: the twin's display switcher lists 6 displays and no Dashboard. Navigation is out of sync with the 2-display dashboard switcher, and the dashboard cannot be reached from the twin.",
+  "twin-midrun-phone.png, twin-compare-phone.png and twin-switcher-phone.png (sibling display): the header pills overlap, so the wordm
+
+===== first-look:engineer (5408 chars) =====
+{
+ "whatWasSimulated": "A store sale surge (shoppers plus staff) over 30 minutes, run in a \"Simulation\" labelled with \"seed 7\". Compared \"Without OmniFlow\" vs \"With OmniFlow\". Walkway, checkout, fitting rooms and in-store flow are what it models.",
+ "whatChanges": "OmniFlow appears to be a store-flow tool that raises alerts and actions (e.g. \"Zone A blocked: Sign to B\", \"Nearing capacity: Prepare for peak\", \"Queue blocks walkway: Reorganise queue\"), which cuts wait and blockage times and lets more shoppers be served. I had to infer the mechanism from the Actions panel. Nothing says plainly what OmniFlow is.",
+ "howMuch": "Walkway blocked: -77%, 1:38 with vs 7:03 without. Checkout wait: -39%, 0:38 vs 1:03. Fitting wait: -46%, 1:35 vs 2:56. Shoppers served: +16%, 140 vs 121. Run counts: \"28 of 30 runs better\", \"29 of 30 runs better, 1 worse\", \"All 30 runs better\", \"All 30 runs better\". Inputs: Staff 6, Counters 2/3, Fitting rooms 8, Walkway limit 1.5 m, Arrivals/min peak 15.",
+ "oneRunOrMany": "Many: 30 runs (dot strips show each run), but the line chart and the \"Watch this run\" button show one single run. The headline numbers appear to be aggregates over the 30 runs, though that is not stated outright.",
+ "realOrSimulated": "Simulated. The \"Simulation\" pill and \"seed 7\" say so. Nothing here is a measured real store, though a \"Data\" button hints at some data source I could not inspect.",
+ "confusing": [
+  "No sentence says what OmniFlow is or what it does; I inferred it from the Actions list.",
+  "Time units are unlabelled: 1:38 and 7:03 could be mm:ss or h:mm, and I had to guess whether they are averages, medians or totals per run.",
+  "'Walkway blocked' is unclear: is it blocked time per shopper, total blocked time per run, or something else?",
+  "The big number is the 'With' value and the percent sits tiny top-right, so the headline delta is easy to miss. The legend dots (blue vs grey ring) are small and I had to match them to the values.",
+  "Shoppers served shows 140 vs 121 with no unit. Is that per 30 minutes? Per run? Mean?",
+  "The dot strips under each card have no axis, no scale and no explanation of the vertical tick mark. Dots overlap and look noisy. Grey rings cluster far from blue dots, which implies a distribution but needs reading.",
+  "The line chart y-axis label 'blocked' is tiny and the axis is 0:00 to 8:00 with no unit. It shows one run, while the cards above show 30. Nothing says that switch is happening.",
+  "Chart tabs Walkway/Checkout/Fitting/In store sit next to cards but the link between them is not obvious. 'In store' is vague.",
+  "Blue arrow markers on the chart and the Actions list look alike and I had to work out that they are the same events (10:12, 13:36, 17:53 vs markers near 10, 13, 17).",
+  "Action timestamps like 10:12 collide visually with the 0:00 to 30 min time scale. Is 10:12 clock time or minutes into the run? The chart x-axis is 10/20/30 min.",
+  "The grey line with and without lines are not legended on the chart itself, and the legend is far away at the top.",
+  "Inputs panel: 'Counters 2/3' unexplained. 'Arrivals /min 15' sits over a tiny sparkline with no axis. Are the inputs editable? They look static.",
+  "The phone view cuts the chart off and puts the Actions, Inputs and Watch button below the fold, so the story is just four cards. 'Data' and the grid icon buttons are unexplained icons.",
+  "'Seed 7' is developer jargon that a judge cannot parse. The percentages are all green or blue with no sign convention, so -77% on a bad metric reading as good takes a beat."
+ ],
+ "secondsToUnderstand": 40,
+ "score": 5,
+ "fixes": [
+  "Add a one-line plain headline above the cards, e.g. 'Same 30-minute sale surge, simulated 30 times: OmniFlow cuts walkway blockage 77% and serves 16% more shoppers.' State what OmniFlow does in that same line.",
+  "Make 'Simulated, not a real store' explicit and bigger than a pill, e.g. 'Simulation: 30 runs, avg per run' beside the title, and explain or drop 'seed 7'.",
+  "Label every number with its unit and statistic: 'avg wait per shopper (min:sec)', 'blocked time per run (min:sec)', 'shoppers served per 30 min'. Show 'mm:ss' in the card subtitle.",
+  "Make the delta the hero: put -77% large and the without to with values (7:03 to 1:38) in a single line with an arrow. Keep the legend dots next to the numbers, not far away at the top.",
+  "Explain or replace the 30-dot strips: add a one-line caption ('each dot is one run') and a faint axis, or replace with a simple 'better in 28 of 30 runs' badge only.",
+  "Label the line chart clearly: say it shows run #X only, add a legend inside the chart ('Without OmniFlow' grey / 'With OmniFlow' blue), give the y-axis a full title with unit, and tie the Actions markers to the Actions list with matching numbers 1, 2, 3.",
+  "Clarify that action times are minutes into the run (e.g. '10 min 12 s'), not clock time.",
+  "Make the Inputs panel look like inputs (editable controls o
+
+===== first-look:investor (5996 chars) =====
+{
+ "whatWasSimulated": "A busy sale rush in a clothing store over 30 minutes, with shoppers and staff. The same rush is played twice: once without OmniFlow and once with it. The headline says \"Same sale surge, shoppers and staff\".",
+ "whatChanges": "At a glance I can see the result: less blocking and waiting, and more shoppers served. I cannot see what OmniFlow actually does. Only on a longer look, the small \"Actions\" panel suggests it sends staff alerts with a suggested fix (for example \"Zone A blocked, Sign to B\" or \"Queue blocks walkway, Reorganise queue\"). In 15 seconds the mechanism is \"cannot tell\".",
+ "howMuch": "Walkway blocked: 1:38 with OmniFlow vs 7:03 without, -77%, \"28 of 30 runs better\". Checkout wait: 0:38 vs 1:03, -39%, \"29 of 30 runs better, 1 worse\". Fitting wait: 1:35 vs 2:56, -46%, \"All 30 runs better\". Shoppers served: 140 vs 121, +16%, \"All 30 runs better\". Header: \"30 min, seed 7\". Inputs: Staff 6, Counters 2/3, Fitting rooms 8, Walkway limit 1.5 m, Arrivals/min 15. Chart: blocked time reaches about 7:00 without vs about 1:40 with by 30 min. Actions at 10:12, 13:36, 17:53.",
+ "oneRunOrMany": "Many: the cards say 30 runs (\"28 of 30 runs better\"), and the dot strips look like one dot per run. I cannot tell whether the big hero numbers (1:38, 0:38, 1:35, 140) are the average or middle of the 30 runs, or only the single run \"seed 7\" named in the header. The chart and the \"Watch this run\" button look like one run.",
+ "realOrSimulated": "Simulated. A small dashed \"Simulation\" badge sits in the header. I only noticed it on a second look because it is small and pale.",
+ "confusing": [
+  "What OmniFlow does is never stated in words on the page. The headline 'Same sale surge, shoppers and staff' describes the test setup, not the product or the win.",
+  "The time figures have no units or meaning: is 1:38 minutes:seconds? Is it the wait per shopper, the average, or the total over 30 minutes? 'Walkway blocked 1:38' could be total blocked time or something else.",
+  "'Shoppers served 140 vs 121' gives no time period. Is that in 30 minutes?",
+  "I cannot tell whether the big numbers are for one run (seed 7) or summarise all 30 runs.",
+  "'seed 7' is programmer jargon. 'Run' is never explained either (a different random day? a different crowd?).",
+  "The dot strips under each card are tiny, unlabelled, and hard to read. Solid dots and hollow circles at that size look almost the same, the dots overlap into blobs, and the vertical tick mark (median?) is not explained.",
+  "The legend symbols (-O- Without, -●- With) are very small and sit apart from the cards, so I had to look back up to decode each number pair.",
+  "Negative percentages in blue mean 'better' for three cards, and +16% in the same blue means 'better' for the fourth. It works, but I had to stop and think about whether minus was good.",
+  "The big chart's y-axis is labelled only 'blocked' with 0:00 to 8:00. Blocked what, measured how, and is it cumulative? The x-axis has '30 min' only at the end.",
+  "The blue arrow markers on the chart line have no labels. I had to guess that they match the three Actions.",
+  "Action times 10:12 / 13:36 / 17:53 look like clock times (10:12 am) but are probably minutes into the run. The x-axis says 10, 20, 30 min, so the two formats clash.",
+  "The chart is flat for the first ~15 minutes, so half the biggest visual says nothing.",
+  "The tabs Walkway / Checkout / Fitting / In store look like the four cards, but 'In store' does not match 'Shoppers served'.",
+  "Inputs jargon: 'Counters 2/3' (2 of 3 open?), 'Walkway limit 1.5 m' (aisle width? a crowding threshold?). The Arrivals/min curve has no axis, and 15 is placed oddly above the hump.",
+  "The 'Data' button and the grid icon top right are unexplained.",
+  "'Watch this run': which run, and what will I see?",
+  "Phone: the Simulation badge and '30 min, seed 7' are even smaller, the chart is cut off, and Actions and Inputs (the only hint of what the product does) are far below the fold. The four cards are cramped and the dot strips are illegible at that width."
+ ],
+ "secondsToUnderstand": 25,
+ "score": 6,
+ "fixes": [
+  "Replace the headline with one plain sentence that states the product and the win, e.g. 'In 30 simulated sale rushes, OmniFlow's live staff alerts cut checkout waits by 39% and served 16% more shoppers.' Put 'simulated' in that sentence, not only in a pale badge.",
+  "Say in one short line what OmniFlow does (e.g. 'watches the shop floor and tells staff where to act, before queues form'), visible at first load on desktop and phone.",
+  "Give every number a unit and a meaning: '1 min 38 s avg wait per shopper' or 'walkway blocked 1 min 38 s in total', and 'shoppers served in 30 min'.",
+  "State what the hero numbers are: 'median of 30 runs' or 'run 7 of 30'. Rename 'seed 7' to 'Run 7 of 30', or hide it.",
+  "Put 'Without' and 'With OmniFlow' labels in words beside each number pair in the cards, not only as tiny sym
+
+===== audit:duplicates (8991 chars) =====
+{
+ "duplicates": [
+  {
+   "what": "The with/without result panel. In the twin's Compare mode, Scoreboard.tsx shows Walkway blocked, Checkout wait and Fitting wait with the same icons, the same signed % change (dashboard.js copies verdictOf and changeText from Scoreboard.tsx) and a baseline figure against an OmniFlow figure. That is the dashboard's top row of figure cards in another layout. Compare is visible in twin-compare-desktop.png and stills/r04/S06.png (-77% 7:02 vs 1:38 ...).",
+   "keepOn": "dashboard",
+   "action": "Remove the Scoreboard from the twin's Compare mode (Hud.tsx:110). Compare keeps the two 3D stores side by side with the Baseline/OmniFlow name tags and the play bar. If a number is wanted there, use one line such as 'Result for the full run: Dashboard' that links to /dashboard/.",
+   "severity": "high"
+  },
+  {
+   "what": "The 30-run spread. The twin's Compare has a '30 runs' button (Scoreboard.tsx:136-145) that runs seeds 101-130 in a Web Worker for most of a minute, then draws a median tick and a middle-half line on each bar with a 'This run / 30 runs' key. The dashboard already shows the same 30 seeds (surge.json days.seeds 101-130) as dot strips with median, middle half and a 'N of 30 runs better' tally, and it loads instantly.",
+   "keepOn": "dashboard",
+   "action": "Remove the 30-runs button, the SpreadKey and the spread marks from the twin. The store.ts runMonteCarlo and the monteCarlo worker then become dead code and should go in the same pass.",
+   "severity": "high"
+  },
+  {
+   "what": "Shoppers served, baseline against OmniFlow. In the twin it is the 'More measures' row of the Compare scoreboard (Scoreboard.tsx:185-187). On the dashboard it is the fourth figure card (140 vs 121, +16%).",
+   "keepOn": "dashboard",
+   "action": "Drops out with the scoreboard. If Time over capacity and Staff-hours (the other two rows) are still wanted, move them to the dashboard. Otherwise drop them.",
+   "severity": "medium"
+  },
+  {
+   "what": "A 30-minute chart of people in the store, with action markers. The twin's Timeline draws the 'inside' series over 0-30 min with alert and action glyphs on a 10/20/30 min axis. The dashboard's run chart 'In store' tab draws the same series for both arms on the same axis with action markers (dashboard-measure-inside-desktop.png). The two dashboard lines nearly overlap, so this is the dashboard's least informative tab.",
+   "keepOn": "simulation",
+   "action": "Remove the 'In store' tab from the dashboard's measure switch (dashboard.js MEASURES). Keep Walkway, Checkout and Fitting, where the two arms actually differ. The twin keeps its timeline because it is also the scrubber.",
+   "severity": "medium"
+  },
+  {
+   "what": "Alert and action markers on a time axis. Twin: Timeline marks with an Alert/Action key in Compare. Dashboard: blue arrow marks on the run chart plus the Actions list (10:12 Zone A blocked / Sign to B, 13:36 Nearing capacity / Prepare for peak, 17:53 Queue blocks walkway / Reorganise queue).",
+   "keepOn": "both",
+   "action": "Both can stay, because the twin needs them to scrub and the dashboard needs them as the record. They must mark the same moment with the same glyph (see contradictions). Alert titles and action names already match because both come from the same copy, so leave those alone.",
+   "severity": "low"
+  },
+  {
+   "what": "The planned-arrivals curve. The twin's timeline backdrop draws the arrival profile (solid in the past, dashed ahead). The dashboard's Inputs panel shows 'Arrivals /min' as a sparkline of the same shape with peak 15.",
+   "keepOn": "both",
+   "action": "No change needed. On the twin it is unlabelled context behind the scrubber, and on the dashboard it is the labelled input. Removing either costs more than it saves.",
+   "severity": "low"
+  },
+  {
+   "what": "The headline numbers. The twin's bottom-right Headline (Walkway blocked, Checkout wait, Served, with footprints, hourglass and bag icons) uses the same labels and icons as dashboard cards 1, 2 and 4. It is a live running total of one arm, not the with/without record, so it falls under the 'live vs finished' exception.",
+   "keepOn": "both",
+   "action": "Keep it as the live tally. Only align the label: 'Served' should become 'Shoppers served'.",
+   "severity": "low"
+  }
+ ],
+ "contradictions": [
+  "'With OmniFlow' is not the run the twin plays. scripts/record-surge.mjs:94 records the dashboard's OmniFlow arm with policy 'omniflow' (autopilot). The twin starts in Manual (src/state/store.ts:141 autopilot: false), and the dashboard's 'Watch this run' button (public/dashboard/index.html:63) links to the bare twin URL with no autopilot flag. A judge who clicks it plays seed 7 in Manual, so their Headline and Compare at 30:00 will not read the dashboard's 1:38 / 0:38 / 1:35 / 140 unless they happen to make the same calls. This is the most important contradiction.",
+  "Different names for the two arms. Twin: 'Baseline' and 'OmniFlow' (Scoreboard legend and More measures table headers, ArmNames tags over the 3D stores, twin-compare-desktop.png). Dashboard: 'Without OmniFlow' and 'With OmniFlow' (legend, tooltips, card aria-labels).",
+  "The same action is placed at different times. The dashboard draws each action's blue 'active' arrow and lists it at the decision time decidedS: 10:12, 13:36, 17:53 (dashboard.js:291-294, 401). The twin's timeline draws the same blue arrow, keyed 'Action', at actionedAtS (Timeline.tsx:60), which surge.json puts at 10:32, 14:31 and 18:37. Same glyph, 20 to 55 s apart.",
+  "Shoppers served has two names. The twin Headline says 'Served' (Headline.tsx:36). The dashboard card says 'Shoppers served', and so does the twin's own More measures row.",
+  "The queues have different names. The twin calls them 'Checkout queue' and 'Fitting queue' (copy.ts METRIC, the receipts, PayDevice 'Queue'). The dashboard's chart tooltips call them 'Checkout line' and 'Fitting line' (dashboard.js:41-42), and its tabs just 'Checkout' a

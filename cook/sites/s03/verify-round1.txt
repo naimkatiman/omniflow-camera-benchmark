@@ -1,0 +1,75 @@
+﻿
+===== verify (7590 chars) =====
+Nothing the dashboard shows at first load differs from the engine file. One figure differs from the twin: the twin shows checkout wait as −40% and the dashboard shows −39%. Two bigger problems sit outside the dashboard: the live site still shows six pages in its switcher, and `/dashboard/` returns 404 there.
+
+**Checks**
+- `node scripts/record-surge.mjs --check public/dashboard/surge.json`: "check: public/dashboard/surge.json matches the engine (14609 bytes, 96.0s)", exit 0.
+- `npx tsc --noEmit`: exit 0, no output.
+- `check-shell.mjs` with `OMNIFLOW_TWIN` set, last line: "check-shell: PASS, 13 files identical in 3 places".
+
+**Data: engine file, dashboard, twin**
+
+The twin was run with `?seed=7`, switched from Manual to Autopilot and reset, then played at 60× to the end.
+
+| Quantity | Engine file (surge.json) | Dashboard | Twin |
+|---|---|---|---|
+| Walkway blocked, with / without | 97.5 / 422.75 s → 1:38 / 7:03 | 1:38 / 7:03 | 1:38 / 7:03 |
+| Walkway change | −76.9% | −77% | −77% |
+| Checkout wait, with / without | 38.207 / 63.127 s → 0:38 / 1:03 | 0:38 / 1:03 | 0:38 / 1:03 |
+| Checkout change | −39.5% → −39% | −39% | **−40%** |
+| Fitting wait, with / without | 95.091 / 175.594 s → 1:35 / 2:56 | 1:35 / 2:56 | 1:35 / 2:56 |
+| Fitting change | −45.8% | −46% | −46% |
+| Served, with / without | 140 / 121 | 140 / 121, +16% | 140 / 121 |
+| Time over capacity, with / without | 1675.75 / 1991.75 s (27:56 / 33:12) | not shown | 27:56 / **33:14** |
+| 30 runs walkway median [quartiles], with | 64.25 [16.25–80.375] → 1:04 [0:16–1:20] | 1:04 (strip label and tip only) | 1:04 [0:16–1:20] |
+| 30 runs walkway, without | 568.25 [400.188–683.875] → 9:28 [6:40–11:24] | 9:28 | 9:28 [6:40–11:24] |
+| 30 runs checkout, with | 36.652 [21.678–43.482] → 0:37 [0:22–0:43] | 0:37 | 0:37 [0:22–0:43] |
+| 30 runs checkout, without | 71.462 [54.522–81.816] → 1:11 [0:55–1:22] | 1:11 | 1:11 [0:55–1:22] |
+| 30 runs fitting, with | 58.817 [40.158–86.491] → 0:59 [0:40–1:26] | 0:59 | 0:59 [0:40–1:26] |
+| 30 runs fitting, without | 119.316 [100.103–175.586] → 1:59 [1:40–2:56] | 1:59 | 1:59 [1:40–2:56] |
+| 30 runs served, with / without | 133 [127.5–138] / 120.5 [118–124.75] | 133 / 121 (tip only) | twin has no served spread |
+| Better in N of 30 (recounted from perSeed) | walkway 28 (2 level), checkout 29 (1 worse), fitting 30, served 30 | "28 of 30 runs better", "29 of 30 runs better, 1 worse", "All 30 runs better" ×2 | no tally |
+| Actions | 10:12 Sign to B, 13:36 Prepare for peak, 17:53 Reorganise queue | same 3 | 3 action marks on its timeline |
+
+- **Likely cause of the twin mismatch:** the twin's run ends at 30:02, not 30:00 (`src/state/store.ts:224-225` lets the last frame step up to 2 s past the end). That fits the +2 s on baseline time over capacity, and probably tips the checkout change to −40%. The twin is frozen, so this is not a dashboard fix.
+- **Rounding:** the served median of 120.5 shows as 121, but only in the strip's screen-reader label and tooltip. No visible first-load number has a rounding mismatch.
+- **Twin modes:** manual mode is the default and needs decisions, so I used Autopilot. The "30 runs" comparison took 65 s. The twin logged one console error: "<rect> attribute width: A negative value is not valid (-0.97)".
+
+**Dashboard measurements (both 1440 and 390)**
+- Visible words: 110, exactly at the limit.
+- Console errors: 0. Failed requests: 0.
+- Horizontal overflow at 390: none (scrollWidth 390 = clientWidth, no element past either edge).
+- Focusable controls without an accessible name: 0 of 19.
+- Keyboard: every control is reachable and has a visible 2 px blue outline. The tab order is Data, switcher, 4 strips, measure switch, chart, 3 action marks, 3 action rows, Watch this run.
+  - Measure switch: arrow keys change the measure.
+  - Action marks and rows: Enter lights the mark, the row and the tooltip.
+  - Data chip: Enter downloads `omniflow-surge.json`.
+  - Switcher: Enter opens it on the Dashboard tile and the left arrow moves to Store twin.
+- Switcher on the dashboard: exactly 2 tiles. "Store twin" leads to https://omniflow.m-naim.workers.dev/ and "Dashboard" (current) to https://omniflow.m-naim.workers.dev/dashboard/.
+- With surge.json blocked: the page says "The recorded runs did not load", shows a Data button and draws no charts.
+
+**Defects seen in the screenshots at full size**
+1. Live twin, `twin-switcher-desktop.png` and `twin-switcher-phone.png`: 6 tiles (Concourse, Store twin, Console, Camera evidence, Checkout analysis, Mobile trial). The live deploy does not have the two-display switcher, and https://omniflow.m-naim.workers.dev/dashboard/ returns 404, so the dashboard tile and the "Watch this run" round trip are broken live.
+2. Live twin at 390 (`twin-firstload-phone.png`, `twin-midrun-phone.png`, `twin-compare-phone.png`): the Compare and 5G chips overlap the brand card, the landing card runs off the right edge, the scoreboard header is cut off ("Pred… not meas…"), and the timeline is clipped on the right. Captured with mobile and touch emulation.
+3. Twin: the clock reads "30:02 / 30:00" at the end of the run (`twin-end.png` in the scratch folder).
+4. `dashboard-firstload-1280x720.png`: the chart's OmniFlow line, the time axis and "Watch this run" are below the fold (page height 891 on a 720 screen). The fit-to-screen layout only applies from a height of 760.
+5. `dashboard-firstload-1920x1080.png`: "Watch this run" floats about 160 px below the Inputs card, detached from the side column.
+6. All `dashboard-*` captures: the 30-run strips have no axis, scale or unit, and their medians and quartiles appear only on hover or focus. A judge cannot read "across 30 days" values without interacting.
+7. All `dashboard-*` captures: the hollow grey dots in the 30-run strips overlap into chains that read like "oooo" text.
+8. `dashboard-fullpage-phone.png`: the action marks are missing from the chart. Every resize re-creates the marks under the `is-late` class, so they replay the 700 ms-delayed pop and are invisible during and just after any resize (`dashboard.css:405`, `dashboard.js:291,313`).
+9. `dashboard-markfocus-desktop.png` and `dashboard-markfocus-phone.png`: the focus ring on the 10:12 mark covers the "10" time-axis label.
+10. Walkway chart, all sizes: the value axis title is "blocked", and the min:sec unit for "8:00" is not stated. The other measures label "people". The x-axis has no 0 label.
+11. `dashboard-failed-desktop.png` and `dashboard-failed-phone.png`: two Data controls (the chip and the button), and no way to the simulation except the switcher.
+12. Phone tab order: the measure switch sits under the chart on screen but receives focus before the chart.
+13. `dashboard-firstload-phone.png`: the chart and measure switch start below the fold, and the Fitting and Served cards have empty space above their divider.
+
+The chart agrees with the figures. At the end of each run (End key) it reads "30:00: with OmniFlow 1:38, without 7:03", and the crosshair values at 17:40 and 18:30 match the file series.
+
+The python server on 5342 is stopped and the dev server on 5273 was not touched. All outputs are in `E:/Ai/ainxt-research/omniflow/cook/sites/s03/`, 36 files including:
+- `sheet-dashboard.jpg`
+- `sheet-two-displays.jpg`
+- `dashboard-<state>-<desktop|phone>.png`
+- `dashboard-firstload-1280x720.png` and `dashboard-firstload-1920x1080.png`
+- `twin-<firstload|midrun|compare|switcher>-<desktop|phone>.png`
+
+Scripts and the twin's end-of-run captures (`twin-end*.png`, `twin.json`, `dash.json`) are in `E:/Ai/ainxt-research/omniflow/.tmp/scratch/sites/verify3/`.

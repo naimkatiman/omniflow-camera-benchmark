@@ -1,0 +1,69 @@
+﻿
+===== audit:duplicates (8991 chars) =====
+{
+ "duplicates": [
+  {
+   "what": "The with/without result panel. In the twin's Compare mode, Scoreboard.tsx shows Walkway blocked, Checkout wait and Fitting wait with the same icons, the same signed % change (dashboard.js copies verdictOf and changeText from Scoreboard.tsx) and a baseline figure against an OmniFlow figure. That is the dashboard's top row of figure cards in another layout. Compare is visible in twin-compare-desktop.png and stills/r04/S06.png (-77% 7:02 vs 1:38 ...).",
+   "keepOn": "dashboard",
+   "action": "Remove the Scoreboard from the twin's Compare mode (Hud.tsx:110). Compare keeps the two 3D stores side by side with the Baseline/OmniFlow name tags and the play bar. If a number is wanted there, use one line such as 'Result for the full run: Dashboard' that links to /dashboard/.",
+   "severity": "high"
+  },
+  {
+   "what": "The 30-run spread. The twin's Compare has a '30 runs' button (Scoreboard.tsx:136-145) that runs seeds 101-130 in a Web Worker for most of a minute, then draws a median tick and a middle-half line on each bar with a 'This run / 30 runs' key. The dashboard already shows the same 30 seeds (surge.json days.seeds 101-130) as dot strips with median, middle half and a 'N of 30 runs better' tally, and it loads instantly.",
+   "keepOn": "dashboard",
+   "action": "Remove the 30-runs button, the SpreadKey and the spread marks from the twin. The store.ts runMonteCarlo and the monteCarlo worker then become dead code and should go in the same pass.",
+   "severity": "high"
+  },
+  {
+   "what": "Shoppers served, baseline against OmniFlow. In the twin it is the 'More measures' row of the Compare scoreboard (Scoreboard.tsx:185-187). On the dashboard it is the fourth figure card (140 vs 121, +16%).",
+   "keepOn": "dashboard",
+   "action": "Drops out with the scoreboard. If Time over capacity and Staff-hours (the other two rows) are still wanted, move them to the dashboard. Otherwise drop them.",
+   "severity": "medium"
+  },
+  {
+   "what": "A 30-minute chart of people in the store, with action markers. The twin's Timeline draws the 'inside' series over 0-30 min with alert and action glyphs on a 10/20/30 min axis. The dashboard's run chart 'In store' tab draws the same series for both arms on the same axis with action markers (dashboard-measure-inside-desktop.png). The two dashboard lines nearly overlap, so this is the dashboard's least informative tab.",
+   "keepOn": "simulation",
+   "action": "Remove the 'In store' tab from the dashboard's measure switch (dashboard.js MEASURES). Keep Walkway, Checkout and Fitting, where the two arms actually differ. The twin keeps its timeline because it is also the scrubber.",
+   "severity": "medium"
+  },
+  {
+   "what": "Alert and action markers on a time axis. Twin: Timeline marks with an Alert/Action key in Compare. Dashboard: blue arrow marks on the run chart plus the Actions list (10:12 Zone A blocked / Sign to B, 13:36 Nearing capacity / Prepare for peak, 17:53 Queue blocks walkway / Reorganise queue).",
+   "keepOn": "both",
+   "action": "Both can stay, because the twin needs them to scrub and the dashboard needs them as the record. They must mark the same moment with the same glyph (see contradictions). Alert titles and action names already match because both come from the same copy, so leave those alone.",
+   "severity": "low"
+  },
+  {
+   "what": "The planned-arrivals curve. The twin's timeline backdrop draws the arrival profile (solid in the past, dashed ahead). The dashboard's Inputs panel shows 'Arrivals /min' as a sparkline of the same shape with peak 15.",
+   "keepOn": "both",
+   "action": "No change needed. On the twin it is unlabelled context behind the scrubber, and on the dashboard it is the labelled input. Removing either costs more than it saves.",
+   "severity": "low"
+  },
+  {
+   "what": "The headline numbers. The twin's bottom-right Headline (Walkway blocked, Checkout wait, Served, with footprints, hourglass and bag icons) uses the same labels and icons as dashboard cards 1, 2 and 4. It is a live running total of one arm, not the with/without record, so it falls under the 'live vs finished' exception.",
+   "keepOn": "both",
+   "action": "Keep it as the live tally. Only align the label: 'Served' should become 'Shoppers served'.",
+   "severity": "low"
+  }
+ ],
+ "contradictions": [
+  "'With OmniFlow' is not the run the twin plays. scripts/record-surge.mjs:94 records the dashboard's OmniFlow arm with policy 'omniflow' (autopilot). The twin starts in Manual (src/state/store.ts:141 autopilot: false), and the dashboard's 'Watch this run' button (public/dashboard/index.html:63) links to the bare twin URL with no autopilot flag. A judge who clicks it plays seed 7 in Manual, so their Headline and Compare at 30:00 will not read the dashboard's 1:38 / 0:38 / 1:35 / 140 unless they happen to make the same calls. This is the most important contradiction.",
+  "Different names for the two arms. Twin: 'Baseline' and 'OmniFlow' (Scoreboard legend and More measures table headers, ArmNames tags over the 3D stores, twin-compare-desktop.png). Dashboard: 'Without OmniFlow' and 'With OmniFlow' (legend, tooltips, card aria-labels).",
+  "The same action is placed at different times. The dashboard draws each action's blue 'active' arrow and lists it at the decision time decidedS: 10:12, 13:36, 17:53 (dashboard.js:291-294, 401). The twin's timeline draws the same blue arrow, keyed 'Action', at actionedAtS (Timeline.tsx:60), which surge.json puts at 10:32, 14:31 and 18:37. Same glyph, 20 to 55 s apart.",
+  "Shoppers served has two names. The twin Headline says 'Served' (Headline.tsx:36). The dashboard card says 'Shoppers served', and so does the twin's own More measures row.",
+  "The queues have different names. The twin calls them 'Checkout queue' and 'Fitting queue' (copy.ts METRIC, the receipts, PayDevice 'Queue'). The dashboard's chart tooltips call them 'Checkout line' and 'Fitting line' (dashboard.js:41-42), and its tabs just 'Checkout' and 'Fitting'.",
+  "The simulated status has two labels. The twin's Compare scoreboard adds a second pill, 'Simulated', plus 'Predicted, not measured' (Scoreboard.tsx:121,135). Both pages' brand pill says 'Simulation', and surge.json says 'Simulated, not measured'.",
+  "The simulation display has three names. The owner calls it 'the simulation'. The twin's brand, tab title and switcher tile say 'Store twin' (copy.ts:13, omniflow-switch.js:17). The dashboard's button says 'Watch this run'.",
+  "The Compare still disagrees with the dashboard's numbers. stills/r04/S06.png is an older build: its brand card has no page name, and it was captured at 25:00 on autopilot. It shows Checkout wait -42% (1:12 vs 0:42), Fitting wait -23% (2:08 vs 1:38) and Walkway blocked 7:02 vs 1:38. The dashboard's finished run shows -39% (1:03 vs 0:38), -46% (2:56 vs 1:35) and 7:03 vs 1:38. The waits are mid-run against final, so on their own they do not count. The walkway figure does: walkway blocked stops rising before 20:00 on the dashboard chart, so 7:02 against 7:03 points to a still that predates the current engine or recording. Do not show S06 next to the dashboard."
+ ],
+ "withinDashboard": [
+  "The run count is printed 4 times, once per card: '28 of 30 runs better', '29 of 30 runs better, 1 worse', 'All 30 runs better', 'All 30 runs better'. 'All 30 runs better' appears twice word for word (Fitting wait and Shoppers served).",
+  "The run length '30 min' appears twice: in the brand card ('30 min, seed 7') and as the chart's last axis label ('30 min').",
+  "The with/without key is shown 9 times. Once as the page legend under the lede ('Without OmniFlow / With OmniFlow'), then again in each of the 4 figure cards, twice per card (beside the big and small values, and at the start of the strip rows).",
+  "The three actions appear twice. The Actions list and the chart's markers carry the same time, alert and action, and the marker tooltip repeats them word for word ('10:12 Zone A blocked / Sign to B', plus 'In effect 10:32, cleared 20:34').",
+  "The figure-card values come back as the plotted end values of the run chart. On the Walkway tab the lines level off at 1:38 and 7:03, which is what the crosshair tooltip reads out. Only visible on hover.",
+  "'The same in both runs' is said three times: the lede 'Same sale surge, shoppers and staff', the Staff tooltip 'The same people in both runs', and the Arrivals tooltip '...the same in both runs'.",
+  "Two controls go to the same URL (https://omniflow.m-naim.workers.dev/): the 'Watch this run' button and the switcher's 'Store twin' tile.",
+  "'Checkout' and 'Fitting' each name two different quantities on the same page. On the figure cards they are waits (Checkout wait 0:38, Fitting wait 1:35). On the chart tabs they are queue lengths in people.",
+  "The 'Data' download appears twice in the markup: the header chip and the failure card's button (index.html:26 and 68). Only one shows at a time, so it is low priority."
+ ]
+}

@@ -253,7 +253,8 @@ export function marker(options = {}) {
     if (target === null || memo.shown === null || o.digits > 0 || still()) { memo.shown = target; showCount(target); return }
     let last = performance.now()
     const step = (now) => {
-      const dt = Math.min(0.1, (now - last) / 1000)
+      // A frame's timestamp is when the frame began, which can be before the call that started this tick.
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
       last = now
       memo.shown += (target - memo.shown) * (1 - Math.exp(-9 * dt))
       if (Math.abs(target - memo.shown) < 0.5) { memo.shown = target; showCount(target); return }

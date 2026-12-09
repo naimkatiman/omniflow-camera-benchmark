@@ -21,6 +21,12 @@
   --fs-act: 15px;
   --side: 300px;
   --pip: 8px;
+  --fs-chip: 14px;
+  --fs-card-title: 17px;
+  --fs-ev: 15px;
+  --fs-stat: 36px;
+  /* How much of the evidence band shows under the first screen: its heading, so a judge sees there is more. */
+  --peek: 42px;
 }
 @media (min-width: 1361px) and (min-height: 820px) {
   :root {
@@ -29,6 +35,7 @@
     --fs-small: 24px;
     --fs-act: 16px;
     --side: 320px;
+    --fs-chip: 15px;
   }
 }
 @media (min-width: 1700px) and (min-height: 1000px) {
@@ -44,6 +51,11 @@
     --fs-act: 19px;
     --side: 420px;
     --pip: 10px;
+    --fs-chip: 17px;
+    --fs-card-title: 20px;
+    --fs-ev: 17px;
+    --fs-stat: 44px;
+    --peek: 52px;
   }
 }
 /* A projector at 1280x720: the same page a little tighter, so nothing falls below the fold. */
@@ -75,26 +87,33 @@
   grid-template-columns: minmax(0, 1fr) var(--side);
   grid-template-areas:
     'answer answer'
-    'same same'
+    'proof proof'
     'figs figs'
     'run side';
   grid-template-rows: auto auto auto minmax(0, 1fr);
   gap: var(--gap);
   padding: calc(var(--gap) + 6px) var(--m) var(--m);
 }
-/* A desktop window: the whole page on one screen, the chart taking what is left. */
+/* A desktop window: the run on one screen, the chart taking what is left, and the evidence heading under it. */
 @media (min-width: 1001px) {
   .db {
-    height: calc(100vh - var(--m) - var(--bar));
-    min-height: 600px;
+    height: calc(100vh - var(--m) - var(--bar) - var(--peek));
+    min-height: 580px;
   }
 }
-body[data-state='loading'] .db > * {
+body[data-state='loading'] .db > *,
+body[data-state='loading'] .ev {
   visibility: hidden;
 }
 body[data-state='failed'] .db > :not(.db-fail),
-body[data-state='failed'] .db-data {
+body[data-state='failed'] .db-data,
+body[data-state='failed'] .ev {
   display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 /* ------------------------------------------------------------------ the answer and what was held the same */
@@ -113,21 +132,68 @@ body[data-state='failed'] .db-data {
   color: var(--ink-soft);
   font-weight: 600;
 }
-.db-same {
-  grid-area: same;
-  margin: -2px 0 4px;
-  padding: 0 2px;
-  font-size: var(--fs-same);
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--ink-soft);
+/*
+ * The three proof chips, in the place of round 2's "same in both runs" line: one per judging criterion the run
+ * alone cannot show, each a link to its card below. The tag carries provenance as everywhere on OmniFlow: solid
+ * ink is measured (the camera test on real footage), a dashed outline is simulated, as the Simulation pill.
+ */
+.db-proof {
+  grid-area: proof;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: -2px 0 2px;
 }
-.db-same b {
-  font-weight: 700;
+.db-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 5px 12px 5px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(20, 23, 28, 0.05);
   color: var(--ink);
+  font-size: var(--fs-chip);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
 }
-.db-same__lead {
-  font-weight: 700;
+.db-chip:hover {
+  border-color: var(--system);
+  box-shadow: 0 0 0 1px var(--system), 0 1px 2px rgba(20, 23, 28, 0.05);
+}
+.db-chip:focus-visible {
+  outline: 2px solid var(--system);
+  outline-offset: 2px;
+}
+.db-chip__go {
+  width: 15px;
+  height: 15px;
+  color: var(--system);
+}
+.ev-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.ev-tag--measured {
+  background: var(--ink);
+  color: var(--card);
+}
+.ev-tag--sim {
+  border: 1.5px dashed var(--ink-faint);
   color: var(--ink);
 }
 
@@ -140,17 +206,16 @@ body[data-state='failed'] .db-data {
   min-width: 0;
   margin: 0;
 }
+/* "This run": a plain label in sentence case over the cards and on the chart, against "30 other runs" under the pips. */
 .db-eyebrow,
 .db-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-name);
   font-weight: 700;
-  line-height: 16px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  line-height: 18px;
   color: var(--ink);
 }
 .db-eyebrow {
@@ -517,6 +582,7 @@ body[data-state='failed'] .db-data {
   border: 0;
   border-radius: 50%;
   background: none;
+  font-family: var(--font);
   cursor: pointer;
   pointer-events: auto;
   outline: none;
@@ -573,7 +639,7 @@ body[data-state='failed'] .db-data {
   line-height: 1.25;
 }
 .db-acts__list {
-  --act-gap: clamp(2px, 4.4vh - 14px, 40px);
+  --act-gap: clamp(2px, 4.4vh - 27px, 40px);
   display: flex;
   flex-direction: column;
   gap: var(--act-gap);
@@ -808,6 +874,380 @@ body[data-state='failed'] .db {
   background: color-mix(in srgb, var(--ink-faint) 85%, var(--card));
 }
 
+/* ------------------------------------------------------------------ the evidence band, under the first screen */
+.ev {
+  padding: 0 var(--m) var(--m);
+}
+.ev__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--peek);
+  margin: 0;
+  padding: 0 2px 4px;
+  font-size: var(--fs-card-title);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.ev__head .of-ico {
+  color: var(--system);
+}
+/* The heading's rule runs the width of the page: the first screen ends here and the evidence begins. */
+.ev__head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin-left: 8px;
+  background: var(--line);
+}
+.ev__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 0.95fr);
+  gap: var(--gap);
+  align-items: stretch;
+}
+.ev-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: var(--pad) calc(var(--pad) + 2px);
+  scroll-margin-top: 16px;
+}
+.ev-card:target {
+  border-color: var(--system);
+  box-shadow: inset 0 0 0 1px var(--system), var(--shadow-card);
+}
+.ev-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ev-card__title {
+  margin: 0;
+  font-size: var(--fs-card-title);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.ev-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.ev-spec {
+  margin: -6px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-stat {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  border-radius: 8px;
+  outline-offset: 4px;
+}
+.ev-stat__big {
+  font-size: var(--fs-stat);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.ev-stat__label {
+  font-size: var(--fs-ev);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-say {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--fs-ev);
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+/* A short piece of the busy zone's hatched bar: the line is about that bar, and it must not read as a checkbox. */
+.ev-say__mark {
+  flex: none;
+  width: 20px;
+  height: 10px;
+  margin-top: 0.4em;
+  border-radius: 0 4px 4px 0;
+  background: var(--hatch), color-mix(in srgb, var(--uncertain) 18%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--uncertain);
+}
+.ev-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ev-credit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.ev-go {
+  font-size: var(--fs-ev);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ev-go::after {
+  content: ' \2197';
+}
+.ev-go:hover {
+  text-decoration: underline;
+}
+
+/* Bars: one track each, drawn to scale; the value at the tip, one number. */
+.ev-bars,
+.ev-pairs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ev-bars__head {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.2em;
+  align-items: center;
+  column-gap: 10px;
+  border-radius: 6px;
+  outline-offset: 3px;
+}
+.ev-bars .ev-bar {
+  grid-template-columns: 6.6em minmax(0, 1fr) 2.4em;
+  row-gap: 2px;
+}
+.ev-bar__name {
+  font-size: var(--fs-ev);
+  font-weight: 700;
+}
+.ev-bar__track {
+  position: relative;
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--line) 55%, var(--card));
+}
+.ev-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--system);
+}
+.ev-bar__fill.is-uncertain {
+  background: var(--hatch), color-mix(in srgb, var(--uncertain) 40%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--uncertain);
+}
+.ev-bar__fill.is-base {
+  background: var(--base);
+}
+.ev-bar__val {
+  font-size: var(--fs-ev);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ev-bar__note {
+  grid-column: 2 / -1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-bar.is-weak .ev-bar__note {
+  color: var(--ink);
+}
+
+/* The link table: each simulated profile, how old its counts get at worst, and the run's walkway figure on it. */
+.ev-links {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-ev);
+}
+.ev-links th,
+.ev-links td {
+  padding: 7px 0;
+  text-align: left;
+  vertical-align: middle;
+}
+.ev-links thead th {
+  padding-top: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+}
+.ev-links tbody tr {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, var(--card));
+  outline-offset: -2px;
+}
+.ev-links tbody tr.is-outage {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+.ev-links__name {
+  display: block;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ev-links__note {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+th.ev-links__age,
+td.ev-links__age {
+  width: 42%;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.ev-links__walk {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ev-links__walk.is-worse {
+  color: var(--worse-ink);
+}
+.ev-links__walk .db-pipmark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 2px 0;
+  vertical-align: middle;
+}
+.ev-links tfoot td {
+  padding: 2px 0 0;
+}
+.ev-ticks {
+  position: relative;
+  display: block;
+  height: 18px;
+  margin-right: calc(3.2em + 10px);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-ticks span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+.ev-ticks span:first-child {
+  transform: none;
+}
+.ev-ticks span:last-child {
+  transform: translateX(-100%);
+}
+
+/* The benefit: paired bars with a key, then the data sent as two squares, area to scale. */
+.ev-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-key .db-swatch + .db-swatch,
+.ev-key .db-swatch:not(:first-child) {
+  margin-left: 10px;
+}
+.ev-pair {
+  display: grid;
+  gap: 4px;
+}
+.ev-pair__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ev-bar--omni .ev-bar__track,
+.ev-bar--base .ev-bar__track {
+  height: 10px;
+}
+.db-swatch--video {
+  background: color-mix(in srgb, var(--ink-faint) 45%, var(--card));
+}
+.ev-data {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 14px;
+  border-radius: 8px;
+  outline-offset: 4px;
+}
+.ev-data .db-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.ev-sq {
+  position: relative;
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink-faint) 32%, var(--card));
+}
+.ev-sq__counts {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  min-width: 3px;
+  min-height: 3px;
+  border-radius: 1px;
+  background: var(--system);
+}
+.ev-data__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.ev-data__big {
+  font-size: var(--fs-card-title);
+  font-weight: 700;
+  color: var(--ink);
+}
+.ev-data__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ev-data__row b {
+  font-weight: 700;
+  color: var(--ink);
+}
+.db-tip__line {
+  white-space: nowrap;
+}
+
 /* ------------------------------------------------------------------ narrower windows */
 @media (max-width: 1180px) {
   :root {
@@ -818,7 +1258,7 @@ body[data-state='failed'] .db {
 @media (max-width: 1000px) {
   .db {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'answer' 'same' 'figs' 'run' 'side';
+    grid-template-areas: 'answer' 'proof' 'figs' 'run' 'side';
     grid-template-rows: none;
   }
   .db-figs__grid {
@@ -826,6 +1266,13 @@ body[data-state='failed'] .db {
   }
   .db-run {
     height: 400px;
+  }
+  .ev__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ev__head {
+    height: auto;
+    padding: 4px 2px 12px;
   }
 }
 
@@ -885,11 +1332,40 @@ body[data-state='failed'] .db {
   .db-acts__list {
     --act-gap: 4px;
   }
+  /* The chips stack in their own rows, full width, so none hides off the edge. */
+  .db-proof {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .db-chip {
+    border-radius: 18px;
+  }
+  .db-chip__text {
+    flex: 1;
+  }
+  .ev {
+    padding: 0 var(--m) var(--m);
+  }
+  .ev-card {
+    padding: 14px 12px;
+  }
 }
 
 @media (max-height: 760px) and (min-width: 1001px) {
+  :root {
+    --peek: 38px;
+    --fs-chg: 15px;
+  }
   .db {
     padding-top: var(--gap);
+  }
+  .db-chip {
+    min-height: 32px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  .db-fig__chg {
+    padding: 3px 8px;
   }
   .db-fig__vals {
     margin-top: 6px;
@@ -899,8 +1375,8 @@ body[data-state='failed'] .db {
     padding-top: 8px;
   }
   .db-act {
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding-top: 4px;
+    padding-bottom: 4px;
   }
   /* Short screens: the time moves to the end of the alert's line. */
   .db-act__body {

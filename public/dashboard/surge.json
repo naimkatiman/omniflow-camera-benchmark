@@ -123,7 +123,197 @@
           "word": null
         }
       }
-    ]
+    ],
+    "walkwayRule": "queue_in_walkway_10s",
+    "openAtS": 1037
+  },
+  "links": {
+    "about": "The OmniFlow arm of this seed on each simulated link profile of the engine (src/sim/layout.ts LINK_PROFILES), read at every fixed step. Each profile's figures and provenance are the engine's own settings, not measurements.",
+    "main": "5g",
+    "stepS": 0.25,
+    "videoMbpsPerCamera": 2,
+    "profiles": [
+      {
+        "id": "5g",
+        "label": "5G",
+        "rttMs": 31,
+        "jitterMs": 6,
+        "lossPct": 0,
+        "upMbps": 34,
+        "provenance": "illustrative assumption",
+        "metrics": {
+          "walkwayBlockedS": 97.5,
+          "avgPayWaitS": 38.207,
+          "avgFitWaitS": 95.091,
+          "served": 140
+        },
+        "ageS": {
+          "typical": 0.375,
+          "worst": 0.75
+        },
+        "walkwayAlert": {
+          "raisedS": 1067,
+          "actionedS": 1117,
+          "action": "reorganise_queue",
+          "withheld": false
+        },
+        "messagesSent": 14400,
+        "messagesLost": 0,
+        "bytesSent": 2880000,
+        "bytesVideoEquivalent": 2250000000
+      },
+      {
+        "id": "4g",
+        "label": "4G",
+        "rttMs": 85,
+        "jitterMs": 20,
+        "lossPct": 0.5,
+        "upMbps": 9,
+        "provenance": "sitespeed throttle convention",
+        "metrics": {
+          "walkwayBlockedS": 97.5,
+          "avgPayWaitS": 38.207,
+          "avgFitWaitS": 95.091,
+          "served": 140
+        },
+        "ageS": {
+          "typical": 0.5,
+          "worst": 1.75
+        },
+        "walkwayAlert": {
+          "raisedS": 1067,
+          "actionedS": 1117,
+          "action": "reorganise_queue",
+          "withheld": false
+        },
+        "messagesSent": 14400,
+        "messagesLost": 96,
+        "bytesSent": 2880000,
+        "bytesVideoEquivalent": 2250000000
+      },
+      {
+        "id": "poor4g",
+        "label": "Poor 4G",
+        "rttMs": 150,
+        "jitterMs": 60,
+        "lossPct": 2,
+        "upMbps": 0.75,
+        "provenance": "Lighthouse mobile preset",
+        "metrics": {
+          "walkwayBlockedS": 97.5,
+          "avgPayWaitS": 38.207,
+          "avgFitWaitS": 95.091,
+          "served": 140
+        },
+        "ageS": {
+          "typical": 0.5,
+          "worst": 2.75
+        },
+        "walkwayAlert": {
+          "raisedS": 1067,
+          "actionedS": 1117,
+          "action": "reorganise_queue",
+          "withheld": false
+        },
+        "messagesSent": 14400,
+        "messagesLost": 294,
+        "bytesSent": 2880000,
+        "bytesVideoEquivalent": 2250000000
+      },
+      {
+        "id": "wifi",
+        "label": "Busy Wi-Fi",
+        "rttMs": 250,
+        "jitterMs": 150,
+        "lossPct": 3,
+        "upMbps": 1,
+        "provenance": "illustrative assumption",
+        "metrics": {
+          "walkwayBlockedS": 98.5,
+          "avgPayWaitS": 37.729,
+          "avgFitWaitS": 96.614,
+          "served": 140
+        },
+        "ageS": {
+          "typical": 0.75,
+          "worst": 3
+        },
+        "walkwayAlert": {
+          "raisedS": 1035,
+          "actionedS": 1118,
+          "action": "reorganise_queue",
+          "withheld": false
+        },
+        "messagesSent": 14400,
+        "messagesLost": 446,
+        "bytesSent": 2880000,
+        "bytesVideoEquivalent": 2250000000
+      }
+    ],
+    "outage": {
+      "profile": "5g",
+      "fromS": 1037,
+      "forS": 10,
+      "metrics": {
+        "walkwayBlockedS": 101.5,
+        "avgPayWaitS": 37.895,
+        "avgFitWaitS": 97.682,
+        "served": 140
+      },
+      "ageS": {
+        "typical": 0.5,
+        "worst": 9.75
+      },
+      "walkwayAlert": {
+        "raisedS": 1071,
+        "actionedS": 1121,
+        "action": "reorganise_queue",
+        "withheld": false
+      },
+      "messagesSent": 14400,
+      "messagesLost": 0,
+      "bytesSent": 2880000,
+      "bytesVideoEquivalent": 2250000000,
+      "backfillS": 1
+    }
+  },
+  "camera": {
+    "source": "public/analysis/results.json",
+    "code": "scripts/retail_analysis/camera.py",
+    "clip": "EnterExitCrossingPaths1cor",
+    "credit": "EC Funded CAVIAR project/IST 2001 37540",
+    "sourceUrl": "https://groups.inf.ed.ac.uk/vision/DATASETS/CAVIAR/CAVIARDATA1/",
+    "frames": 383,
+    "fps": 25,
+    "labelledCrossings": 2,
+    "predictedCrossings": 2,
+    "matchedCrossings": 2,
+    "matchToleranceFrames": 5,
+    "zones": {
+      "left": {
+        "exactFrames": 39,
+        "meanError": 1.269,
+        "labelledPersonFrames": 1183,
+        "predictedPersonFrames": 1665
+      },
+      "right": {
+        "exactFrames": 335,
+        "meanError": 0.125,
+        "labelledPersonFrames": 202,
+        "predictedPersonFrames": 154
+      }
+    },
+    "caveat": "One tracker ID covered crossings by different labelled people.",
+    "detector": {
+      "name": "RFDETRNano",
+      "package": "rfdetr",
+      "version": "1.13.0"
+    },
+    "tracker": {
+      "name": "ByteTrackTracker",
+      "package": "trackers",
+      "version": "2.7.0"
+    }
   },
   "days": {
     "seeds": [101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130],

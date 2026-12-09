@@ -1,7 +1,7 @@
 /*
- * <omniflow-switch current="concourse|twin|console|evidence|analysis|trial">
+ * <omniflow-switch current="twin|dashboard">
  *
- * The one piece of navigation every OmniFlow page shares: a square button with a grid icon that opens six tiles,
+ * The one piece of navigation every OmniFlow page shares: a square button with a grid icon that opens the tiles,
  * one for each page, icon over label, the current page marked. On a phone the tiles rise as a bottom sheet.
  * Keyboard: Enter or Space opens, the arrow keys move, Home and End jump, Escape closes and focus returns to the button.
  *
@@ -13,13 +13,6 @@
 
 const PAGES = [
   {
-    key: 'concourse',
-    label: 'Concourse',
-    href: 'https://omniflow.m-naim.workers.dev/concourse/',
-    // lucide: landmark
-    icon: '<path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>',
-  },
-  {
     key: 'twin',
     label: 'Store twin',
     href: 'https://omniflow.m-naim.workers.dev/',
@@ -27,39 +20,18 @@ const PAGES = [
     icon: '<path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/>',
   },
   {
-    key: 'console',
-    label: 'Console',
-    href: 'https://omniflow.m-naim.workers.dev/concourse/console',
-    // lucide: monitor
-    icon: '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
-  },
-  {
-    key: 'evidence',
-    label: 'Camera evidence',
-    href: 'https://omniflow.m-naim.workers.dev/concourse/benchmark',
-    // lucide: camera
-    icon: '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
-  },
-  {
-    key: 'analysis',
-    label: 'Checkout analysis',
-    href: 'https://omniflow.m-naim.workers.dev/analysis/',
-    // lucide: chart-column
-    icon: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
-  },
-  {
-    key: 'trial',
-    label: 'Mobile trial',
-    href: 'https://omniflow.m-naim.workers.dev/trial/',
-    // lucide: smartphone
-    icon: '<rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/>',
+    key: 'dashboard',
+    label: 'Dashboard',
+    href: 'https://omniflow.m-naim.workers.dev/dashboard/',
+    // lucide: gauge
+    icon: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
   },
 ]
 
 // lucide: layout-grid
 const GRID_ICON = '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>'
 
-const COLUMNS = 3
+const COLUMNS = Math.min(3, PAGES.length)
 const SHEET_QUERY = '(max-width: 600px)'
 const EDGE = 8
 
@@ -161,7 +133,7 @@ svg {
 }
 .panel {
   display: grid;
-  grid-template-columns: repeat(3, 120px);
+  grid-template-columns: repeat(${COLUMNS}, 120px);
   gap: 4px;
   padding: 8px;
   /* Set here as well as on the host: a host page's own rules can reach the host element, never this panel. */
@@ -250,7 +222,7 @@ svg {
     left: 0;
     right: 0;
     bottom: 0;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(${COLUMNS}, minmax(0, 1fr));
     padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
     border-width: 1px 0 0;
     border-radius: 16px 16px 0 0;

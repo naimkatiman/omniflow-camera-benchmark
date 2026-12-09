@@ -29,6 +29,8 @@ const MONTE_CARLO_SEEDS = Array.from({ length: 30 }, (_, i) => 101 + i)
 const params = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
 const useFixture = params.get('fixture') === '1'
 const DEFAULT_SEED = Number(params.get('seed') ?? 7)
+/** ?autopilot=1 opens the run with OmniFlow deciding, the run the dashboard records. */
+const DEFAULT_AUTOPILOT = params.get('autopilot') === '1'
 
 interface Live { main: Sim | null; shadow: Sim | null; mainSnap: Snapshot; shadowSnap: Snapshot; lastUiPush: number }
 
@@ -138,7 +140,7 @@ export const useApp = create<AppState>((set, get) => {
     shadowSnap: initial ?? fixtureSnapshot(),
     playing: !useFixture && (params.has('shot') || params.has('autostart')),
     speed: 10,
-    autopilot: false,
+    autopilot: DEFAULT_AUTOPILOT,
     compare: false,
     stage: null,
     theme: 'cny',
@@ -222,7 +224,8 @@ export const useApp = create<AppState>((set, get) => {
       const l = ensureLive()
       const s = get()
       if (l.main && l.shadow && s.playing && l.main.timeS < l.main.config.durationS) {
-        const dt = Math.min(wallDtS * s.speed, MAX_SIM_STEP_PER_FRAME_S)
+        // Never past the end: step() runs whole engine steps no later than timeS + dt, so the run stops at durationS as runTo does.
+        const dt = Math.min(wallDtS * s.speed, MAX_SIM_STEP_PER_FRAME_S, l.main.config.durationS - l.main.timeS)
         l.main.step(dt)
         l.shadow.step(dt)
         l.mainSnap = l.main.snapshot()

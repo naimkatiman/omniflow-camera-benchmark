@@ -1,0 +1,58 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { runComparison } from '../sim'
+
+/** The store reads the address once, when its module loads, so each case loads a fresh copy behind its own address. */
+async function loadStore(search: string): Promise<typeof import('./store')> {
+  vi.resetModules()
+  vi.stubGlobal('window', { location: { search } })
+  return import('./store')
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('advance', () => {
+  it('stops both stores at the end of the run, with the figures of the full engine run', async () => {
+    const { useApp, liveSnapshot } = await loadStore('?seed=7')
+    const app = useApp.getState()
+    app.setAutopilot(true)
+    app.reset() // rebuilt with autopilot on, so the main store runs the OmniFlow policy from the first second
+    app.setSpeed(60)
+    app.setPlaying(true)
+    // Uneven frames, as a browser gives them: at 60x each one asks for somewhat under the 2 s cap.
+    const frames = [1 / 30, 1 / 32, 1 / 29, 1 / 31]
+    for (let i = 0, last = -1; liveSnapshot('main').timeS !== last; i++) {
+      last = liveSnapshot('main').timeS
+      useApp.getState().advance(frames[i % frames.length])
+    }
+    const main = liveSnapshot('main')
+    const shadow = liveSnapshot('shadow')
+    expect(main.timeS).toBe(main.durationS)
+    expect(shadow.timeS).toBe(shadow.durationS)
+    const engine = runComparison(7)
+    expect(main.metrics).toEqual(engine.omniflow.metrics)
+    expect(shadow.metrics).toEqual(engine.baseline.metrics)
+  })
+})
+
+describe('address', () => {
+  it('opens on autopilot, running the OmniFlow policy, with ?autopilot=1', async () => {
+    const { useApp, liveSnapshot } = await loadStore('?autopilot=1&autostart=1')
+    const s = useApp.getState()
+    expect(s.autopilot).toBe(true)
+    expect(s.started).toBe(true)
+    expect(s.playing).toBe(true)
+    expect(liveSnapshot('main').policy).toBe('omniflow')
+    expect(liveSnapshot('shadow').policy).toBe('baseline')
+  })
+
+  it('opens on manual, not started, with no address options', async () => {
+    const { useApp, liveSnapshot } = await loadStore('')
+    const s = useApp.getState()
+    expect(s.autopilot).toBe(false)
+    expect(s.started).toBe(false)
+    expect(s.playing).toBe(false)
+    expect(liveSnapshot('main').policy).toBe('manual')
+  })
+})

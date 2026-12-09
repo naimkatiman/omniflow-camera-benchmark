@@ -85,7 +85,8 @@
         display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between;
         padding: 0 clamp(12px, 2.4vw, 32px) clamp(12px, 2vw, 22px);
       }
-      .note { margin: 0; color: var(--ink-soft); font-size: 14px; }
+      /* The note wraps before the links drop to a row of their own, which would take height from the video. */
+      .note { margin: 0; color: var(--ink-soft); font-size: 14px; flex: 1 1 320px; min-width: 0; }
       .links { display: flex; gap: 10px; flex-wrap: wrap; }
       .links a {
         color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px;

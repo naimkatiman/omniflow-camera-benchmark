@@ -31,6 +31,8 @@ const useFixture = params.get('fixture') === '1'
 const DEFAULT_SEED = Number(params.get('seed') ?? 7)
 /** ?autopilot=1 opens the run with OmniFlow deciding, the run the dashboard records. */
 const DEFAULT_AUTOPILOT = params.get('autopilot') === '1'
+/** ?at=1040 opens the run at that simulated second (the dashboard's button opens it just before an alert). Anything that is not a time means the start. */
+const START_AT_S = Math.max(0, Number(params.get('at')) || 0)
 
 interface Live { main: Sim | null; shadow: Sim | null; mainSnap: Snapshot; shadowSnap: Snapshot; lastUiPush: number }
 
@@ -50,11 +52,24 @@ function makeLive(seed: number, autopilot: boolean, link: LinkProfileId, spillTh
   return { main, shadow, mainSnap: main.snapshot(), shadowSnap: shadow.snapshot(), lastUiPush: 0 }
 }
 
+/** The first run of a page load can open part-way through: both stores catch up with the engine deciding, as seek does. Reset starts at zero. */
+function openAt(l: Live, timeS: number, autopilot: boolean): void {
+  if (!l.main || !l.shadow || timeS <= 0) return
+  const to = Math.min(timeS, l.main.config.durationS)
+  l.main.setPolicy('omniflow')
+  l.main.runTo(to)
+  l.shadow.runTo(to)
+  l.main.setPolicy(autopilot ? 'omniflow' : 'manual')
+  l.mainSnap = l.main.snapshot()
+  l.shadowSnap = l.shadow.snapshot()
+}
+
 let live: Live | null = null
 function ensureLive(): Live {
   if (!live) {
     const s = useApp.getState()
     live = makeLive(s.seed, s.autopilot, s.link, s.spillThreshold, s.stage)
+    openAt(live, START_AT_S, s.autopilot)
   }
   return live
 }

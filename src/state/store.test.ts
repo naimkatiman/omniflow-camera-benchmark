@@ -47,6 +47,31 @@ describe('address', () => {
     expect(liveSnapshot('shadow').policy).toBe('baseline')
   })
 
+  it('opens part-way through the recorded run with ?at=, and still ends on the full run\'s figures', async () => {
+    const { useApp, liveSnapshot } = await loadStore('?autopilot=1&autostart=1&at=1040')
+    expect(liveSnapshot('main').timeS).toBe(1040)
+    expect(liveSnapshot('shadow').timeS).toBe(1040)
+    expect(liveSnapshot('main').policy).toBe('omniflow')
+    useApp.getState().setSpeed(60)
+    for (let last = -1; liveSnapshot('main').timeS !== last;) {
+      last = liveSnapshot('main').timeS
+      useApp.getState().advance(1 / 30)
+    }
+    const engine = runComparison(7)
+    expect(liveSnapshot('main').metrics).toEqual(engine.omniflow.metrics)
+    expect(liveSnapshot('shadow').metrics).toEqual(engine.baseline.metrics)
+    // Reset means the start of the run, not the address's moment.
+    useApp.getState().reset()
+    expect(liveSnapshot('main').timeS).toBe(0)
+  })
+
+  it('ignores an ?at= that is not a time and caps one past the end', async () => {
+    const odd = await loadStore('?at=soon')
+    expect(odd.liveSnapshot('main').timeS).toBe(0)
+    const late = await loadStore('?at=99999')
+    expect(late.liveSnapshot('main').timeS).toBe(late.liveSnapshot('main').durationS)
+  })
+
   it('opens on manual, not started, with no address options', async () => {
     const { useApp, liveSnapshot } = await loadStore('')
     const s = useApp.getState()

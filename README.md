@@ -1,4 +1,59 @@
-# OmniFlow visitor flow
+# OmniFlow AI
+
+[![OmniFlow AI demo: a festive sale in a 3D store twin, a checkout queue spilling into the walkway, the alert to staff and the results dashboard](docs/demo/omniflow-demo.gif)](https://omniflow-deck.m-naim.workers.dev/demo/)
+
+**[Watch the 29-second demo with sound](https://omniflow-deck.m-naim.workers.dev/demo/)** · [Store twin](https://omniflow.m-naim.workers.dev/) · [Dashboard](https://omniflow.m-naim.workers.dev/dashboard/) · [Pitch deck](https://omniflow-deck.m-naim.workers.dev/)
+
+OmniFlow AI spots a checkout queue spilling into a store's main walkway during a festive sale and tells floor staff what to do about it. Team 12, Space Canai, built it for AI NXT 2026, Challenge 01 (Intelligent Visitor Flow and Space Utilisation).
+
+## How it works
+
+1. **Count.** Cameras count people in each zone on a computer inside the store. Only the counts leave the store. No video frames are stored.
+2. **Forecast.** The counts feed a five-minute forecast of each queue. An alert needs two or more people queuing in the walkway for 10 seconds, so someone walking past does not raise one.
+3. **Compare.** For each alert, OmniFlow plays the next five minutes forward under each possible action (re-lay the queue, open another counter, do nothing) and recommends the one that clears the walkway soonest.
+4. **Act.** The recommendation goes to a staff phone. When the counts are too old to trust, OmniFlow withholds the recommendation and asks for someone to look first.
+
+## Try it
+
+| Page | What you can do there |
+|---|---|
+| [Store twin](https://omniflow.m-naim.workers.dev/) | Run a 30-minute festive surge in a 3D store, jump to the peak spill, accept an alert on the staff phone, switch the network link, compare the same store with and without OmniFlow. |
+| [Dashboard](https://omniflow.m-naim.workers.dev/dashboard/) | Read the recorded results of 30 simulated surges, with the evidence behind each figure and a label for what is measured, simulated or assumed. |
+| [Camera evidence](https://omniflow.m-naim.workers.dev/concourse/benchmark) | Step through one public corridor clip frame by frame and compare the model's counts with hand labels. |
+| [Mobile trial](https://omniflow.m-naim.workers.dev/trial/) | Pair two devices and send camera counts from one to the other over a real connection. |
+
+## What the numbers are
+
+Most of the results are simulated. Each figure below says which kind it is.
+
+| Kind | Result |
+|---|---|
+| Simulated, medians of 30 runs | Walkway blocked for 1:04 with OmniFlow, 9:28 without (89% less), and 3:07 when the same advice is acted on 2 minutes late. |
+| Simulated, medians of 30 runs | Checkout wait 0:37 against 1:11. Fitting-room wait 0:59 against 1:59. 133 shoppers served against 121, with the same 6 staff. |
+| Measured on one public clip | People counts matched hand labels in 335 of 383 frames in the quiet zone and 39 of 383 in the busy zone (details below). |
+| Measured on laptop Wi-Fi | The two-device relay delivered 16 of 16 camera counts. |
+| Not done yet | No test in a real store, no phone on a 5G network, and no check of forecast accuracy against real footage. The users and their workflow are assumed. |
+
+## Latest change, 10 December 2026
+
+**The network link now changes the result.** The store twin assumes a supervisor confirms an alert on live camera video when the uplink can carry at least one 2 Mbps camera stream. On a link that cannot, a staff member walks over to check before anyone acts. In the same simulated surge:
+
+| Link (simulated settings) | Live video that fits | Walkway blocked |
+|---|---|---:|
+| 5G | 5 of 5 cameras | 1:38 |
+| 4G | 4 of 5 cameras | 1:38 |
+| Poor 4G | 0 of 5 cameras, staff check first | 2:11 |
+| Busy Wi-Fi | 0 of 5 cameras, staff check first | 2:28 |
+
+This is a rule inside the simulation, not a measurement of 5G. The link speeds are settings we chose, and the difference comes from the walk to check.
+
+**Two links replay other people's network traces.** The store twin's link panel has a "5G trace" and a "4G trace" option. Each replays, second by second, the delay and upload speed that researchers recorded on phones walking toward a commercial 5G mmWave cell and on the same walk over 4G ([Ghoshal et al., ACM SIGCOMM 5G-MeMU 2022](https://github.com/NUWiNS/sigcomm-5gmemu-5g-mmWave-uplink-data)). mmWave is the fastest kind of 5G, so that trace is a best case. The walkway result on both traces is 1:38, the same as the 5G setting. This is a replay inside the simulation. This prototype has not been tested on a 5G network.
+
+## What is in this repository
+
+This repository holds the camera-count benchmark, the two-device mobile relay and the tools for scoring alerts against reviewed footage. The sections below describe them. The source of the store twin and the dashboard is not in this repository.
+
+## Earlier build: Raya concourse simulation
 
 Try the [Raya concourse simulation](https://omniflow-camera-benchmark.pages.dev/) as a floor supervisor at a fictional Kuala Lumpur mall. The landing page opens on nine people waiting. Open a second staffed lane or keep one lane, then inspect the same walkway after the response. Scenario controls let you change arrivals, compare staffing choices and interrupt the simulated signal. The [supervisor console](https://omniflow-camera-benchmark.pages.dev/console.html) retains the full minute-by-minute replay. The [release gallery](cook/ROUNDS.md) links to each saved version.
 

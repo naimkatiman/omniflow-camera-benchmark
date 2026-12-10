@@ -127,12 +127,13 @@ export function LinkPanel(): ReactNode {
               const liveRtt = selected && p.trace ? link.rttMs : p.rttMs
               const liveUp = selected && p.trace && link.upMbps !== undefined ? link.upMbps : p.upMbps
               const cams = camsFitOf(liveUp)
-              const floorNote = cams === 0 ? ' Alerts wait for a staff floor check.' : ''
+              // A rule of the model, said as one: it is not a measured effect of the link.
+              const floorNote = cams === 0 ? ' The model sends staff to check each alert on the floor first.' : ''
               return (
                 <button
                   key={id} type="button" role="radio" aria-checked={selected} className="of-link__row"
-                  aria-label={`${p.label}, ${Math.round(liveRtt)} milliseconds, video of ${cams} of ${CAM_COUNT} cameras fits.${floorNote} Source: ${p.provenance}`}
-                  data-tip={`${liveUp.toFixed(1)} Mbps up (${cams}/${CAM_COUNT} live cameras fit).${floorNote} Source: ${p.provenance}`} data-tip-pos="left" onClick={() => setLink(id)}
+                  aria-label={`${p.label}, ${Math.round(liveRtt)} milliseconds, video of ${cams} of ${CAM_COUNT} cameras would fit.${floorNote} Source: ${p.provenance}`}
+                  data-tip={`${liveUp.toFixed(1)} Mbps up (${cams}/${CAM_COUNT} cameras' video would fit).${floorNote} Source: ${p.provenance}`} data-tip-pos="left" onClick={() => setLink(id)}
                 >
                   <span className="of-radio" />
                   <span className="of-strong">{p.label}</span>
@@ -148,7 +149,7 @@ export function LinkPanel(): ReactNode {
           {/* Where the selected profile's figures come from, in the panel itself and not only on hover. */}
           <p className="of-link__source" data-tip="Where the delay of the profile in use comes from" data-tip-pos="above">
             {LINK_PROFILES[profile].trace
-              ? `Live trace replay: ${link.rttMs.toFixed(1)} ms · ${(link.upMbps ?? LINK_PROFILES[profile].upMbps).toFixed(1)} Mbps up (${source})`
+              ? `Replaying others' trace in the simulation: ${link.rttMs.toFixed(1)} ms · ${(link.upMbps ?? LINK_PROFILES[profile].upMbps).toFixed(1)} Mbps up (${source})`
               : `${source.charAt(0).toUpperCase() + source.slice(1)}${profile === '5g' ? `, ${NEAR_PUBLISHED_5G}` : ''}`}
           </p>
           {/* Others' published measurements, for scale. This prototype has not measured 5G, and the panel says so. */}

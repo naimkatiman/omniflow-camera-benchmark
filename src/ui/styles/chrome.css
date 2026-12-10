@@ -912,6 +912,12 @@
   column-gap: 6px;
   height: 30px;
 }
+/* Six rows at 30 px fit the desktop panel; a phone keeps the 40 px touch height its other controls have. */
+@media (max-width: 480px) {
+  .of-panel .of-link__row {
+    height: 40px;
+  }
+}
 .of-link__cams {
   display: inline-flex;
   align-items: center;

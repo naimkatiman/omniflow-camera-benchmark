@@ -253,7 +253,7 @@ const summary = {
   },
   engineTraceReplay,
   trialTraceReplay: {
-    about: 'The 16 saved camera observations replayed through 16 evenly spaced empirical RTT samples from the checked-in SIGCOMM 2022 walking 5G vs 4G LTE traces (one-way = RTT / 2). Trace replay, not a live handset run.',
+    about: '16 evenly spaced RTT samples from the checked-in SIGCOMM 2022 walking 5G and 4G LTE traces, halved for one-way delay. Arithmetic on the traces only: no camera observation was sent and no relay trial was run on them.',
     sent: 16,
     fiveG: { delivered: 16, oneWayMs: trialOneWay(sample16_5g), rttMs: stats(sample16_5g) },
     lte4G: { delivered: 16, oneWayMs: trialOneWay(sample16_lte), rttMs: stats(sample16_lte) },

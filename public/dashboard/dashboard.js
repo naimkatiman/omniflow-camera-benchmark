@@ -534,14 +534,14 @@ function cardLink(d) {
       r.outage ? `${r.name}, from ${intoRun(r.p.fromS)} into the run, back-fill ${secs(r.p.backfillS)} s` : `${r.name} (${r.p.provenance}): ${r.p.rttMs} ms round trip, ${r.p.jitterMs} ms jitter, ${r.p.lossPct}% loss, ${r.p.upMbps} Mbps up`,
       `Oldest count: typically ${secs(r.p.ageS.typical)} s, at worst ${secs(r.p.ageS.worst)} s`,
       `${r.p.messagesLost.toLocaleString('en')} of ${r.p.messagesSent.toLocaleString('en')} count messages lost`,
-      r.p.floorChecks > 0 ? `Staff sent to verify on the floor ${r.p.floorChecks} time${r.p.floorChecks === 1 ? '' : 's'} (no live video)` : null,
+      r.p.floorChecks > 0 ? `Staff sent to look at the checkout ${r.p.floorChecks} time${r.p.floorChecks === 1 ? '' : 's'} (no room for live video)` : null,
       r.p.walkwayAlert ? `Walkway alert at ${intoRun(r.p.walkwayAlert.raisedS)}` : 'No walkway alert',
     ].filter(Boolean))
   })
   // Says plainly whether the link changes the run: either walkway results match within 1 s, or links without live
   // video (0 of 5 cameras) force a physical staff floor check before acting and add real blocked walkway time.
   const spread = Math.max(...L.profiles.map((p) => Math.abs(Math.round(p.metrics.walkwayBlockedS) - Math.round(ref))))
-  const across = spread === 0 ? 'Same walkway result on every link' : spread <= 1 ? `Walkway within ${spread} s across links` : `No live video (0 of ${cams} cameras) forces a staff floor check first, adding up to ${spread} s of blocked walkway`
+  const across = spread === 0 ? 'Same walkway result on every link' : spread <= 1 ? `Walkway within ${spread} s across links` : `Model's assumption: with no room for live video (0 of ${cams} cameras), staff walk over to check before anyone acts, which adds up to ${spread} s of blocked walkway`
   const cost = o && !L.outageSweep ? Math.round(o.metrics.walkwayBlockedS) - Math.round(ref) : null
   // Where the links do differ: the counts fit all of them, live video for a look at an uncertain zone does not.
   const short = hasVideo && L.profiles.some((p) => p.videoCameras < cams)
@@ -631,18 +631,19 @@ function measuredFiveG(d) {
 }
 
 /**
- * Real SIGCOMM 2022 walking 5G vs 4G LTE traces replayed directly inside the store twin engine (30 min, seed 7)
- * and on the 16 saved camera observations (5g-dataset.json `engineTraceReplay` and `trialTraceReplay`).
+ * The SIGCOMM 2022 walking 5G and 4G LTE traces (measured by others, mmWave) replayed second by second inside the
+ * store twin engine (30 min, seed 7; 5g-dataset.json `engineTraceReplay`). The strip says whose data it is, that the
+ * traces are looped to fill the run, and that the result is simulated. No relay trial was run on these traces, so
+ * none is shown.
  */
 function traceReplayStrip(g) {
   const e = g.engineTraceReplay
-  const t = g.trialTraceReplay
-  if (!e?.fiveG || !e?.lte4G || !t?.fiveG || !t?.lte4G) return null
-  return h('div', { class: 'ev-rerun ev-span ev-trace', id: 'ev-link-trace', 'data-5g-blocked-s': e.fiveG.walkwayBlockedS, 'data-5g-oneway-ms': t.fiveG.oneWayMs.median },
-    h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--plain', text: 'Trace replay' }), 'Store twin and 16-count trial replayed on SIGCOMM 2022 traces'),
+  if (!e?.fiveG || !e?.lte4G) return null
+  return h('div', { class: 'ev-rerun ev-span ev-trace', id: 'ev-link-trace', 'data-5g-blocked-s': e.fiveG.walkwayBlockedS },
+    h('p', { class: 'ev-sub' }, h('span', { class: 'ev-tag ev-tag--plain', text: 'Trace replay' }), 'Simulated store on the mmWave walking traces above, looped to 30 min'),
     h('p', {
       class: 'ev-say',
-      text: `30-min twin: 5G trace ${e.fiveG.rttMs.median} ms (p90 ${e.fiveG.rttMs.p90} ms), ${e.fiveG.uplinkMbps.median} Mbps up (${e.fiveG.all5CamsFitPct}% fit 5 cams), blocked ${mmss(e.fiveG.walkwayBlockedS)}; 4G trace ${e.lte4G.rttMs.median} ms (p90 ${e.lte4G.rttMs.p90} ms), ${e.lte4G.uplinkMbps.median} Mbps up, blocked ${mmss(e.lte4G.walkwayBlockedS)}. 16-count trial: 5G ${t.fiveG.oneWayMs.median} ms vs 4G ${t.lte4G.oneWayMs.median} ms one-way.`,
+      text: `5G trace: ${e.fiveG.rttMs.median} ms round trip (p90 ${e.fiveG.rttMs.p90} ms), ${e.fiveG.uplinkMbps.median} Mbps up, walkway blocked ${mmss(e.fiveG.walkwayBlockedS)}. 4G trace: ${e.lte4G.rttMs.median} ms (p90 ${e.lte4G.rttMs.p90} ms), ${e.lte4G.uplinkMbps.median} Mbps up, blocked ${mmss(e.lte4G.walkwayBlockedS)}. Video from 5 cameras fits ${e.fiveG.all5CamsFitPct}% and ${e.lte4G.all5CamsFitPct}% of the time.`,
     }))
 }
 

@@ -1,0 +1,13 @@
+﻿Spot checkout queues blocking walkways and compare staff responses in a 3D store twin with 5G trace replay.
+
+During Chinese New Year and Hari Raya sales, a checkout queue can spill into the main walkway. A floor supervisor with six staff must decide whether to move the queue or open a till. In the Store Twin, jump to Peak spill, compare both actions under the same arrivals, then accept a dispatch on the staff phone.
+
+RF-DETR Nano and ByteTrack count people by zone on an edge computer. Against hand labels on 383 frames of one Lisbon corridor clip, counts matched in 335 frames in the quiet zone and 39 in the busy zone. In the twin, a five-minute forecast helps flag a sustained spill. The supervisor can compare staffing actions before dispatch. Counts older than three seconds trigger a floor check. Forecast accuracy in a working store is still unmeasured.
+
+Across 30 simulated festive surges, median walkway blockage fell from 9:28 with no action to 1:04 with OmniFlow. The same advice acted on two minutes late left the walkway blocked for 3:07. With the same staff, median checkout wait fell from 1:11 to 0:37 and shoppers served rose from 121 to 133 per half hour.
+
+Temporary checkouts can send counts over a mobile uplink. In one 30-minute simulation, 14,400 aggregate messages used 2.88 MB. Continuous video from five cameras at 2 Mbps each would use an estimated 2.25 GB. The twin assumes a supervisor can confirm a spill remotely if the link can carry a camera stream. Where a staff member had to walk over first, blockage rose from 1:38 to 2:11 on the poor 4G setting and 2:28 on the busy Wi-Fi setting.
+
+The twin also replays published SIGCOMM 5G mmWave and LTE walking traces. Median round-trip times in the replays were 14.5 and 34.3 ms respectively. Both links carried live video and both gave the same 1:38 blockage. In a separate laptop Wi-Fi test, the live relay acknowledged all 16 recorded camera counts at a median HTTP round trip of 46.5 ms (36 to 240 ms). A physical 5G handset test and a retail field trial are still pending.
+
+The dashboard links the simulated outcomes to their evidence. Camera Evidence lets judges inspect individual frames. Mobile Trial pairs a sender and supervisor so judges can replay counts themselves. The public repository links the twin, dashboard, camera and relay source with the supporting data.

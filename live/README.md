@@ -2,6 +2,10 @@
 
 Open the [supervisor console](https://omniflow-live-uplink.m-naim.workers.dev/) on the floor lead’s device and choose **Create trial session**. The service issues different private links for publishing observations and reviewing them. Use one sender per session. Keep the device clocks synchronized.
 
+## Optional operator brief
+
+Run `python live/operator_brief.py` and paste a supervisor link from the standalone trial at `omniflow-live-uplink.m-naim.workers.dev` into the hidden prompt. For a fresh reading, the script sends the zone counts, source, and alert status to OpenRouter for an explanation. Supply your own API key through `OPENROUTER_API_KEY` or the hidden prompt. Staff review the alert in the supervisor console.
+
 ## Phone uplink
 
 1. Open the sender link on a phone. For a cellular trial, turn off Wi-Fi, use mobile data, verify the handset’s 5G indication and select the operator-reported 5G option. Leave the connection unspecified if its radio type is unknown.

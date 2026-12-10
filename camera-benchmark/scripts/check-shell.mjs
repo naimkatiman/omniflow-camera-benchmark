@@ -11,14 +11,14 @@
 //
 // usage: node scripts/check-shell.mjs            compare
 //        node scripts/check-shell.mjs --write    copy each file from where it is made over the other two, then compare
-// The twin repo is expected beside this one as ../omniflow; set OMNIFLOW_TWIN to point elsewhere.
+// The twin is at the repository root. Set OMNIFLOW_TWIN to check another checkout.
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const twin = resolve(process.env.OMNIFLOW_TWIN || join(repo, '..', 'omniflow'))
+const twin = resolve(process.env.OMNIFLOW_TWIN || join(repo, '..'))
 const PUBLIC = join(repo, 'public')
 const TRIAL = join(repo, 'live', 'site')
 const TWIN_SHELL = join(twin, 'public', 'shell')

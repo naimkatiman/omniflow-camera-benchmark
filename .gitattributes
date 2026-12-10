@@ -1,0 +1,5 @@
+# Preserve the published asset bytes on Windows and Unix checkouts.
+camera-benchmark/public/** -text
+camera-benchmark/live/site/** -text
+pitch-deck/site/** -text
+pitch-deck/source/public/** -text

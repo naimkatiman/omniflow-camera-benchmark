@@ -1,12 +1,12 @@
 // Copies the concourse, console and camera evidence pages into the built twin, so one deployment serves them all.
-// usage: node scripts/assemble-site.mjs [--sites ../omniflow-sites] [--dist dist]
+// usage: node scripts/assemble-site.mjs [--sites camera-benchmark] [--dist dist]
 // Run after `npm run build`. The pages land in <dist>/concourse/ with the files they load beside them.
 import { cpSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 
 const args = process.argv.slice(2)
 const value = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback)
-const sites = resolve(value('--sites', join(process.cwd(), '..', 'omniflow-sites')))
+const sites = resolve(value('--sites', join(process.cwd(), 'camera-benchmark')))
 const dist = resolve(value('--dist', 'dist'))
 const from = join(sites, 'public')
 const to = join(dist, 'concourse')

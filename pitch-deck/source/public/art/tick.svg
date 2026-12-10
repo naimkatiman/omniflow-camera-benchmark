@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+  <title>tick</title>
+  <g id="u3267106ea2-Layer_1" data-name="Layer 1">
+    <circle id="u3267106ea2-circle" data-name="circle" cx="12" cy="12" r="9.25" fill="none" stroke="#2f5bea" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline id="u3267106ea2-check" data-name="check" points="8,12.4 10.7,15 16,9.5" fill="none" stroke="#2f5bea" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

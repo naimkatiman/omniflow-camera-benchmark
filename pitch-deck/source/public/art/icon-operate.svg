@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+  <title>icon-operate</title>
+  <g id="ucc613a1c8a-Layer_1" data-name="Layer 1">
+    <circle id="ucc613a1c8a-head-1" data-name="head-1" cx="9" cy="8" r="3.5" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="ucc613a1c8a-body-1" data-name="body-1" d="M2.5 20.5 L2.5 19 C2.5 16.515 4.515 14.5 7 14.5 L11 14.5 C13.485 14.5 15.5 16.515 15.5 19 L15.5 20.5" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="ucc613a1c8a-head-2" data-name="head-2" d="M15.5 4.6 C17.067 4.983 18.169 6.387 18.169 8 C18.169 9.613 17.067 11.017 15.5 11.4" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="ucc613a1c8a-body-2" data-name="body-2" d="M18 14.6 C20.052 15.068 21.506 16.895 21.5 19 L21.5 20.5" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

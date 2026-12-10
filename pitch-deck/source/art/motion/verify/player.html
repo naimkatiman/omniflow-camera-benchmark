@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>motion check</title>
+<style>
+  @font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("../../../public/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+    font-weight: 200 800;
+    font-style: normal;
+  }
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body { font-family: "Plus Jakarta Sans", sans-serif; }
+  #stage { position: absolute; left: 0; top: 0; }
+  #stage video { display: block; }
+</style>
+<script src="../../../node_modules/lottie-web/build/player/lottie.min.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+  // Driven by verify.mjs through page.evaluate.
+  window.setBg = function (c) { document.documentElement.style.background = c; document.body.style.background = c; };
+  window.loadLottie = async function (data) {
+    const stage = document.getElementById('stage');
+    stage.innerHTML = '';
+    stage.style.width = data.w + 'px';
+    stage.style.height = data.h + 'px';
+    await document.fonts.load('700 40px "Plus Jakarta Sans"');
+    await document.fonts.ready;
+    window.anim = lottie.loadAnimation({ container: stage, renderer: 'svg', loop: false, autoplay: false, animationData: data });
+    await new Promise(function (resolve) { if (window.anim.isLoaded) resolve(); else window.anim.addEventListener('DOMLoaded', resolve); });
+    return { totalFrames: window.anim.totalFrames, frameRate: window.anim.frameRate, markers: (window.anim.markers || []).length };
+  };
+  window.showFrame = async function (frame) {
+    window.anim.goToAndStop(frame, true);
+    await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
+    return window.anim.currentFrame;
+  };
+  window.loadVideo = async function (src, w, h) {
+    const stage = document.getElementById('stage');
+    stage.innerHTML = '';
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.width = w; v.height = h;
+    stage.appendChild(v);
+    await new Promise(function (resolve, reject) {
+      v.addEventListener('loadeddata', resolve, { once: true });
+      v.addEventListener('error', function () { reject(new Error('video error ' + (v.error && v.error.message))); }, { once: true });
+      v.src = src;
+    });
+    window.video = v;
+    return { duration: v.duration, w: v.videoWidth, h: v.videoHeight };
+  };
+  window.seekVideo = async function (t) {
+    const v = window.video;
+    await new Promise(function (resolve) { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = t; });
+    await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
+    return v.currentTime;
+  };
+  window.playToEnd = async function () {
+    const v = window.video;
+    v.currentTime = 0;
+    await v.play();
+    await new Promise(function (resolve) { if (v.ended) resolve(); else v.addEventListener('ended', resolve, { once: true }); });
+    await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
+    return { ended: v.ended, t: v.currentTime };
+  };
+</script>
+</body>
+</html>

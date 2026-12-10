@@ -1,0 +1,396 @@
+{
+  "generator": "art/vector/build.mjs via vectorcraft-cli 0.25.3",
+  "files": [
+    {
+      "file": "arrow.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "shaft",
+        "head"
+      ]
+    },
+    {
+      "file": "badge-blocked.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "shape",
+        "glyph"
+      ]
+    },
+    {
+      "file": "badge-building.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "shape",
+        "glyph",
+        "glyph-dot"
+      ]
+    },
+    {
+      "file": "badge-clear.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "shape",
+        "glyph"
+      ]
+    },
+    {
+      "file": "badge-spilling.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "shape",
+        "glyph",
+        "spill",
+        "spill-head"
+      ]
+    },
+    {
+      "file": "badge-uncertain.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "hatch",
+        "shape",
+        "glyph",
+        "glyph-dot"
+      ]
+    },
+    {
+      "file": "chevron.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "chevron"
+      ]
+    },
+    {
+      "file": "fitting-plan.svg",
+      "viewBox": "0 0 808 290",
+      "parts": [
+        "lane",
+        "room-1",
+        "occupied",
+        "curtain-closed",
+        "lamp",
+        "unknown",
+        "hatch",
+        "curtain-half",
+        "check",
+        "flag",
+        "lamp-core",
+        "free",
+        "curtain-open",
+        "tick",
+        "walls",
+        "room-2",
+        "room-3",
+        "room-4",
+        "room-5",
+        "room-6",
+        "room-7",
+        "room-8",
+        "queue",
+        "queue-1",
+        "queue-2",
+        "queue-3",
+        "queue-4",
+        "queue-5",
+        "queue-6",
+        "queue-7",
+        "queue-8",
+        "queue-9",
+        "queue-10",
+        "attendant",
+        "attendant-ring",
+        "attendant-core",
+        "display"
+      ],
+      "states": {
+        "layers": [
+          "occupied",
+          "unknown",
+          "check",
+          "free"
+        ],
+        "select": "[data-name=\"room-N\"] [data-state=\"<state>\"]",
+        "default": "Exported showing slides.ts rooms step 0 (rooms 3 and 6 unknown, the rest occupied); the other layers carry opacity=\"0\". Show a state by setting opacity 1 on its layer and 0 on the other three."
+      },
+      "scale": {
+        "pxPerMetre": 60,
+        "origin": "x -14.6, z -10.2 at (20, 20)"
+      }
+    },
+    {
+      "file": "icon-browse.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "hook",
+        "garment"
+      ]
+    },
+    {
+      "file": "icon-enter.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "frame",
+        "arrow",
+        "arrow-head"
+      ]
+    },
+    {
+      "file": "icon-operate.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "head-1",
+        "body-1",
+        "head-2",
+        "body-2"
+      ]
+    },
+    {
+      "file": "icon-pay.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "card",
+        "stripe",
+        "number"
+      ]
+    },
+    {
+      "file": "icon-tryon.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "rail",
+        "drape-left",
+        "drape-right"
+      ]
+    },
+    {
+      "file": "link-out.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "box",
+        "arrow",
+        "arrow-head"
+      ]
+    },
+    {
+      "file": "loop.svg",
+      "viewBox": "0 0 900 900",
+      "parts": [
+        "ring",
+        "arcs",
+        "arc-1-group",
+        "arc-1",
+        "arc-1-head",
+        "arc-2-group",
+        "arc-2",
+        "arc-2-head",
+        "arc-3-group",
+        "arc-3",
+        "arc-3-head",
+        "arc-4-group",
+        "arc-4",
+        "arc-4-head",
+        "arc-5-group",
+        "arc-5",
+        "arc-5-head",
+        "nodes",
+        "node-1",
+        "node-2",
+        "node-3",
+        "node-4",
+        "node-5"
+      ],
+      "ring": {
+        "cx": 450,
+        "cy": 450,
+        "r": 360,
+        "start": "12 o'clock (node-1)",
+        "direction": "clockwise"
+      }
+    },
+    {
+      "file": "mark.svg",
+      "viewBox": "0 0 32 32",
+      "parts": [
+        "tile",
+        "ring",
+        "seg-1",
+        "seg-2",
+        "seg-3",
+        "seg-4",
+        "seg-5"
+      ]
+    },
+    {
+      "file": "no-camera.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "body",
+        "lens",
+        "slash"
+      ]
+    },
+    {
+      "file": "pending.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "circle",
+        "hands"
+      ]
+    },
+    {
+      "file": "phone-small.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "body",
+        "speaker",
+        "home"
+      ]
+    },
+    {
+      "file": "phone.svg",
+      "viewBox": "0 0 360 720",
+      "parts": [
+        "button-power",
+        "button-up",
+        "button-down",
+        "body",
+        "screen",
+        "island"
+      ],
+      "screen": {
+        "x": 16,
+        "y": 16,
+        "width": 328,
+        "height": 688,
+        "radius": 43
+      }
+    },
+    {
+      "file": "sensor-counter.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "doorway",
+        "sensor",
+        "beam",
+        "ticks"
+      ]
+    },
+    {
+      "file": "sensor-heatmap.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "contour-1",
+        "contour-2",
+        "contour-3",
+        "core"
+      ]
+    },
+    {
+      "file": "sensor-pos.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "receipt",
+        "receipt-line",
+        "display",
+        "stand",
+        "till",
+        "drawer",
+        "drawer-handle"
+      ]
+    },
+    {
+      "file": "sensor-room.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "door",
+        "floor",
+        "handle",
+        "sensor"
+      ]
+    },
+    {
+      "file": "sensor-skills.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "bar-1",
+        "bar-2",
+        "bar-3",
+        "head",
+        "body"
+      ]
+    },
+    {
+      "file": "tick.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "circle",
+        "check"
+      ]
+    },
+    {
+      "file": "wifi.svg",
+      "viewBox": "0 0 24 24",
+      "parts": [
+        "arc-1",
+        "arc-2",
+        "arc-3",
+        "source"
+      ]
+    },
+    {
+      "file": "zone-map.svg",
+      "viewBox": "0 0 960 660",
+      "parts": [
+        "floor",
+        "zone-a",
+        "zone-b",
+        "zone-c",
+        "zone-d",
+        "walkway",
+        "racks",
+        "rack-a1",
+        "rack-a2",
+        "rack-a3",
+        "rack-a4",
+        "rack-a5",
+        "rack-a6",
+        "rack-a7",
+        "rack-a8",
+        "rack-b1",
+        "rack-b2",
+        "rack-b3",
+        "rack-b4",
+        "rack-b5",
+        "fitting-rooms",
+        "room-1",
+        "room-2",
+        "room-3",
+        "room-4",
+        "room-5",
+        "room-6",
+        "room-7",
+        "room-8",
+        "counters",
+        "counter-1",
+        "counter-2",
+        "counter-3",
+        "walls",
+        "entrance",
+        "entrance-arrow",
+        "entrance-head",
+        "exit",
+        "exit-arrow",
+        "exit-head",
+        "letter-a",
+        "letter-b",
+        "letter-c",
+        "letter-d"
+      ],
+      "scale": {
+        "pxPerMetre": 30,
+        "origin": "store corner x -15, z -10 at (30, 30)"
+      }
+    }
+  ]
+}

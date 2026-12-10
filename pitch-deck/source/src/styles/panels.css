@@ -1,0 +1,835 @@
+/* The right column on slides 3 to 7: beats, then the slide's device or result panel. */
+
+/* --- beats ------------------------------------------------------------------ */
+
+.beats {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  flex: none;
+}
+.beat {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.6rem;
+  padding: 1.3rem 2rem 1.3rem 1.4rem;
+  border-radius: var(--r-card);
+  border: 1px solid rgba(221, 225, 230, 0.9);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink-faint);
+  transition:
+    background var(--t-ui) var(--ease-out),
+    box-shadow var(--t-ui) var(--ease-out),
+    color var(--t-ui) var(--ease-out);
+}
+.beat.is-active {
+  background: var(--card);
+  border-color: var(--line);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  padding-top: 1.8rem;
+  padding-bottom: 1.8rem;
+}
+.beat__well {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.4rem;
+  height: 4.4rem;
+  border-radius: 1.2rem;
+  background: var(--paper);
+  opacity: 0.55;
+}
+.beat.is-active .beat__well {
+  opacity: 1;
+  background: var(--system-soft);
+}
+.beat__icon {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.beat__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1.2rem;
+  min-width: 0;
+  padding-top: 0.6rem;
+}
+.beat__role {
+  font-size: var(--fs-min);
+  font-weight: 700;
+  color: inherit;
+}
+.beat.is-active .beat__role {
+  color: var(--system);
+}
+.beat__head {
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+}
+.beat.is-active .beat__head {
+  flex-basis: 100%;
+  margin-top: 0.4rem;
+  font-size: var(--fs-head);
+}
+.beat__fold {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--t-ui) var(--ease-out),
+    opacity var(--t-ui) var(--ease-out);
+}
+.beat.is-active .beat__fold {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+.beat__line {
+  min-height: 0;
+  overflow: hidden;
+  margin-top: 0.6rem;
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+/* --- panel shell ------------------------------------------------------------ */
+
+.panel-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+.panel-cap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  min-height: 4.4rem;
+}
+.panel-cap__label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 4.4rem;
+  padding: 0.4rem 1.6rem;
+  border-radius: 99rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
+}
+.panel {
+  padding: 2.4rem;
+}
+
+/* --- slide 3: entrance forecast ------------------------------------------- */
+
+.forecast__row {
+  display: flex;
+  align-items: center;
+  gap: 2.4rem;
+}
+.forecast__gauge {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.forecast__gauge .ring {
+  width: 18.4rem;
+  height: 18.4rem;
+}
+.forecast__count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.forecast__n {
+  font-size: 5.2rem;
+}
+.forecast__cap {
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.chart {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 18rem;
+}
+.chart__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chart__limit {
+  stroke: var(--blocked);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.chart__base {
+  stroke: var(--line);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.chart__now {
+  fill: var(--building);
+  stroke: var(--card);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.chart__future {
+  opacity: 0;
+  transition: opacity 420ms var(--ease-out);
+}
+.chart.is-projected .chart__future {
+  opacity: 1;
+}
+.chart__band {
+  fill: var(--system-soft);
+}
+.chart__proj {
+  fill: none;
+  stroke: var(--system);
+  stroke-width: 3;
+  stroke-dasharray: 8 7;
+  vector-effect: non-scaling-stroke;
+}
+.chart__end {
+  fill: var(--card);
+  stroke: var(--system);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.chart__lab {
+  position: absolute;
+  font-size: var(--fs-min);
+  font-weight: 700;
+  line-height: 1;
+}
+.chart__lab--limit {
+  left: 0;
+  transform: translateY(-130%);
+  color: var(--blocked);
+}
+.chart__labels-future {
+  position: absolute;
+  inset: 0;
+}
+.chart__lab--end {
+  right: 0;
+  transform: translateY(-170%);
+  color: var(--system);
+  font-size: 2.8rem;
+}
+.chart__lab--horizon {
+  right: 0;
+  bottom: -3rem;
+  color: var(--ink-soft);
+}
+.forecast__projected {
+  margin-top: 3.2rem;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--system);
+}
+.forecast__action {
+  margin-top: 1.4rem;
+}
+.forecast.has-video .forecast__row,
+.forecast.has-video .forecast__projected {
+  display: none;
+}
+.forecast__video {
+  margin: -0.8rem -0.8rem 0;
+}
+
+/* --- slide 4: customer sign ------------------------------------------------- */
+
+.sign {
+  padding: 1.2rem;
+}
+.sign__screen {
+  padding: 2.8rem 3.2rem 3rem;
+  border-radius: 1.2rem;
+  background: var(--maroon);
+  color: #fff;
+}
+.sign__line {
+  font-size: 4.8rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.sign__detail {
+  margin-top: 2.2rem;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+.sign__foot {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.4rem;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.sign__foot svg {
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: none;
+}
+.sign.has-video .sign__screen {
+  display: none;
+}
+
+/* --- slide 5: fitting plan and display --------------------------------------- */
+
+.fitting {
+  padding: 2rem 2.4rem;
+}
+.plan {
+  position: relative;
+}
+.plan.has-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.plan__rooms {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.6rem;
+}
+.room-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.room {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.1;
+  display: grid;
+  place-items: center;
+  border: 0.2rem solid var(--ink);
+  border-bottom: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: var(--model);
+}
+.room__door {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -0.2rem;
+  height: 0.5rem;
+  border-radius: 0.3rem;
+  background: var(--ink);
+}
+.room[data-state='unknown'] .room__door,
+.room[data-state='check'] .room__door {
+  background: var(--uncertain);
+}
+.room[data-state='free'] .room__door {
+  background: var(--clear);
+}
+.room[data-state='free'] {
+  background: rgba(30, 158, 106, 0.08);
+}
+.room[data-state='check'] {
+  background: var(--system-soft);
+}
+.room__glyph svg {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+.room__person {
+  display: block;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+.room__flag {
+  display: block;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  border: 0.3rem solid var(--system);
+  background: var(--card);
+}
+.room__n {
+  font-size: var(--fs-min);
+  color: var(--ink-soft);
+}
+.plan__lane {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-top: 1rem;
+  padding: 1rem 1.2rem;
+  border-radius: 1rem;
+  background: var(--floor);
+}
+.plan__queue {
+  display: flex;
+  gap: 0.7rem;
+}
+.queue__dot {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+.attendant {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--system);
+  box-shadow: 0 0 0 0.35rem var(--system-soft);
+  opacity: 0;
+  transition: opacity var(--t-ui) var(--ease-out);
+}
+.attendant.is-on {
+  opacity: 1;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2rem;
+  margin-top: 1.4rem;
+}
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: var(--fs-min);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.legend__glyph {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.legend__glyph svg {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.legend__glyph .room__person {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.legend__glyph .room__flag {
+  width: 2rem;
+  height: 2rem;
+}
+
+.display {
+  padding: 2rem 2.4rem;
+}
+.display__dom {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 3.2rem;
+  row-gap: 1.2rem;
+}
+.display__big {
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--clear);
+  line-height: 1;
+}
+.display__big .num {
+  display: block;
+  font-size: 8.4rem;
+}
+.display__rest {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.display__line {
+  font-size: 2.6rem;
+  font-weight: 600;
+}
+.display__line .num {
+  font-size: 3.2rem;
+}
+.display__status {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--system);
+}
+.display__pulse {
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--system);
+}
+.display.has-video .display__dom {
+  display: none;
+}
+.display__video .media__frame {
+  max-height: 26rem;
+  width: auto;
+  margin: 0 auto;
+}
+
+/* --- slide 6: three forecast bars on a five-minute axis --------------------- */
+
+.compare {
+  padding: 2.6rem 2.8rem 2.4rem;
+}
+.compare__drawing {
+  position: relative;
+}
+.compare__big {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 1.6rem;
+}
+.compare__figure {
+  font-size: 3.2rem;
+  font-weight: 700;
+  color: var(--system);
+  line-height: 1;
+}
+.compare__figure .num {
+  font-size: 8.8rem;
+}
+.compare__name {
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+.compare__axis {
+  margin-top: 2rem;
+  font-size: var(--fs-min);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  margin-top: 1.2rem;
+}
+.bar__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.6rem;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bar__text {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bar.is-chosen .bar__name,
+.bar.is-chosen .bar__text {
+  color: var(--system);
+}
+.bar__track {
+  position: relative;
+  height: 2.6rem;
+  margin-top: 0.6rem;
+  border-radius: 0.8rem;
+  background-image: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--grid, 20%));
+  background-color: var(--paper);
+  overflow: hidden;
+}
+/* Forecasts: a soft band with a dashed edge, never a solid observed bar. */
+.bar__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--w) * 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  border-radius: 0.8rem;
+  border: 0.2rem dashed var(--ink-soft);
+  background: repeating-linear-gradient(135deg, rgba(91, 100, 114, 0.18) 0 0.6rem, rgba(91, 100, 114, 0.06) 0.6rem 1.2rem);
+  transition: transform 1100ms var(--ease-out);
+}
+.bar.is-chosen .bar__fill {
+  border-color: var(--system);
+  background: repeating-linear-gradient(135deg, rgba(47, 91, 234, 0.3) 0 0.6rem, rgba(47, 91, 234, 0.12) 0.6rem 1.2rem);
+}
+.compare.is-grown .bar__fill {
+  transform: none;
+}
+.bar:nth-child(2) .bar__fill {
+  transition-delay: 120ms;
+}
+.bar:nth-child(3) .bar__fill {
+  transition-delay: 240ms;
+}
+.axis {
+  position: relative;
+  height: 2.6rem;
+  margin-top: 0.8rem;
+}
+.axis__tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: var(--fs-min);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.axis__tick:first-child {
+  transform: none;
+}
+.axis__tick:last-child {
+  transform: translateX(-100%);
+}
+.compare__aside {
+  margin-top: 1.6rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-body);
+  color: var(--ink-soft);
+}
+/* --- slide 7: staff phone ---------------------------------------------------- */
+
+.phone-wrap {
+  flex: 1;
+}
+.phone-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+}
+.phone {
+  position: relative;
+  flex: none;
+  height: 100%;
+  max-height: 60rem;
+  aspect-ratio: 1 / 2;
+}
+.phone__frame {
+  position: absolute;
+  inset: 0;
+  border-radius: 5.2rem;
+  background: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+.phone.has-art .phone__frame {
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.phone.has-art .phone__frame svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1.2rem 2.4rem rgba(20, 23, 28, 0.18));
+}
+.phone__screen {
+  position: absolute;
+  left: 4.5%;
+  top: 2.3%;
+  width: 91%;
+  height: 95.4%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 6.4rem 1.4rem 1.6rem;
+  border-radius: 4.4rem;
+  background: var(--paper);
+}
+.phone__notch {
+  position: absolute;
+  left: 50%;
+  top: 1.6rem;
+  width: 9rem;
+  height: 2.6rem;
+  transform: translateX(-50%);
+  border-radius: 99rem;
+  background: var(--ink);
+}
+.phone.has-art .phone__notch {
+  display: none;
+}
+.phone__idle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity var(--t-ui) var(--ease-out);
+}
+.phone__idle.is-off {
+  opacity: 0;
+}
+.no-anim .phone__idle {
+  transition: none;
+}
+.phone__idle-mark {
+  width: 8.8rem;
+  height: 8.8rem;
+  opacity: 0.9;
+}
+.phone__idle-mark svg {
+  width: 100%;
+  height: 100%;
+}
+.checks {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  margin-top: 4rem;
+  padding: 2rem 2.2rem;
+  border-radius: var(--r-card);
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  font-size: 2.2rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.check__box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  color: var(--clear);
+}
+.check__box svg {
+  width: 100%;
+  height: 100%;
+}
+.checks.is-ticking .check {
+  animation: tick-in 420ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes tick-in {
+  from {
+    opacity: 0;
+    transform: translateX(-0.8rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.task {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1.6rem 1.6rem 1.8rem;
+  border-radius: 1.6rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
+}
+.task__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.task__well {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4.4rem;
+  height: 4.4rem;
+  border-radius: 1.2rem;
+  background: var(--system-soft);
+}
+.task__icon {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.task__title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.task__rule {
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+.task__flow {
+  font-size: var(--fs-min);
+  color: var(--ink-soft);
+}
+.tracker-box {
+  margin-top: 0.8rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line);
+}
+.tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.tracker__step {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+  transition: color var(--t-ui) var(--ease-out);
+}
+.tracker__dot {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: 0.25rem solid var(--line);
+  background: var(--card);
+  transition:
+    background var(--t-ui) var(--ease-out),
+    border-color var(--t-ui) var(--ease-out),
+    box-shadow var(--t-ui) var(--ease-out);
+}
+.tracker__step.is-done,
+.tracker__step.is-now {
+  color: var(--ink);
+}
+.tracker__step.is-done .tracker__dot,
+.tracker__step.is-now .tracker__dot {
+  border-color: var(--system);
+  background: var(--system);
+}
+.tracker__step.is-now {
+  color: var(--system);
+}
+.tracker__step.is-now .tracker__dot {
+  box-shadow: 0 0 0 0.5rem var(--system-soft);
+}

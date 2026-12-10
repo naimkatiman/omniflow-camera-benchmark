@@ -1,0 +1,713 @@
+{
+  "keyDir": [
+    -0.31664549411217763,
+    0.8905654521904995,
+    0.32654066580318314
+  ],
+  "keyIntensity": 2.85,
+  "keyColor": [
+    0.9632646113542828,
+    0.9245485216556409,
+    0.8863432776419398
+  ],
+  "fillDir": [
+    0.7036686403243428,
+    0.3015722744247184,
+    0.6433541854393993
+  ],
+  "fillIntensity": 0.8,
+  "fillColor": [
+    0.9028426039499072,
+    0.9104616484082086,
+    0.9822785754392438
+  ],
+  "skyIntensity": 1.75,
+  "skyColor": [
+    0.9562791717774582,
+    0.9597077417836939,
+    0.9920253589476598
+  ],
+  "groundColor": [
+    0.8141950569501183,
+    0.8217887866123257,
+    0.8370997725364648
+  ],
+  "exposureUp": 1.3570536705579157,
+  "exposureSide": 0.8171502379756604,
+  "tableY": -0.504,
+  "tableColor": [
+    0.9134717381523887,
+    0.922266802562579,
+    0.94
+  ],
+  "backdrop": [
+    1.3450991469877707,
+    1.3580499949907725,
+    1.3841623614167837
+  ],
+  "floorColor": [
+    0.6733345741832538,
+    0.6860398147081289,
+    0.7053671865381568
+  ],
+  "slabRect": {
+    "x0": -15.58,
+    "x1": 15.58,
+    "z0": -10.58,
+    "z1": 10.58
+  },
+  "slabCornerRadius": 0.7,
+  "store": {
+    "x0": -15,
+    "z0": -10,
+    "x1": 15,
+    "z1": 10
+  },
+  "atlasSize": 4096,
+  "camera": {
+    "position": [
+      -1.874000000000004,
+      30.573,
+      30.25700000000001
+    ],
+    "forward": [
+      0.2825302917755064,
+      -0.7193369928757956,
+      -0.6346108452505794
+    ],
+    "up": [
+      0.29256631543747524,
+      0.6946612776601324,
+      -0.6571534526965008
+    ],
+    "fov": 22,
+    "aspect": 1.7777777777777777,
+    "target": [
+      10.134,
+      0,
+      3.285
+    ],
+    "preset": "S02",
+    "tiltShift": 0
+  },
+  "width": 1920,
+  "height": 1080,
+  "materials": {
+    "m0": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.92,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "m1": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.38,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "m2": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.34,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "m3": {
+      "kind": "lit",
+      "color": [
+        0.04795781519513637,
+        0.10581212191649567,
+        0.651145404453252
+      ],
+      "opacity": 1,
+      "transparent": true,
+      "roughness": 0.6,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m4": {
+      "kind": "lit",
+      "color": [
+        0.02465298774155893,
+        0.02581190685038146,
+        0.028055089730483977
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.6,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m5": {
+      "kind": "lit",
+      "color": [
+        0.02465298774155893,
+        0.02581190685038146,
+        0.028055089730483977
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.6,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m6": {
+      "kind": "lit",
+      "color": [
+        0.02465298774155893,
+        0.02581190685038146,
+        0.028055089730483977
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.6,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m7": {
+      "kind": "lit",
+      "color": [
+        0.04795781519513637,
+        0.10581212191649567,
+        0.651145404453252
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.6,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m8": {
+      "kind": "lit",
+      "color": [
+        0.04094158693238775,
+        0.042866221298772364,
+        0.04659150879145798
+      ],
+      "opacity": 1,
+      "transparent": true,
+      "roughness": 0.75,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m9": {
+      "kind": "lit",
+      "color": [
+        0.9295210836142228,
+        0.9295210836142228,
+        0.94
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.8,
+      "vertexColors": false,
+      "map": true,
+      "saturation": 1
+    },
+    "m10": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.5,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "m11": {
+      "kind": "lit",
+      "color": [
+        0.21145950681307016,
+        0.03950192891926081,
+        0.05866828691653756
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.85,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m12": {
+      "kind": "lit",
+      "color": [
+        0.04094158693238775,
+        0.042866221298772364,
+        0.04659150879145798
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.38,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m13": {
+      "kind": "unlit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 1,
+      "vertexColors": false,
+      "map": true,
+      "saturation": 1
+    },
+    "m14": {
+      "kind": "unlit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 0,
+      "transparent": true,
+      "roughness": 1,
+      "vertexColors": false,
+      "map": true,
+      "saturation": 1
+    },
+    "m15": {
+      "kind": "lit",
+      "color": [
+        0.04094158693238775,
+        0.042866221298772364,
+        0.04659150879145798
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.38,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m16": {
+      "kind": "lit",
+      "color": [
+        0.21145950681307016,
+        0.03950192891926081,
+        0.05866828691653756
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.85,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m17": {
+      "kind": "lit",
+      "color": [
+        0.1769766162466615,
+        0.20490440147319916,
+        0.25487283794398696
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.35,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m18": {
+      "kind": "lit",
+      "color": [
+        0.1769766162466615,
+        0.20490440147319916,
+        0.25487283794398696
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.35,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m19": {
+      "kind": "lit",
+      "color": [
+        0.1769766162466615,
+        0.20490440147319916,
+        0.25487283794398696
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.35,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m20": {
+      "kind": "unlit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 1,
+      "vertexColors": false,
+      "map": true,
+      "saturation": 1
+    },
+    "m21": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.95,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "m22": {
+      "kind": "lit",
+      "color": [
+        0.04094158693238775,
+        0.042866221298772364,
+        0.04659150879145798
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.38,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m23": {
+      "kind": "unlit",
+      "color": [
+        1.0565775632858276,
+        0.47211596369743347,
+        4.7546746021309764e-27
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 1,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m24": {
+      "kind": "unlit",
+      "color": [
+        0.03345542773604393,
+        0.03502814471721649,
+        0.038072261959314346
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 1,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m25": {
+      "kind": "unlit",
+      "color": [
+        1.0565775785861196,
+        0.47211596648335863,
+        0
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 1,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m26": {
+      "kind": "unlit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 1,
+      "vertexColors": false,
+      "map": true,
+      "saturation": 1
+    },
+    "m27": {
+      "kind": "unlit",
+      "color": [
+        0.06508132914249799,
+        0.1435927284363021,
+        0.8836392611802042
+      ],
+      "opacity": 0.7500000000000006,
+      "transparent": true,
+      "roughness": 1,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "m28": {
+      "kind": "unlit",
+      "color": [
+        0.06508132914249799,
+        0.1435927284363021,
+        0.8836392611802042
+      ],
+      "opacity": 0.6000000000000009,
+      "transparent": true,
+      "roughness": 1,
+      "vertexColors": false,
+      "map": false,
+      "saturation": 1
+    },
+    "figures0": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures1": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures2": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures3": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures4": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures5": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures6": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures7": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures8": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures9": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures10": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures11": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "figures12": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.66,
+      "vertexColors": true,
+      "map": false,
+      "saturation": 1
+    },
+    "floor": {
+      "kind": "lit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "transparent": false,
+      "roughness": 0.58,
+      "vertexColors": false,
+      "map": true,
+      "saturation": 1
+    }
+  },
+  "stores": [
+    0
+  ],
+  "counts": {
+    "solids": 33,
+    "figures": 89,
+    "overlay": 26,
+    "floorPaint": 4,
+    "floors": 1
+  },
+  "bytes": 19115188,
+  "shot": "S02",
+  "exportedAt": "2026-12-08T14:59:40.602Z",
+  "live": true
+}

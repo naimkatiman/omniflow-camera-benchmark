@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#F4F5F7" />
+    <title>OmniFlow AI: 30-second demo</title>
+    <meta name="description" content="OmniFlow AI in 30 seconds. AI NXT 2026 Challenge 01. An illustrative virtual store, not an H&amp;M deployment." />
+    <meta property="og:title" content="OmniFlow AI: 30-second demo" />
+    <meta property="og:description" content="A virtual festive fashion store, followed from entrance to checkout. Simulation prototype, not an H&amp;M deployment." />
+    <meta property="og:type" content="video.other" />
+    <meta property="og:url" content="https://omniflow-deck.m-naim.workers.dev/demo/" />
+    <meta property="og:image" content="https://omniflow-deck.m-naim.workers.dev/demo/omniflow-demo-poster.jpg" />
+    <link rel="preload" href="../fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%232F5BEA'/%3E%3Cg transform='rotate(-76 16 16)' fill='none' stroke='%23fff' stroke-width='3.6'%3E%3Ccircle cx='16' cy='16' r='8.5' stroke-dasharray='8.2 2.48' opacity='.42'/%3E%3Ccircle cx='16' cy='16' r='8.5' stroke-dasharray='8.2 2.48 8.2 2.48 8.2 2.48 8.2 100'/%3E%3C/g%3E%3C/svg%3E" />
+    <style>
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        src: url('../fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+        font-weight: 200 800;
+        font-display: swap;
+      }
+      :root {
+        --paper: #f4f5f7;
+        --ink: #14171c;
+        --ink-soft: #5b6472;
+        --line: #dde1e6;
+        --blue: #2f5bea;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--paper); color: var(--ink); }
+      /* One screen, no scrolling: the video takes whatever the controls and the footer leave. */
+      body {
+        font: 500 16px/1.45 'Plus Jakarta Sans', system-ui, sans-serif;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        height: 100vh;
+        height: 100dvh;
+      }
+      /* The picture and its controls: this is also what goes full screen, so the controls come along. */
+      .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; background: var(--paper); }
+      main { min-height: 0; padding: clamp(8px, 2vw, 28px) clamp(8px, 2vw, 28px) clamp(8px, 1.2vw, 16px); }
+      .fit { width: 100%; height: 100%; display: grid; place-items: center; container-type: size; }
+      .frame {
+        width: min(100cqw, 100cqh * 16 / 9);
+        aspect-ratio: 16 / 9;
+        border-radius: clamp(10px, 1.4vw, 22px);
+        overflow: hidden;
+        background: var(--paper) center / cover no-repeat url('./omniflow-demo-poster.jpg');
+        box-shadow: 0 1px 2px rgba(20, 23, 28, 0.06), 0 24px 60px -18px rgba(20, 23, 28, 0.28);
+      }
+      video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+      /* The controls sit beside the picture, never on it: the slides carry notes along their bottom edge. */
+      .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 0 12px clamp(8px, 1.2vw, 14px); }
+      .bar button {
+        display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px;
+        font: inherit; font-weight: 600; font-size: 15px; color: var(--ink);
+        padding: 8px 18px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer;
+      }
+      .bar button[hidden] { display: none; }
+      /* While the film is silent the sound button is an invitation: browsers only let sound start after a tap. */
+      .bar button.is-inviting {
+        font-weight: 700; color: #fff; background: var(--blue); border-color: var(--blue);
+        animation: nudge 2.4s ease-in-out infinite;
+      }
+      .bars { display: none; align-items: flex-end; gap: 3px; height: 16px; }
+      .is-inviting .bars { display: inline-flex; }
+      .bars i { width: 3px; border-radius: 2px; background: currentColor; height: 40%; animation: bar 0.9s ease-in-out infinite; }
+      .bars i:nth-child(2) { animation-delay: -0.6s; }
+      .bars i:nth-child(3) { animation-delay: -0.3s; }
+      .bars i:nth-child(4) { animation-delay: -0.75s; }
+      @keyframes bar { 0%, 100% { height: 30%; } 50% { height: 100%; } }
+      @keyframes nudge {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(47, 91, 234, 0.5); }
+        60% { box-shadow: 0 0 0 12px rgba(47, 91, 234, 0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bar button.is-inviting, .bars i { animation: none; }
+        .bars i:nth-child(odd) { height: 60%; }
+        .bars i:nth-child(even) { height: 100%; }
+      }
+      button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+      footer {
+        display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between;
+        padding: 0 clamp(12px, 2.4vw, 32px) clamp(12px, 2vw, 22px);
+      }
+      /* The note wraps before the links drop to a row of their own, which would take height from the video. */
+      .note { margin: 0; color: var(--ink-soft); font-size: 14px; flex: 1 1 320px; min-width: 0; }
+      .links { display: flex; gap: 10px; flex-wrap: wrap; }
+      .links a {
+        color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px;
+        padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
+      }
+      .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+      /* Upright screens: picture, controls and footer stack in the middle of the screen. */
+      @media (max-aspect-ratio: 1/1) {
+        body { grid-template-rows: auto auto; align-content: center; row-gap: 6px; }
+        .stage { grid-template-rows: auto auto; align-content: center; }
+        .fit { height: auto; container-type: inline-size; }
+        .frame { width: 100%; }
+      }
+      /* A phone on its side: the picture gets the full height, controls and links go in a column beside it. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        body { grid-template: 'pic bar' minmax(0, 1fr) 'pic links' auto 'note note' auto / minmax(0, 1fr) 168px; }
+        .stage, footer { display: contents; }
+        main { grid-area: pic; padding: 8px; }
+        .bar { grid-area: bar; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 8px 8px 0 0; }
+        .bar button { min-height: 40px; padding: 6px 10px; font-size: 14px; }
+        .links { grid-area: links; flex-direction: column; flex-wrap: nowrap; gap: 6px; padding: 6px 8px 0 0; }
+        .links a { text-align: center; padding: 7px 10px; font-size: 13px; }
+        .note { grid-area: note; font-size: 12px; padding: 4px 12px 8px; }
+        .stage:fullscreen { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 168px; }
+        .stage:fullscreen > * { grid-area: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <main>
+        <div class="fit">
+          <div class="frame">
+            <video id="demo" autoplay muted loop playsinline preload="auto" poster="./omniflow-demo-poster.jpg" aria-label="OmniFlow AI demo: a virtual festive fashion store, followed from entrance to checkout, with the response the system tests at each stage. Instrumental music, no speech.">
+              <source src="./omniflow-demo.mp4" type='video/mp4; codecs="avc1.640032, mp4a.40.2"' />
+            </video>
+          </div>
+        </div>
+      </main>
+      <div class="bar" role="group" aria-label="Video controls">
+        <button id="sound" type="button" class="is-inviting"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sound-label">Turn sound on</span></button>
+        <button id="toggle" type="button">Pause</button>
+        <button id="full" type="button">Full screen</button>
+      </div>
+    </div>
+    <footer>
+      <p class="note">OmniFlow AI · AI NXT 2026 / Challenge 01 · Illustrative virtual store, not an H&amp;M deployment. Simulation prototype. Music is AI-generated.</p>
+      <nav class="links" aria-label="More">
+        <a href="../">Open the interactive deck</a>
+        <a href="https://omniflow.m-naim.workers.dev/dashboard/" target="_blank" rel="noopener noreferrer">Open the live dashboard</a>
+        <a href="./omniflow-demo.mp4" download>Download MP4</a>
+      </nav>
+    </footer>
+    <p id="status" class="sr-only" role="status"></p>
+    <script>
+      const video = document.getElementById('demo')
+      const stage = document.getElementById('stage')
+      const toggle = document.getElementById('toggle')
+      const sound = document.getElementById('sound')
+      const soundLabel = document.getElementById('sound-label')
+      const full = document.getElementById('full')
+      const status = document.getElementById('status')
+      /** Sound has really played once: the film only starts again for the first time it is heard. */
+      let heard = false
+      /** The request for sound made as the page loads has not been answered yet (Safari answers late). */
+      let probing = true
+      const silent = () => video.muted || probing
+      const sync = () => {
+        toggle.textContent = video.paused ? 'Play' : 'Pause'
+        sound.classList.toggle('is-inviting', silent())
+        soundLabel.textContent = silent() ? 'Turn sound on' : 'Mute'
+        full.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'
+      }
+      // Plays. If the browser refuses sound because nobody has tapped yet (and only then), carries on
+      // silent, which is always allowed. Any other refusal, such as a pause that overtook the play, is left alone.
+      const play = () =>
+        video
+          .play()
+          .then(
+            () => {
+              if (!video.muted) heard = true
+            },
+            (error) => {
+              if (!error || error.name !== 'NotAllowedError' || video.muted) return undefined
+              video.muted = true
+              return video.play().catch(() => undefined)
+            },
+          )
+          .finally(sync)
+      const flip = () => (video.paused ? play() : video.pause())
+      const soundOn = () => {
+        const playing = !video.paused
+        const unstarted = video.played.length === 0
+        video.muted = false
+        // The first time, a film already running starts again so it is heard from its first note.
+        if (playing && !heard) video.currentTime = 0
+        // A film paused part-way stays paused, with its sound ready for when it plays.
+        if (playing || unstarted) play()
+      }
+      video.addEventListener('play', sync)
+      video.addEventListener('pause', sync)
+      video.addEventListener('volumechange', () => {
+        sync()
+        if (!probing) status.textContent = video.muted ? 'Sound is off' : 'Sound is on'
+      })
+      // A tap on the picture: play if paused, give sound if silent, otherwise pause.
+      video.addEventListener('click', () => (video.paused ? play() : silent() ? soundOn() : video.pause()))
+      sound.addEventListener('click', () => {
+        if (silent()) soundOn()
+        else video.muted = true
+      })
+      toggle.addEventListener('click', flip)
+      full.addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen()
+        else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => undefined)
+        // iPhone Safari only offers its own full-screen player, which has its own controls.
+        else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen()
+      })
+      if (!stage.requestFullscreen && !video.webkitEnterFullscreen) full.hidden = true
+      document.addEventListener('fullscreenchange', sync)
+      document.addEventListener('keydown', (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+        const onControl = event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement
+        if (event.key === 'm' || event.key === 'M') sound.click()
+        else if (event.key === ' ' && !onControl) {
+          event.preventDefault()
+          flip()
+        }
+      })
+      // Ask for sound first. Most browsers refuse until the visitor has touched the page; a visitor
+      // arriving from the deck has, and hears it straight away.
+      video.muted = false
+      sync()
+      play().finally(() => {
+        probing = false
+        sync()
+      })
+    </script>
+  </body>
+</html>

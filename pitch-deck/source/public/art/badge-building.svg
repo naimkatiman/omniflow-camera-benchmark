@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+  <title>badge-building</title>
+  <g id="ub3fc4819b5-Layer_1" data-name="Layer 1">
+    <polygon id="ub3fc4819b5-shape" data-name="shape" points="12,3.6 21.2,19.6 2.8,19.6" fill="#f2a900" stroke="#f2a900" stroke-width="2.6" stroke-linejoin="round"/>
+    <line id="ub3fc4819b5-glyph" data-name="glyph" x1="12" y1="9.6" x2="12" y2="13.6" fill="none" stroke="#ffffff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle id="ub3fc4819b5-glyph-dot" data-name="glyph-dot" cx="12" cy="16.7" r="1.2" fill="#ffffff"/>
+  </g>
+</svg>

@@ -1,0 +1,54 @@
+/* OmniFlow identity tokens. The 3D twin's design system is the master; nothing else is coloured. */
+
+:root {
+  --paper: #f4f5f7;
+  --model: #fbfbfc;
+  --floor: #e9ebee;
+  --ink: #14171c;
+  --ink-soft: #5b6472;
+  --ink-faint: #9aa2ae;
+  --line: #dde1e6;
+  --card: #ffffff;
+  --system: #2f5bea;
+  --system-soft: #e8edfd;
+  --clear: #1e9e6a;
+  --building: #f2a900;
+  --spilling: #f26a1b;
+  --blocked: #e5352b;
+  --uncertain: #8a93a0;
+  --gold: #d9a441;
+  --maroon: #6b1329;
+  --raya: #1f6f5c;
+
+  --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* One design unit: 1rem is 10 px at 1920 x 1080 and scales with the viewport, so every size below is "px at 1080p / 10". */
+  --r-card: 1.6rem;
+  --r-inner: 1.2rem;
+  --shadow-card: 0 1px 2px rgba(20, 23, 28, 0.06), 0 12px 32px -8px rgba(20, 23, 28, 0.16);
+  --shadow-soft: 0 1px 2px rgba(20, 23, 28, 0.05), 0 6px 16px -8px rgba(20, 23, 28, 0.14);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-ui: 340ms;
+
+  /* Type scale (1080p px / 10). Nothing is smaller than 1.8rem (18 px at 1080p, 12.8 px at 1366 x 768). */
+  --fs-headline: 5.6rem;
+  --fs-sub: 2.4rem;
+  --fs-head: 2.6rem;
+  --fs-closing: 2.4rem;
+  --fs-body: 2rem;
+  --fs-caveat: 2.1rem;
+  --fs-small: 1.9rem;
+  --fs-min: 1.8rem;
+
+  /* Slide margins and the right column (30 percent of the width, 24 px from the edge). */
+  --m: 4.8rem;
+  --rcol: 57.6rem;
+}
+
+html {
+  font-size: min(calc(100vw / 192), calc(100vh / 108));
+}
+html.is-print {
+  font-size: 10px;
+}

@@ -132,4 +132,8 @@ Scores on the round 13 pages: 7.1, 6.6, 6.3 of 10, with every recomputed headlin
 
 Landed: 4895c8c (data and dashboard in one commit; the separate data commit failed on its message), 5ccbd74 (twin), fbc15a6 (check). Published from the clean checkout at 5ccbd74 at 04:46 as Worker version fcaf37f3. Gates, captures and scores are in cook/ROUNDS.md under round 14.
 
+Round 14 second publish: c2b7d7a as Worker version 8d33f91a at 05:09.
+
+Round 15 (10 Dec, 08:25): the Devin session landed the link change (eb9980c, 7aecf14, 7d56204, 515fef0: a floor check on links with no room for live video, and two links that replay published 5G and 4G traces). A three-lens review confirmed six defects in it. Fixed and landed: 6840f05 (dashboard and data wording), 0c4098d (twin link panel and phone row height), 361566e (engine: the floor check is sent without waiting on a discarded scoring; no recorded figure moved). Published from the clean checkout at 361566e as Worker version cd06b1ea. Details are in cook/ROUNDS.md, round 15.
+
 Not done, with the reason: a forecast scored on fresh random draws (an engine change, hours before the deadline); a link scenario where 5G changes the walkway result (the engine has none, and inventing one would be a claim, not a finding); a money figure (no basket data).

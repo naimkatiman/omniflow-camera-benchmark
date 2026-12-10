@@ -340,3 +340,24 @@ Failed recomputations, all four judges: (1) "acted on 2 minutes late (3:07): 66%
 New, not fixed: the staff phone says "On the way" while the manager's steps still show "Sent" for about 10 s of store time (twin-staff-5.png); the chart on the alert card ends in a stray "-1" label; the 31 ms on the link panel is a round trip and the dashboard's 18.2 ms is one way, with only the second labelled; the chips' solid "AI" marker looks like the solid "Measured" tag.
 Second publish of the round, the one wording fix. Clean checkout at c2b7d7a: "tsc exit 0", "Tests 452 passed (452)", "data exit 0", build, assembly of 36 files, dry run. Live (Worker version 8d33f91a, 05:09): "sites check passed: 2 pages at 2 sizes, shell identical in 3 places (published)" (dashboard 1244 of 1250 words, twin 60 of 80), "rubric probe passed", the Watch button opens the twin at 17:20 on Autopilot with the staff phone up, 0 errors; the published dashboard.js has the release build's SHA-256. The dashboard images in cook/sites/s16 were taken again after it (05:10); the judges saw the page before it.
 Stop check: not met. No row reaches the bar by any judge; the weighted scores are 6.5 to 6.6. The deadline is noon on 10 December. What would move a row is listed above and is not wording.
+
+## Round 15 (10 Dec, 07:54 to 08:25): the link changes the result, checked and corrected
+
+Request (07:5x): reconcile, update the README on GitHub with the demo video on top, include the latest change, and "Build both": wire 5g_trace and 4g_trace into the twin and dashboard and add the live-video check so 5G visibly cuts walkway time against Busy Wi-Fi and Poor 4G; re-record, verify, commit, deploy.
+
+Found at the start: the Devin session had already built both and deployed them (eb9980c data, 7aecf14 sim, 7d56204 ui, 515fef0 dashboard; Worker deploys at 07:49 and 07:51 with no message). Mechanism: a camera alert on a link whose uplink cannot carry one 2 Mbps camera needs a floor check before a recommendation (rules.ts needsFloorVerify). Recorded, seed 7: 5G 1:38, 4G 1:38, Poor 4G 2:11, Busy Wi-Fi 2:28; both trace links 1:38. The 30-run medians did not move (1:04, 9:28, late 3:07).
+
+Gates on 515fef0, clean checkout: "tsc exit 0", "Tests 456 passed (456)", "data exit 0", build, 36 files assembled, dry run. Live: "sites check passed", "rubric probe passed", Watch button opens the twin with the staff phone, 0 errors.
+
+Review (workflow, three lenses on c92bbec..515fef0, each finding re-checked by a second agent; 12 agents): 6 confirmed, 3 refuted, 7 low.
+- High, fixed (6840f05): the 5G card printed "16-count trial: 5G 8 ms vs 4G 15.6 ms one-way". No trial ran on those traces: the figure is 16 ping samples halved. Removed from the page; the description in 5g-dataset.json and the analysis script says what it is.
+- High, fixed (0c4098d): a new height of 30 px on link rows overrode the phone's 40 px touch height from 5ccbd74. A phone has 40 px again; no overlaps at 390x844 and 360x740.
+- Medium, fixed (6840f05, 0c4098d): the floor-check penalty was stated as fact; it now reads "Model's assumption: ...". The trace strip says the traces are the mmWave walking traces above it, looped to 30 min, and gives the camera fit for both. The twin's row labels say "would fit" again; a trace link's line says "Replaying others' trace in the simulation".
+- Medium, fixed (361566e): the stand-in manager waited on a scoring that is thrown away before sending someone to look. "surge.json matches the engine" with the fix, so no recorded figure moved.
+- Not fixed, shelved: record-surge counts floor checks at the checkout only (1 and 2 recorded; 2 and 4 walks in all at seed 7, measured with a throwaway probe); the 5G trace loops after 1,656 s and pairs delay and speed from separate runs; the twin's static trace medians (135, 45.2 Mbps) differ from the dashboard's (136.8, 44.6); an outage withholds advice at once, not after the 3 s stale grace.
+
+Gates on 361566e, clean checkout: "tsc exit 0", "Tests 456 passed (456)", "data exit 0", build, 36 files assembled, dry run. Published 08:21 as Worker version cd06b1ea. Live: "live 0B37EAAB6EAB3EB0 release 0B37EAAB6EAB3EB0", "dashboard desktop: words 1313/1360", "sites check passed: 2 pages at 2 sizes, shell identical in 3 places (published)", "rubric probe passed", "twin errors: 0". Captures: cook/sites/s17.
+
+README on GitHub: naimkatiman/omniflow-camera-benchmark, pull request 5 merged into benchmark as d998f4e. A 7.5 MB GIF of the demo plays at the top and links to the version with sound; then what OmniFlow does, the four pages, which figures are simulated or measured, and this round's link change. The older sections are unchanged below. The twin's source is not in that repository and the README says so.
+
+Not judged: no fresh judges were run on this round. Not done: the submission draft still carries the removed "16 saved camera observations (5G trace 8.0 ms ...)" clause; it is the user's text to change.

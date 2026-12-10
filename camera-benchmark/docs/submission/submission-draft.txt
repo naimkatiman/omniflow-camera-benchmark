@@ -47,4 +47,4 @@ Links
 - 29-Second Demo Video: https://omniflow-deck.m-naim.workers.dev/demo/
 - Public source and evidence: https://github.com/naimkatiman/omniflow-camera-benchmark
 - Store Twin, dashboard and simulation data: https://github.com/naimkatiman/omniflow-camera-benchmark/tree/master
-- Camera Evidence and Mobile Trial source: https://github.com/naimkatiman/omniflow-camera-benchmark/tree/feat/one-omniflow
+- Camera Evidence and Mobile Trial source: https://github.com/naimkatiman/omniflow-camera-benchmark/tree/master/camera-benchmark

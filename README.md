@@ -1,6 +1,6 @@
 # OmniFlow AI
 
-[![OmniFlow AI demo: a festive sale in a 3D store twin, a checkout queue spilling into the walkway, the alert to staff and the results dashboard](https://raw.githubusercontent.com/naimkatiman/omniflow-camera-benchmark/benchmark/docs/demo/omniflow-demo.gif)](https://omniflow-deck.m-naim.workers.dev/demo/)
+[![OmniFlow AI demo: a festive sale in a 3D store twin, a checkout queue spilling into the walkway, the alert to staff and the results dashboard](camera-benchmark/docs/demo/omniflow-demo.gif)](https://omniflow-deck.m-naim.workers.dev/demo/)
 
 **[Watch the 29-second demo with sound](https://omniflow-deck.m-naim.workers.dev/demo/)** · [Store twin](https://omniflow.m-naim.workers.dev/) · [Dashboard](https://omniflow.m-naim.workers.dev/dashboard/) · [Pitch deck](https://omniflow-deck.m-naim.workers.dev/)
 
@@ -51,21 +51,21 @@ This is a rule inside the simulation, not a measurement of 5G. The link speeds a
 
 ## What is in this repository
 
-The live project uses two source branches in this public repository.
+The default checkout includes the store twin and dashboard at the root, the camera benchmark and mobile relay in `camera-benchmark/`, and the pitch deck in `pitch-deck/`.
 
 | Component | Source and evidence |
 |---|---|
-| Store twin and dashboard | [Twin source on master](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/master/src), [dashboard and recorded results](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/master/public/dashboard), [5G and LTE datasets](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/master/data/5g), [round 15 release record](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/master/cook/ROUNDS.md) |
-| Camera evidence and mobile trial | [Camera page and reviewed counts](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/feat/one-omniflow/public), [relay and tests](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/feat/one-omniflow/live), [alert evaluation](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/evaluation/README.md) |
-| Submission evidence | [Saved portal text and eight screenshots](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/benchmark/docs/submission/portal), [full project description](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/docs/submission/submission-draft.txt), [CodeBuddy development evidence](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/benchmark/docs/submission/development), [earlier relay CSVs](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/benchmark/docs/submission/relay) |
-| Pitch deck and video | [Deployed deck and demo files](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/submission/pitch-deck), [presentation authoring source](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/docs/submission/deck/pitch-deck-source.zip), [PDF handout](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/docs/submission/deck/OmniFlow_AI_Pitch_Deck.pdf) |
-| Supporting prototypes | [CodeBuddy checkout and restocking examples](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/benchmark/examples), [optional OpenRouter operator brief](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/live/operator_brief.py) |
+| Store twin and dashboard | [Twin source on master](src), [dashboard and recorded results](public/dashboard), [5G and LTE datasets](data/5g), [round 15 release record](cook/ROUNDS.md) |
+| Camera evidence and mobile trial | [Camera page and reviewed counts](camera-benchmark/public), [relay and tests](camera-benchmark/live), [alert evaluation](camera-benchmark/evaluation/README.md) |
+| Submission evidence | [Saved portal text and eight screenshots](camera-benchmark/docs/submission/portal), [full project description](camera-benchmark/docs/submission/submission-draft.txt), [CodeBuddy development evidence](camera-benchmark/docs/submission/development), [earlier relay CSVs](camera-benchmark/docs/submission/relay) |
+| Pitch deck and video | [Deployed deck and demo files](pitch-deck), [presentation authoring source](pitch-deck/source), [PDF handout](camera-benchmark/docs/submission/deck/OmniFlow_AI_Pitch_Deck.pdf) |
+| Supporting prototypes | [CodeBuddy checkout and restocking examples](camera-benchmark/examples), [optional OpenRouter operator brief](camera-benchmark/live/operator_brief.py) |
 
-To reproduce the twin, check out `master`, run `npm ci`, then `npm test` and `npm run build`. To test the mobile relay, check out `feat/one-omniflow` and run `node --test live/relay.test.mjs`. The submission's 46.5 ms Wi-Fi result comes from the [9 December dashboard trial](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/master/public/dashboard/trial.json). The archived sender and supervisor CSVs document a separate 43 ms internet run. The third CSV models an illustrative 5G link.
+From the repository root, run `npm ci`, `npm test`, `npm run build`, then `node scripts/assemble-site.mjs` to assemble the twin and camera pages under `dist/`. Run `node --test camera-benchmark/live/relay.test.mjs` to test the relay. To rebuild the deck, run `npm ci` and `npm run build` from `pitch-deck/source/`. The submission's 46.5 ms Wi-Fi result comes from the [9 December dashboard trial](public/dashboard/trial.json). The archived sender and supervisor CSVs document a separate 43 ms internet run. The third CSV models an illustrative 5G link.
 
 ## Earlier build: Raya concourse simulation
 
-Try the [Raya concourse simulation](https://omniflow-camera-benchmark.pages.dev/) as a floor supervisor at a fictional Kuala Lumpur mall. The landing page opens on nine people waiting. Open a second staffed lane or keep one lane, then inspect the same walkway after the response. Scenario controls let you change arrivals, compare staffing choices and interrupt the simulated signal. The [supervisor console](https://omniflow-camera-benchmark.pages.dev/console.html) retains the full minute-by-minute replay. The [release gallery](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/cook/ROUNDS.md) links to each saved version.
+Try the [Raya concourse simulation](https://omniflow-camera-benchmark.pages.dev/) as a floor supervisor at a fictional Kuala Lumpur mall. The landing page opens on nine people waiting. Open a second staffed lane or keep one lane, then inspect the same walkway after the response. Scenario controls let you change arrivals, compare staffing choices and interrupt the simulated signal. The [supervisor console](https://omniflow-camera-benchmark.pages.dev/console.html) retains the full minute-by-minute replay. The [release gallery](camera-benchmark/cook/ROUNDS.md) links to each saved version.
 
 The queue starts with three people waiting. Six people join in the ordinary minute and twelve in the rush. Each staffed till calls one waiting person every ten seconds. The first five people fit in the queue zone, the next three occupy the passage and any additional people reach the entrance. Obstruction time measures seconds of overlap during each minute.
 
@@ -73,9 +73,9 @@ The Malaysian camera feed and 5G link are simulated. Interrupting the final ten 
 
 ## Live mobile uplink
 
-For a two-device test, open the [live uplink](https://omniflow-live-uplink.m-naim.workers.dev/). A camera computer can publish observations over a 5G hotspot, or a phone can replay measured zone counts over mobile data. The supervisor receives current readings and can confirm or dismiss a sustained spill candidate. [Field trial and detector setup](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/live/README.md)
+For a two-device test, open the [live uplink](https://omniflow-live-uplink.m-naim.workers.dev/). A camera computer can publish observations over a 5G hotspot, or a phone can replay measured zone counts over mobile data. The supervisor receives current readings and can confirm or dismiss a sustained spill candidate. [Field trial and detector setup](camera-benchmark/live/README.md)
 
-For recorded trials, [review the clip in Label Studio and score the supervisor export](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/evaluation/README.md). The workflow measures missed blockages and false alerts independently of the supervisor’s decision.
+For recorded trials, [review the clip in Label Studio and score the supervisor export](camera-benchmark/evaluation/README.md). The workflow measures missed blockages and false alerts independently of the supervisor’s decision.
 
 ## Lisbon camera-count benchmark
 
@@ -101,7 +101,7 @@ Two events matched and there were no extra events. One predicted track stayed on
 
 ## Left-zone overcount investigation, 8 December 2026
 
-Two tracks contribute 522 left-zone person-frames. ID 2 appears in frames 1 through 382 (382 frames). ID 6 appears in frames 243 through 382 (140 frames). In frame 243 the boxes cover two distinct figures standing side by side in the far corridor. The XML labels cover four other people. The image pairs the original frame with an overlay. Yellow marks the two distant tracks, cyan marks the other tracks and green marks the XML boxes. [Annotated frame 243](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/public/frame-243.png)
+Two tracks contribute 522 left-zone person-frames. ID 2 appears in frames 1 through 382 (382 frames). ID 6 appears in frames 243 through 382 (140 frames). In frame 243 the boxes cover two distinct figures standing side by side in the far corridor. The XML labels cover four other people. The image pairs the original frame with an overlay. Yellow marks the two distant tracks, cyan marks the other tracks and green marks the XML boxes. [Annotated frame 243](camera-benchmark/public/frame-243.png)
 
 For a diagnostic comparison, omit IDs 2 and 6 from tracks.csv and recount the remaining tracks on each side of x = 192.
 
@@ -119,7 +119,7 @@ The diagnostic used all 383 saved frames. A fresh model run reproduced the first
 
 ## Floor-area occupancy benchmark, 8 December 2026
 
-Two independent AI visual reviews counted everyone visible inside a fixed corridor area on frames 0, 25, …, 375. This samples the same 15.32-second clip once per second and includes startup. Both reviews used source images without model boxes or XML labels. They agreed on the definite occupants, including the stationary white-shirted person, and on which side each occupied. They differed on the adjacent dark silhouette. Its outline changes, but the post obscures its feet. The two boxes in the earlier frame-243 diagnostic therefore do not establish two separate people. [All 16 reviewed frames](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/public/occupancy-review.jpg)
+Two independent AI visual reviews counted everyone visible inside a fixed corridor area on frames 0, 25, …, 375. This samples the same 15.32-second clip once per second and includes startup. Both reviews used source images without model boxes or XML labels. They agreed on the definite occupants, including the stationary white-shirted person, and on which side each occupied. They differed on the adjacent dark silhouette. Its outline changes, but the post obscures its feet. The two boxes in the earlier frame-243 diagnostic therefore do not establish two separate people. [All 16 reviewed frames](camera-benchmark/public/occupancy-review.jpg)
 
 | Interpretation of the dark silhouette | Visual count summed across 16 samples | Tracker count summed across samples | Frames exact | Frames under | Frames over | Mean absolute error, people per sample |
 |---|---:|---:|---:|---:|---:|---:|
@@ -128,9 +128,9 @@ Two independent AI visual reviews counted everyone visible inside a fixed corrid
 
 Two misses hold under either interpretation. At frame 0 the tracker has zero confirmed tracks and at least three people are visible inside the area. At frame 100 two walkers overlap and the tracker counts three of at least four. From frame 250 onward, the six sampled totals each include the uncertain silhouette. Right-side counts match on all 16 samples, with one person on that side at frames 75, 250 and 275 and zero on the other 13 samples. These are count comparisons from one camera. The small difference between the aggregate totals conceals errors in individual frames.
 
-The floor boundary was set before scoring. Its clockwise vertices in the original 384 × 288 image are (83,32), (159,32), (290,252) and (98,252). A person's estimated foot midpoint on or inside the boundary counts. A point at x ≥ 192 counts on the right. A red-shouldered walker at frame 150 and a crossing pedestrian at frame 175 are each within four pixels of the left edge. Both reviews placed their midpoints inside. Manual points include a few nearby outside cases so those decisions can be inspected. The orange ring marks the estimated position of the uncertain silhouette. [Visual foot labels](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/public/occupancy-labels.csv)
+The floor boundary was set before scoring. Its clockwise vertices in the original 384 × 288 image are (83,32), (159,32), (290,252) and (98,252). A person's estimated foot midpoint on or inside the boundary counts. A point at x ≥ 192 counts on the right. A red-shouldered walker at frame 150 and a crossing pedestrian at frame 175 are each within four pixels of the left edge. Both reviews placed their midpoints inside. Manual points include a few nearby outside cases so those decisions can be inspected. The orange ring marks the estimated position of the uncertain silhouette. [Visual foot labels](camera-benchmark/public/occupancy-labels.csv)
 
-For reproduction, apply the same polygon to each saved detection's bottom centre. All 72 sampled track IDs matched a unique fresh person detection on the original frame at exactly the saved horizontal position and confidence. All 55 vertical positions covered by the earlier sequential replay also matched. Of the 72 sampled anchors, 68 fell inside the polygon. Frame 0 has no anchors. To check point membership numerically, require 32 ≤ y ≤ 252 and 83 + 15(y − 32)/220 ≤ x ≤ 159 + 131(y − 32)/220. [Sampled tracker anchors](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/public/occupancy-anchors.csv)
+For reproduction, apply the same polygon to each saved detection's bottom centre. All 72 sampled track IDs matched a unique fresh person detection on the original frame at exactly the saved horizontal position and confidence. All 55 vertical positions covered by the earlier sequential replay also matched. Of the 72 sampled anchors, 68 fell inside the polygon. Frame 0 has no anchors. To check point membership numerically, require 32 ≤ y ≤ 252 and 83 + 15(y − 32)/220 ≤ x ≤ 159 + 131(y − 32)/220. [Sampled tracker anchors](camera-benchmark/public/occupancy-anchors.csv)
 
 ## Method
 
@@ -144,7 +144,7 @@ A crossing required a change of side by the same ID in consecutive frames. Predi
 
 The inputs are credited to the EC Funded CAVIAR project/IST 2001 37540. Place both downloads in the local .run directory under their original names. The script checks both file hashes before inference. [Dataset and attribution](https://groups.inf.ed.ac.uk/vision/DATASETS/CAVIAR/CAVIARDATA1/) · [Video](https://groups.inf.ed.ac.uk/vision/DATASETS/CAVIAR/CAVIARDATA2/EnterExitCrossingPaths1cor/EnterExitCrossingPaths1cor.mpg) · [XML labels](https://groups.inf.ed.ac.uk/vision/DATASETS/CAVIAR/CAVIARDATA2/EnterExitCrossingPaths1cor/ceecp1gt.xml)
 
-For the camera benchmark, check out the `benchmark` branch and run these commands from its repository root in PowerShell. Create the .run directory for the two downloads first. These commands create the environment with Python 3.12 and uv. The validator writes its outputs at the repository root. The published baseline is in public/.
+Run from the `camera-benchmark/` directory in PowerShell. Create the .run directory for the two downloads first. These commands create the environment with Python 3.12 and uv. The validator writes its outputs at the repository root. The published baseline is in public/.
 
 ```powershell
 uv venv --python 3.12 .run/venv
@@ -152,7 +152,7 @@ uv pip install --python .run/venv/Scripts/python.exe --torch-backend cpu rfdetr=
 .run/venv/Scripts/python.exe validate.py
 ```
 
-The model checkpoint matched the upstream MD5 fb6504cce7fbdc783f7a46991f07639f. The per-frame counts, confirmed tracks and event results are available in [counts.csv](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/public/counts.csv), [tracks.csv](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/public/tracks.csv) and [results.json](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/benchmark/public/results.json). Independent scoring from the XML labels and saved tracks reproduced every count row and both directional event matches.
+The model checkpoint matched the upstream MD5 fb6504cce7fbdc783f7a46991f07639f. The per-frame counts, confirmed tracks and event results are available in [counts.csv](camera-benchmark/public/counts.csv), [tracks.csv](camera-benchmark/public/tracks.csv) and [results.json](camera-benchmark/public/results.json). Independent scoring from the XML labels and saved tracks reproduced every count row and both directional event matches.
 
 ## Dataset credit
 

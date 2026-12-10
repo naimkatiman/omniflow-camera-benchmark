@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout queue simulator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#172e2d;font:16px/1.5 "Segoe UI",sans-serif}main{max-width:1040px;margin:auto;padding:clamp(16px,4vw,52px)}
+h1,h2,p,dl{margin:0}h1{font-size:clamp(32px,6vw,58px);line-height:1.08;letter-spacing:-.05em}header p{margin:12px 0 24px;color:#455d58}
+.controls,article,.result{background:#fff;border:1px solid #c9d3ce;border-radius:12px;padding:clamp(16px,3vw,26px)}.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+button{background:#174e43;color:white;border:0;border-radius:6px;padding:10px 16px;font:inherit;cursor:pointer;min-width:84px}button:focus-visible,input:focus-visible{outline:3px solid #b55016;outline-offset:3px}
+label{flex:1;min-width:150px}input{width:100%;accent-color:#174e43}output,dd,time{font-variant-numeric:tabular-nums}
+.scenarios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}h2{font-size:22px;letter-spacing:-.025em}
+.scene{min-height:130px;background:#edf3ee;border-radius:6px;padding:12px;margin:14px 0}.queue{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-height:32px}
+.shopper{height:15px;width:15px;border-radius:50%;background:#246e59}.waiting-label,.lane,dt{font-size:14px}.lane{border-top:1px dashed #97afa4;margin-top:5px;padding-top:5px}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px}dd{margin:0;font-weight:650}.result{background:#193d37;color:#fff}.result p{margin-top:4px}
+@media(max-width:620px){.scenarios{grid-template-columns:1fr}.controls{gap:10px}label{flex-basis:100%;order:3}}
+</style>
+<main>
+<header><h1>Checkout queue simulator</h1><p>Replay the same 16-shopper rush with one and two checkout lanes. Each shopper brings the same basket to both runs.</p></header>
+<section class="controls" aria-label="Replay controls"><button id="play" type="button">Play rush</button>
+<label>Replay time <input type="range" id="scrub" min="0" value="0" step="1"></label><output id="clock" for="scrub"></output></section>
+<div class="scenarios" id="scenarios"></div>
+<section class="result"><h2>Full-rush comparison</h2><p id="conclusion"></p></section>
+<p>Times are simulated. Wait measures time from arrival until checkout starts.</p>
+</main>
+<template id="card"><article><h2></h2><div class="scene"><div class="waiting-label"></div><div class="queue" aria-hidden="true"></div><div class="lanes"></div></div>
+<dl><dt>Checkouts completed</dt><dd class="served"></dd><dt>Average wait, full rush</dt><dd class="average"></dd><dt>Longest wait, full rush</dt><dd class="longest"></dd></dl></article></template>
+<script src="queue.js"></script>
+<script>
+"use strict";
+const arrivals = [0,4,7,11,15,18,22,27,31,36,40,46,52,59,68,80];
+const services = [12,17,9,14,11,20,13,10,16,9,12,15,10,14,11,13];
+const shoppers = arrivals.map((arrival,i) => ({arrival, service: services[i]}));
+const scenarios = document.querySelector("#scenarios");
+const scrub = document.querySelector("#scrub");
+const play = document.querySelector("#play");
+const clock = document.querySelector("#clock");
+const runs = [1,2].map(lanes => {
+  const rows = schedule(shoppers, lanes);
+  const card = document.querySelector("#card").content.firstElementChild.cloneNode(true);
+  card.querySelector("h2").textContent = lanes === 1 ? "One lane" : "Two lanes";
+  const average = rows.reduce((total,row) => total + row.wait, 0) / rows.length;
+  card.querySelector(".average").textContent = average.toFixed(1) + " s";
+  card.querySelector(".longest").textContent = Math.max(...rows.map(row => row.wait)) + " s";
+  scenarios.append(card);
+  return {lanes, rows, card, average};
+});
+const finish = Math.max(...runs.flatMap(run => run.rows.map(row => row.end)));
+scrub.max = finish;
+const format = t => Math.floor(t / 60) + ":" + String(t % 60).padStart(2,"0");
+document.querySelector("#conclusion").textContent = "Opening the second lane saves " +
+  (runs[0].average - runs[1].average).toFixed(1) + " seconds of waiting per shopper on average.";
+function draw(t) {
+  scrub.value = t;
+  clock.value = format(t) + " / " + format(finish);
+  scrub.setAttribute("aria-valuetext",format(t));
+  for (const {lanes,rows,card} of runs) {
+    const waiting = rows.filter(r => r.arrival <= t && t < r.start);
+    card.querySelector(".waiting-label").textContent = waiting.length + " waiting";
+    card.querySelector(".queue").replaceChildren(...waiting.map(() => {
+      const dot = document.createElement("span"); dot.className = "shopper"; return dot;
+    }));
+    card.querySelector(".lanes").replaceChildren(...Array.from({length:lanes},(_,i) => {
+      const active = rows.findIndex(r => r.lane === i+1 && r.start <= t && t < r.end);
+      const line = document.createElement("div"); line.className = "lane";
+      line.textContent = "Lane " + (i+1) + " · " + (active < 0 ? "Idle" : "Serving shopper " + (active+1));
+      return line;
+    }));
+    card.querySelector(".served").textContent = rows.filter(r => r.end <= t).length + " / " + shoppers.length;
+  }
+}
+let timer;
+function pause() {
+  clearInterval(timer); timer = undefined;
+  play.textContent = Number(scrub.value) === finish ? "Replay rush" : "Play rush";
+}
+play.onclick = () => {
+  if (timer !== undefined) { pause(); return; }
+  if (Number(scrub.value) === finish) draw(0);
+  play.textContent = "Pause";
+  timer = setInterval(() => { draw(Number(scrub.value)+1); if (Number(scrub.value) === finish) pause(); },100);
+};
+scrub.oninput = () => { pause(); draw(Number(scrub.value)); };
+draw(0);
+</script>
+</html>

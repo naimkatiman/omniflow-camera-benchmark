@@ -1,0 +1,1068 @@
+/*
+ * Mobile trial: the bench scene and the cards floating around it.
+ * Tokens, type and components come from omniflow.css; nothing here redefines them.
+ * Class prefixes: t- for the page, s- for parts of the SVG scene.
+ */
+
+/* Page frame. On a wide screen the bench fills the window and the cards float over it, as in the store twin. */
+.t-page {
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+.t-main {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 352px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--gap);
+  height: calc(100dvh - var(--m) - var(--bar));
+  padding: var(--gap) var(--m) var(--m);
+  pointer-events: none;
+}
+.t-main > * {
+  pointer-events: auto;
+}
+/* The bench lies behind the page, so the page itself must let a drag through to it. */
+.t-page {
+  pointer-events: none;
+}
+.t-page > * {
+  pointer-events: auto;
+}
+.t-page > .t-main {
+  pointer-events: none;
+}
+.t-noscript {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.t-defs {
+  position: absolute;
+}
+
+/* The scene sits behind everything and takes the drag. */
+.t-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.t-scene.is-turning {
+  cursor: grabbing;
+}
+.t-scene__svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.t-scene__fx {
+  pointer-events: none;
+}
+
+/* Base and floor: the twin's white slab on the paper table, pale floor, fine joints. */
+.s-shadow {
+  fill: var(--ink);
+  opacity: 0.15;
+}
+.s-shadow--table {
+  opacity: 0.24;
+}
+.s-shadow-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: calc(var(--u) * 0.5);
+  stroke-linecap: round;
+  opacity: 0.12;
+}
+.s-hatch__ground {
+  fill: var(--uncertain);
+  opacity: 0.12;
+}
+.s-hatch__line {
+  fill: var(--uncertain);
+  opacity: 0.5;
+}
+.s-ghost-fill .s-hatch__ground {
+  fill: color-mix(in srgb, var(--uncertain) 12%, var(--paper));
+  opacity: 1;
+}
+.s-ghost-fill .s-hatch__line {
+  fill: color-mix(in srgb, var(--uncertain) 46%, var(--paper));
+  opacity: 1;
+}
+.s-hatch-red .s-hatch__ground {
+  fill: var(--blocked);
+}
+.s-hatch-red .s-hatch__line {
+  fill: var(--blocked);
+  opacity: 0.75;
+}
+.s-slab-side {
+  fill: color-mix(in srgb, var(--ink-faint) 36%, var(--card));
+}
+.s-slab-top {
+  fill: var(--model);
+  stroke: var(--card);
+  stroke-width: 1.5;
+}
+.s-floor {
+  fill: var(--floor);
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.s-joints {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink-faint) 22%, var(--floor));
+  stroke-width: 1;
+}
+.s-band {
+  fill: color-mix(in srgb, var(--card) 55%, var(--floor));
+}
+.s-floor-chevrons {
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: calc(var(--u) * 0.2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.s-pad {
+  fill: color-mix(in srgb, var(--card) 50%, var(--floor));
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  transition: fill 320ms var(--ease-out), stroke 320ms var(--ease-out);
+}
+.t-scene[data-phone='ghost'] .s-pad[data-for='phone'],
+.t-scene[data-monitor='ghost'] .s-pad[data-for='monitor'] {
+  stroke: var(--ink-faint);
+  stroke-dasharray: 5 4;
+}
+.t-scene[data-self='phone'] .s-pad[data-for='phone'],
+.t-scene[data-self='monitor'] .s-pad[data-for='monitor'] {
+  fill: color-mix(in srgb, var(--system-soft) 70%, var(--floor));
+  stroke: var(--system);
+  stroke-width: 2;
+}
+
+/* Objects: white model parts, ink devices. */
+.s-white-side {
+  fill: color-mix(in srgb, var(--ink-faint) 34%, var(--card));
+}
+.s-white-top {
+  fill: var(--model);
+  stroke: var(--line);
+  stroke-width: 0.75;
+}
+.s-ink-side {
+  fill: color-mix(in srgb, var(--ink) 72%, var(--ink-soft));
+}
+.s-ink-face,
+.s-neck,
+.s-notch,
+.s-counter {
+  fill: var(--ink);
+}
+.s-screen {
+  fill: var(--paper);
+}
+.s-stem {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: calc(var(--u) * 0.3);
+  stroke-linecap: round;
+}
+.s-ring {
+  fill: var(--card);
+  stroke: var(--ink-faint);
+  stroke-width: 1px;
+  transition: fill 320ms var(--ease-out), stroke 320ms var(--ease-out);
+}
+.t-scene[data-relay='live'] .s-ring {
+  fill: var(--system);
+  stroke: var(--system);
+}
+.t-scene[data-relay='stale'] .s-ring {
+  fill: var(--uncertain);
+  stroke: var(--uncertain);
+}
+
+/* A device nobody has observed is a hatched outline with no body and no shadow. */
+.s-ghost {
+  display: none;
+  stroke: var(--ink-faint);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.t-scene[data-phone='ghost'] [data-obj='phone'] .s-ghost,
+.t-scene[data-monitor='ghost'] [data-obj='monitor'] .s-ghost {
+  display: block;
+}
+.t-scene[data-phone='ghost'] [data-obj='phone'] :is(.s-ink-side, .s-ink-face, .s-face),
+.t-scene[data-monitor='ghost'] [data-obj='monitor'] :is(.s-ink-side, .s-ink-face, .s-face),
+.t-scene[data-phone='ghost'] .s-shadow[data-for='phone'],
+.t-scene[data-monitor='ghost'] .s-shadow[data-for='monitor'] {
+  display: none;
+}
+/* Its screen is only an outline, so it still reads as a phone or a monitor. */
+.t-scene[data-phone='ghost'] [data-obj='phone'] .s-screen,
+.t-scene[data-monitor='ghost'] [data-obj='monitor'] .s-screen {
+  fill: color-mix(in srgb, var(--paper) 62%, transparent);
+  stroke: var(--ink-faint);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.t-scene[data-monitor='ghost'] .s-neck {
+  fill: var(--ink-faint);
+}
+/* Stale: the screen is veiled with the uncertain hatch and its numbers are dashes. */
+.s-veil {
+  display: none;
+}
+.t-scene[data-phone='stale'] [data-obj='phone'] .s-veil,
+.t-scene[data-monitor='stale'] [data-obj='monitor'] .s-veil {
+  display: block;
+}
+
+/* The floor both screens show. */
+.s-zone__floor {
+  fill: var(--floor);
+  transition: fill 320ms var(--ease-out);
+}
+.s-zone__edge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  transition: stroke 320ms var(--ease-out), stroke-width 320ms var(--ease-out);
+}
+.s-zone__hatch {
+  display: none;
+}
+.s-chevron {
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.s-num {
+  font-family: var(--font);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  fill: var(--ink);
+}
+.s-pawn {
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 240ms var(--ease-out), transform 340ms var(--ease-out);
+}
+.s-pawn.is-on {
+  opacity: 1;
+  transform: none;
+}
+.s-pawn__body {
+  fill: var(--ink);
+}
+.s-pawn__head {
+  fill: color-mix(in srgb, var(--ink) 58%, var(--card));
+}
+.s-pawn__disc {
+  fill: transparent;
+  transition: fill 320ms var(--ease-out);
+}
+.t-scene[data-level='spilling'] .s-zone__edge {
+  stroke: var(--spilling);
+  stroke-width: 4;
+}
+.t-scene[data-level='spilling'] .s-zone__floor {
+  fill: color-mix(in srgb, var(--spilling) 11%, var(--floor));
+}
+.t-scene[data-level='blocked'] .s-zone__edge {
+  stroke: var(--blocked);
+  stroke-width: 5;
+}
+.t-scene[data-level='blocked'] .s-zone__floor {
+  fill: color-mix(in srgb, var(--blocked) 11%, var(--floor));
+}
+.t-scene[data-level='blocked'] .s-zone--passage .s-zone__hatch {
+  display: block;
+}
+.t-scene:is([data-level='spilling'], [data-level='blocked']) .s-zone--queue .s-pawn__disc {
+  fill: color-mix(in srgb, var(--building) 50%, transparent);
+}
+.t-scene[data-level='blocked'] .s-zone--passage .s-pawn__disc {
+  fill: color-mix(in srgb, var(--blocked) 42%, transparent);
+}
+.t-scene[data-level='clear'] .s-zone__edge {
+  stroke: var(--clear);
+  stroke-width: 3;
+}
+.s-tick {
+  fill: var(--line);
+}
+.s-tick.is-done {
+  fill: var(--ink);
+}
+.s-mark {
+  fill: var(--system);
+}
+.s-mark__ring {
+  fill: none;
+  stroke: var(--card);
+  stroke-width: 3;
+}
+.s-bar {
+  fill: var(--line);
+}
+
+/* The link. Dashed and faint until a sample has really crossed it, solid system blue once measured. */
+.s-link {
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1.4 2.2;
+  transition: stroke 320ms var(--ease-out), stroke-width 320ms var(--ease-out);
+}
+.t-scene[data-link-a='live'] .s-link[data-seg='a'],
+.t-scene[data-link-b='live'] .s-link[data-seg='b'] {
+  stroke: var(--system);
+  stroke-width: 2.25;
+  stroke-dasharray: none;
+}
+.t-scene[data-link-a='stale'] .s-link[data-seg='a'],
+.t-scene[data-link-b='stale'] .s-link[data-seg='b'] {
+  stroke: var(--uncertain);
+  stroke-width: 2;
+}
+.s-pulse {
+  fill: none;
+  stroke: var(--system);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 5 200;
+  stroke-dashoffset: 5;
+  opacity: 0;
+  animation: s-pulse 480ms var(--ease-in-out) both;
+}
+.s-pulse--back {
+  animation-name: s-pulse-back;
+}
+@keyframes s-pulse {
+  0% { stroke-dashoffset: 5; opacity: 0; }
+  14%, 86% { opacity: 1; }
+  100% { stroke-dashoffset: -100; opacity: 0; }
+}
+@keyframes s-pulse-back {
+  0% { stroke-dashoffset: -100; opacity: 0; }
+  14%, 86% { opacity: 1; }
+  100% { stroke-dashoffset: 5; opacity: 0; }
+}
+
+/* Call-outs: a pill on a short leader, as on the twin's zones. */
+.s-leader {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+}
+.s-anchor {
+  fill: var(--card);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.t-call {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.t-call__pill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.t-call__pill .of-ico {
+  color: var(--ink-soft);
+}
+.t-call__pill .of-pill {
+  margin-right: -5px;
+}
+.t-call[data-state='ghost'] .t-call__pill {
+  border: 1px dashed var(--ink-faint);
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+.t-call[data-state='stale'] .t-call__pill {
+  background: var(--hatch), color-mix(in srgb, var(--uncertain) 14%, var(--card));
+  border-color: var(--uncertain);
+}
+
+/* Left rail: the session clock and the way to a new session. */
+.t-rail {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  display: flex;
+  gap: var(--gap);
+  min-height: 0;
+}
+.t-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--bar);
+  padding: 0 14px 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.t-clock .of-ico {
+  color: var(--ink-soft);
+}
+.t-clock .of-faint {
+  font-weight: 500;
+}
+
+/* Right column: the one card that asks for a decision, and what belongs with it. */
+.t-side {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  max-height: 100%;
+  min-height: 0;
+  /* Room for the whole card shadow inside the scroll box, so its edge never cuts the shadow. */
+  margin: -12px calc(-1 * var(--m)) -40px -24px;
+  padding: 12px var(--m) 40px 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.t-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pad);
+}
+.t-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.t-card__head .of-title {
+  flex: 1;
+  min-width: 0;
+}
+.t-card__head .of-iconbtn {
+  margin: 0 -6px 0 0;
+}
+.t-card__head .of-iconbtn + .of-iconbtn {
+  margin-left: -4px;
+}
+.t-steps {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink-soft);
+}
+.t-steps li {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+/* The thread between the steps: dashed, because none of it has happened yet. */
+.t-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 21px;
+  right: calc(50% + 30px);
+  width: calc(100% - 60px);
+  border-top: 1.5px dashed var(--ink-faint);
+}
+.t-steps__ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.t-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: -4px 0 0;
+}
+.t-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.t-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.t-actions--fill > .of-btn--primary {
+  flex: 1;
+}
+.t-status {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.t-note:empty,
+.t-summary:empty,
+.t-decision:empty,
+.t-toast:empty,
+.t-origin:empty {
+  display: none;
+}
+.t-note {
+  margin: 0;
+}
+
+/* Pairing: the code a phone can scan, then the links for everything else. */
+.t-pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pad);
+}
+.t-pair[hidden] + * {
+  display: none;
+}
+.t-qr {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: var(--r-chip);
+  background: var(--paper);
+}
+/* Reading the links by hand replaces the code, so the card keeps its height. */
+.t-pair:has(#credentials:not([hidden])) .t-qr {
+  display: none;
+}
+.t-qr svg {
+  display: block;
+  width: min(100%, 236px);
+  height: auto;
+  border-radius: 6px;
+  background: var(--card);
+  fill: var(--ink);
+}
+.t-pair .t-actions .of-btn {
+  flex: 1;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.t-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.t-fields input {
+  width: 100%;
+  height: 36px;
+  margin: 0 0 4px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+/* The alert card: state shape, one word, then the two answers. */
+.t-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--state, var(--uncertain)) 14%, var(--card));
+  transition: background-color 320ms var(--ease-out);
+}
+.t-badge .of-glyph {
+  width: 22px;
+  height: 22px;
+}
+.t-alert__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.t-alert__text .of-state {
+  color: var(--ink-soft);
+}
+.t-alert__text .of-strong {
+  color: var(--ink);
+}
+.t-alert.is-blocked {
+  box-shadow: 0 0 0 1.5px var(--blocked), var(--shadow-lift);
+}
+.t-alert .t-actions {
+  flex-wrap: nowrap;
+}
+.t-alert .t-actions .of-btn--primary {
+  flex: 1;
+  padding: 0 14px;
+}
+.t-decision {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding-top: var(--pad);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink-soft);
+}
+.t-decision .of-strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+.t-toast {
+  margin: 0;
+  padding: 10px var(--pad);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.t-toast.is-problem {
+  color: var(--blocked-ink);
+  border-color: color-mix(in srgb, var(--blocked) 40%, var(--line));
+}
+
+/* View controls, low on the left over the scene. */
+.t-tools {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+  justify-self: start;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+}
+
+/* Bottom row: the samples as a chart, then the headline numbers. */
+.t-dock {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: flex;
+  align-items: stretch;
+  gap: var(--gap);
+  min-width: 0;
+}
+.t-chart {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.t-chart__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  min-width: 0;
+}
+.t-origin {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.t-origin .of-pill {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.t-origin .of-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-summary {
+  flex: 0 100 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-summary .of-strong {
+  color: var(--ink);
+}
+.t-chart__end {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -4px -8px -4px auto;
+}
+/* The export confirmation floats above its button, so it never squeezes the source pills. */
+.t-chart {
+  position: relative;
+}
+.t-flash {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--gap));
+  max-width: 100%;
+}
+.t-plot {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 60px;
+}
+.t-plot--pair {
+  gap: 2px;
+}
+.t-plot:empty::before {
+  content: '';
+  align-self: flex-end;
+  width: 100%;
+  border-top: 1.5px dashed var(--ink-faint);
+}
+/* Sender: one bar per acknowledged sample, its height the round trip. An empty slot is a sample not sent yet. */
+.t-slot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 4px;
+}
+.t-slot::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-top: 1.5px dashed var(--ink-faint);
+}
+.t-slot.is-done::before {
+  border-top: 1.5px solid var(--ink);
+}
+/* A round trip past the top of the scale: the bar is drawn broken. Its value is in the tip, like every other bar's. */
+.t-slot i.is-over::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 7px;
+  height: 3px;
+  background: var(--card);
+  transform: skewY(-18deg);
+}
+.t-slot i {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 14px;
+  height: calc(var(--v, 0) * 100%);
+  min-height: 3px;
+  margin: 0 auto;
+  border-radius: 3px 3px 0 0;
+  background: var(--ink);
+  transform-origin: bottom;
+  animation: t-grow 320ms var(--ease-out) both;
+}
+@keyframes t-grow {
+  from { transform: scaleY(0); }
+}
+.t-median {
+  position: absolute;
+  left: 0;
+  width: calc(var(--w, 1) * 100%);
+  bottom: calc(var(--v, 0) * 100%);
+  border-top: 1px solid var(--ink-soft);
+  pointer-events: none;
+}
+/* Supervisor: checkout count above the line, passage count below it, tinted by the alert state of that sample. */
+.t-legend {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 62px;
+  padding: 8px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink-soft);
+}
+.t-col {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--state, transparent) 15%, transparent);
+}
+.t-col::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 62%;
+  border-top: 1.5px dashed var(--ink-faint);
+}
+.t-col.is-done::after {
+  border-top: 1.5px solid var(--ink);
+}
+.t-col i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 10px;
+  max-width: 60%;
+  margin: 0 auto;
+}
+.t-col__q {
+  bottom: 38%;
+  height: calc(var(--v, 0) * 52%);
+  border-radius: 3px 3px 0 0;
+  background: var(--ink);
+}
+.t-col__p {
+  top: calc(62% + 1.5px);
+  height: calc(var(--v, 0) * 34%);
+  border-radius: 0 0 3px 3px;
+  background: var(--ink-soft);
+}
+.t-col svg {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+}
+.t-col .of-ico {
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--card);
+  stroke-width: 3.5;
+}
+.t-readings {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.t-readings .of-tiles {
+  grid-template-columns: repeat(4, auto);
+  gap: 16px 28px;
+}
+.t-readings .of-tile__num {
+  white-space: nowrap;
+}
+.t-readings .t-time {
+  font-size: 24px;
+  line-height: 34px;
+}
+.t-readings .of-tile__label[data-tip]::after {
+  left: 0;
+  transform: translate(0, 3px);
+}
+.t-readings .of-tile__label[data-tip]:hover::after {
+  transform: none;
+}
+.t-readings .of-tile:nth-child(n + 3) .of-tile__label[data-tip]::after {
+  left: auto;
+  right: 0;
+}
+
+/* Tooltips that open from a control at the left edge of the page. */
+[data-tip][data-tip-pos='start']::after {
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
+  transform: translate(0, 3px);
+}
+[data-tip][data-tip-pos='start']:hover::after,
+[data-tip][data-tip-pos='start']:focus-visible::after {
+  transform: none;
+}
+.t-clock[data-tip]::after {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+
+.of-pop p {
+  margin: 10px 0 0;
+}
+
+/* Medium screens: a narrower column. */
+@media (max-width: 1180px) {
+  .t-main {
+    grid-template-columns: minmax(0, 1fr) 324px;
+  }
+  .t-readings .of-tiles {
+    gap: 16px 20px;
+  }
+}
+
+/* Wide and tall enough: one screen, no page scroll. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .t-page {
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
+
+/* Phones and small windows: the bench first, then the cards in reading order, and the page scrolls. */
+@media (max-width: 899px), (max-height: 599px) {
+  .t-main {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    padding-top: 0;
+  }
+  .t-scene {
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    order: 0;
+    height: clamp(300px, 94vw, 480px);
+    margin: 0 calc(var(--m) * -1);
+  }
+  .t-rail {
+    order: 1;
+    align-self: stretch;
+  }
+  .t-rail:not(:has(> :not([hidden]))) {
+    display: none;
+  }
+  /* No clock on the sender: the way to a new session goes to the foot of the page. */
+  .t-rail:has(> #clock[hidden]) {
+    order: 5;
+  }
+  .t-side {
+    order: 2;
+    align-self: stretch;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .t-dock {
+    order: 3;
+    flex-direction: column;
+  }
+  .t-readings {
+    order: -1;
+  }
+  .t-readings .of-tiles {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .t-tools {
+    order: 4;
+    align-self: flex-start;
+  }
+  .t-chart__head {
+    flex-wrap: wrap;
+  }
+  .t-origin {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    order: 1;
+    overflow: visible;
+  }
+  .t-summary {
+    order: 2;
+  }
+  /* Stacked, the note above the card would cover the readings, so it takes a line inside the card instead. */
+  .t-flash {
+    position: static;
+    order: 3;
+    flex: 1 1 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .t-chart__end {
+    order: 0;
+  }
+  .t-call__pill {
+    height: 30px;
+    gap: 5px;
+    padding: 0 10px 0 8px;
+    font-size: 12px;
+  }
+  .t-call__pill .of-ico {
+    width: 14px;
+    height: 14px;
+  }
+  .t-call__pill .of-pill {
+    height: 20px;
+    padding: 0 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-pawn,
+  .s-pad,
+  .s-link,
+  .s-ring,
+  .s-zone__floor,
+  .s-zone__edge,
+  .t-badge,
+  .t-slot i {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

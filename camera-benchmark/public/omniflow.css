@@ -1,0 +1,1665 @@
+/*
+ * OmniFlow shared shell: tokens, type and components for every public page.
+ * The store twin is the master. Every value here is copied from the twin repo
+ * (src/theme/tokens.ts, src/ui/styles/base.css, src/ui/styles/chrome.css).
+ * Change a value there first, then here, then run scripts/check-shell.mjs.
+ * This file is kept byte-identical in three places; do not edit one copy alone.
+ *
+ * Font: Plus Jakarta Sans, Copyright 2020 The Plus Jakarta Sans Project Authors
+ * (https://github.com/tokotype/PlusJakartaSans), SIL Open Font License 1.1,
+ * http://scripts.sil.org/OFL. Latin subset, weight axis 200 to 800.
+ */
+@font-face {
+  font-family: 'Plus Jakarta Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url(./plus-jakarta-sans-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Tokens. Declared on the top bar as well as the root, so the bar is right even
+ * on a page whose own stylesheet still sets --ink, --paper or --line.
+ */
+:root,
+.of-topbar {
+  --paper: #F4F5F7;
+  --model: #FBFBFC;
+  --floor: #E9EBEE;
+  --ink: #14171C;
+  --ink-soft: #5B6472;
+  --ink-faint: #9AA2AE;
+  --line: #DDE1E6;
+  --card: #FFFFFF;
+  --system: #2F5BEA;
+  --system-soft: #E8EDFD;
+  --clear: #1E9E6A;
+  --building: #F2A900;
+  --spilling: #F26A1B;
+  --blocked: #E5352B;
+  --uncertain: #8A93A0;
+  --gold: #D9A441;
+  /* State words: the state colour deepened with ink until it reads at 4.5 to 1 on paper, card and its own tint. */
+  --clear-ink: color-mix(in srgb, var(--clear) 72%, var(--ink));
+  --building-ink: color-mix(in srgb, var(--building) 54%, var(--ink));
+  --spilling-ink: color-mix(in srgb, var(--spilling) 68%, var(--ink));
+  --blocked-ink: color-mix(in srgb, var(--blocked) 82%, var(--ink));
+  --uncertain-ink: color-mix(in srgb, var(--uncertain) 68%, var(--ink));
+  --font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --r-card: 16px;
+  --r-chip: 10px;
+  --shadow-card: 0 1px 2px rgba(20, 23, 28, 0.06), 0 12px 32px -8px rgba(20, 23, 28, 0.16);
+  --shadow-lift: 0 2px 4px rgba(20, 23, 28, 0.08), 0 24px 48px -12px rgba(20, 23, 28, 0.22);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* One grid: outer margin, gap between cards, padding inside them, and the height of the top bar. */
+  --m: 24px;
+  --gap: 12px;
+  --pad: 16px;
+  --bar: 48px;
+  --hatch: repeating-linear-gradient(135deg, color-mix(in srgb, var(--uncertain) 30%, transparent) 0 1.5px, transparent 1.5px 6px);
+}
+/* Smaller screens: the same layout on the twin's tighter grid. */
+@media (max-height: 900px), (max-width: 1500px) {
+  :root,
+  .of-topbar {
+    --m: 16px;
+    --gap: 10px;
+    --pad: 14px;
+    --bar: 44px;
+  }
+}
+
+/* Page base, at zero specificity so any page rule wins. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:where(html) {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+:where(body) {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+:where(a) {
+  color: var(--system);
+  text-underline-offset: 3px;
+}
+:where(:focus-visible) {
+  outline: 2px solid var(--system);
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* The three sizes that do the work, and the card title. */
+.of-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink-soft);
+}
+.of-body {
+  font-size: 15px;
+  font-weight: 500;
+}
+.of-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: -0.015em;
+}
+.of-strong {
+  font-weight: 700;
+}
+.of-num {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.of-soft {
+  color: var(--ink-soft);
+}
+.of-faint {
+  color: var(--ink-faint);
+}
+/* A predicted figure: lighter than a measured one and underlined with dashes, the numeral form of a dashed line. */
+.of-pred {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink-soft);
+  text-decoration: underline dashed color-mix(in srgb, currentColor 50%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+/* Icons: the Lucide set at the twin's weight. The paths go inside; the stroke is set here, once. */
+.of-ico {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.of-ico--sm {
+  width: 14px;
+  height: 14px;
+}
+.of-ico--lg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Cards: one family. */
+.of-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+}
+.of-card--pad {
+  padding: var(--pad);
+}
+.of-in {
+  animation: of-in 340ms var(--ease-out) both;
+}
+@keyframes of-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Buttons: primary is a solid system-blue pill, secondary a white pill with a hairline, dismiss is text only. */
+.of-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.of-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.of-btn--primary {
+  background: var(--system);
+  color: var(--card);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--system) 40%, transparent), 0 6px 14px -6px color-mix(in srgb, var(--system) 70%, transparent);
+}
+.of-btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--system) 88%, var(--ink));
+}
+.of-btn--secondary {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.of-btn--secondary:hover:not(:disabled) {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--ink-faint);
+}
+.of-btn--text {
+  padding: 0 12px;
+  color: var(--ink-soft);
+}
+.of-btn--text:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.of-btn--block {
+  width: 100%;
+}
+.of-btn--lg {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+.of-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.of-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.of-iconbtn:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.of-iconbtn:active {
+  transform: scale(0.94);
+}
+.of-iconbtn[aria-pressed='true'],
+.of-iconbtn[aria-expanded='true'] {
+  background: var(--system-soft);
+  color: var(--system);
+}
+/* Icon button with its label beside it: source code, dataset and download links. */
+.of-iconbtn--label {
+  width: auto;
+  padding: 0 12px 0 10px;
+}
+.of-btn:focus-visible,
+.of-iconbtn:focus-visible,
+.of-chip:focus-visible {
+  outline: 2px solid var(--system);
+  outline-offset: 2px;
+}
+
+/* Pills. A dashed outline always means "not observed": simulated or predicted. Solid ink means measured. */
+.of-pill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.of-pill--sim {
+  color: var(--ink-soft);
+  border: 1px dashed var(--ink-faint);
+}
+.of-pill--measured {
+  background: var(--ink);
+  color: var(--card);
+}
+.of-pill--system {
+  background: var(--system-soft);
+  color: var(--system);
+}
+.of-pill--ink {
+  background: var(--ink);
+  color: var(--card);
+}
+.of-pill--line {
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+}
+.of-pill--uncertain {
+  color: var(--ink);
+  background: var(--hatch), color-mix(in srgb, var(--uncertain) 14%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--uncertain);
+}
+/* The 10 px provenance marks: a dashed ring for simulated, a solid disc for measured. */
+.of-simmark,
+.of-measuredmark {
+  display: block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+.of-simmark {
+  color: var(--ink-faint);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 1.75;
+}
+.of-measuredmark {
+  fill: currentColor;
+}
+
+/* Crowd state. The class sets the colour; a shape and a word always go with it. */
+.is-clear {
+  --state: var(--clear);
+  --state-ink: var(--clear-ink);
+}
+.is-building {
+  --state: var(--building);
+  --state-ink: var(--building-ink);
+}
+.is-spilling {
+  --state: var(--spilling);
+  --state-ink: var(--spilling-ink);
+}
+.is-blocked {
+  --state: var(--blocked);
+  --state-ink: var(--blocked-ink);
+}
+.is-uncertain {
+  --state: var(--uncertain);
+  --state-ink: var(--uncertain-ink);
+}
+.of-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--state-ink, var(--ink-soft));
+}
+.of-pill--state {
+  background: color-mix(in srgb, var(--state, var(--uncertain)) 14%, var(--card));
+  color: var(--state-ink, var(--ink));
+}
+.of-glyph {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.of-divider {
+  flex: none;
+  width: 1px;
+  align-self: stretch;
+  margin: 10px 4px;
+  background: var(--line);
+}
+.of-rule {
+  height: 1px;
+  background: var(--line);
+  margin: 0 calc(var(--pad) * -1);
+}
+
+/* Segmented control: a radiogroup of buttons, the checked one lifted. */
+.of-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--paper);
+}
+.of-seg button {
+  min-width: 34px;
+  height: 28px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+.of-seg button:hover {
+  color: var(--ink);
+}
+.of-seg button[aria-checked='true'],
+.of-seg button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+/* Number tiles: a label with its icon and provenance mark over a large numeral. */
+.of-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.of-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.of-tile__label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink-soft);
+}
+.of-tile__num {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.of-tile__unit {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+/* Tooltips for icon-only controls. Pure CSS, so they add no words to the page text. */
+:where([data-tip]) {
+  position: relative;
+}
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translate(-50%, -3px);
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--card);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 320ms;
+}
+[data-tip][data-tip-pos='above']::after {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+[data-tip][data-tip-pos='end']::after {
+  left: auto;
+  right: 0;
+  transform: translate(0, -3px);
+}
+[data-tip][data-tip-pos='end']:hover::after,
+[data-tip][data-tip-pos='end']:focus-visible::after {
+  transform: none;
+}
+
+/*
+ * Info sheet: where an explanation goes once it leaves the page. A native popover, so it needs no script:
+ * <button class="of-iconbtn" popovertarget="x" aria-label="..."> and <div id="x" popover class="of-pop of-card">.
+ */
+.of-pop {
+  width: min(420px, calc(100vw - 2 * var(--m)));
+  max-height: calc(100vh - 2 * var(--m));
+  margin: auto;
+  padding: var(--pad);
+  overflow: auto;
+  box-shadow: var(--shadow-lift);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.of-pop::backdrop {
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
+}
+.of-pop:popover-open {
+  animation: of-in 240ms var(--ease-out) both;
+}
+.of-pop > :first-child {
+  margin-top: 0;
+}
+.of-pop > :last-child {
+  margin-bottom: 0;
+}
+
+/* Top bar: the brand card at the left, the page switcher at the right, on the outer margin. */
+.of-topbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap);
+  width: auto;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: var(--m) var(--m) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+/* Over a full-bleed scene: the bar floats and only its cards take the pointer. */
+.of-topbar--float {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.of-topbar--float > * {
+  pointer-events: auto;
+}
+.of-topbar__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gap);
+  margin-left: auto;
+}
+/* The switcher's place is held until its script has run, so the bar does not shift. */
+omniflow-switch:not(:defined) {
+  display: inline-block;
+  flex: none;
+  width: var(--bar);
+  height: var(--bar);
+}
+.of-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: var(--bar);
+  padding: 0 12px 0 8px;
+}
+.of-brand__mark {
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.of-brand__name {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.of-brand__page {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.of-brand .of-divider {
+  margin: 12px 0;
+}
+/* Chip: a 48 px card in the top bar for one source or dataset link, icon then label. */
+.of-chip {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  height: var(--bar);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 180ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.of-chip:hover {
+  border-color: var(--ink-faint);
+}
+.of-chip:active {
+  transform: scale(0.98);
+}
+.of-chip .of-ico {
+  color: var(--ink-soft);
+}
+
+/* Narrow bars: chips keep their icon and their accessible name, and lose the visible label. */
+@media (max-width: 760px) {
+  .of-topbar .of-chip {
+    justify-content: center;
+    width: var(--bar);
+    padding: 0;
+  }
+  .of-topbar .of-chip > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/*
+ * Phones: OmniFlow and the pill on one line, the page name under them. The longest page name with one chip and the
+ * switcher beside the card still fits a 390 px screen without clipping.
+ */
+@media (max-width: 600px) {
+  .of-topbar {
+    gap: 8px;
+  }
+  .of-topbar__end {
+    gap: 8px;
+  }
+  .of-brand {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 1px;
+    padding: 0 10px 0 8px;
+  }
+  .of-brand__mark {
+    grid-row: 1 / 3;
+    width: 28px;
+    height: 28px;
+  }
+  .of-brand__name {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 15px;
+    line-height: 18px;
+  }
+  .of-brand .of-pill {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: start;
+    gap: 4px;
+    height: 18px;
+    padding: 0 7px 0 6px;
+  }
+  .of-brand__page {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    font-size: 12px;
+    line-height: 14px;
+    color: var(--ink-soft);
+  }
+  .of-brand .of-divider {
+    display: none;
+  }
+  .of-pop {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding-bottom: calc(var(--pad) + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: var(--r-card) var(--r-card) 0 0;
+  }
+}
+/* Very narrow: the pill keeps its mark and its accessible word, and drops the visible word. */
+@media (max-width: 359px) {
+  .of-brand .of-pill {
+    gap: 0;
+    padding: 0 4px;
+    font-size: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .of-btn,
+  .of-iconbtn,
+  .of-chip,
+  .of-in,
+  .of-pop,
+  .of-seg button,
+  [data-tip]::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+/*
+ * Interface parts: the twin's state marks, marker pill, scenario clock, play bar, totals, rail, stepper and
+ * decision options for pages without React. omniflow-ui.js builds the markup; every value below is copied from
+ * the twin (src/scene/live/dom.ts, src/ui/styles/chrome.css, cards.css and devices.css).
+ */
+:root {
+  /* The right column, the rail and the bottom row, each one size on every page. */
+  --col: 384px;
+  --rail: 76px;
+  --timeline-h: 92px;
+}
+@media (max-height: 900px), (max-width: 1500px) {
+  :root {
+    --col: 324px;
+    --rail: 66px;
+    --timeline-h: 84px;
+  }
+}
+:where(.of-rail__btn, .of-tl__play, .of-opt, button.of-marker) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.of-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.of-statering {
+  display: block;
+  flex: none;
+}
+/* The twin sets its type on 1.25; the parts keep that leading wherever the page's own is looser. */
+.of-marker,
+.of-timeline,
+.of-headline,
+.of-rail,
+.of-opts,
+.of-stepper,
+.of-brand__clock {
+  line-height: 1.25;
+}
+
+/* Tooltip places the parts need beside the two above: to the right of the rail, to the left, and above at the end. */
+[data-tip][data-tip-pos='right']::after {
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translate(-3px, -50%);
+}
+[data-tip][data-tip-pos='right']:hover::after,
+[data-tip][data-tip-pos='right']:focus-visible::after {
+  transform: translate(0, -50%);
+}
+[data-tip][data-tip-pos='left']::after {
+  left: auto;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translate(3px, -50%);
+}
+[data-tip][data-tip-pos='left']:hover::after,
+[data-tip][data-tip-pos='left']:focus-visible::after {
+  transform: translate(0, -50%);
+}
+[data-tip][data-tip-pos='above-end']::after {
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: auto;
+  right: 0;
+  transform: translate(0, 3px);
+}
+[data-tip][data-tip-pos='above-end']:hover::after,
+[data-tip][data-tip-pos='above-end']:focus-visible::after {
+  transform: none;
+}
+
+/* Marker: one pill for every place. A ring that fills with the count, the count over its limit, the state. */
+.of-marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  padding: 5px 16px 5px 5px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow-card);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  transition: opacity 260ms var(--ease-out), background-color 300ms var(--ease-out), border-color 300ms var(--ease-out);
+}
+.of-marker[data-hide='1'] {
+  display: none;
+}
+/* The camera is gliding to another view: gone quickly, back gently once it rests. */
+.of-marker[data-travel='1'] {
+  opacity: 0;
+  transition: opacity 110ms linear;
+}
+.of-marker[data-blind='1'] {
+  border-style: dashed;
+  border-color: var(--ink-faint);
+}
+/* The place the open alert is about: the pill takes the state colour on its edge and a breath of it inside. */
+.of-marker[data-alert='1'] {
+  border-color: var(--state, var(--line));
+  background: color-mix(in srgb, var(--state, var(--card)) 9%, var(--card));
+  box-shadow: var(--shadow-card), 0 0 0 2px var(--state, transparent);
+}
+/* A place outside the selected one: still a solid card, but flat, grey and without its word. */
+.of-marker[data-dim='1'] {
+  background: color-mix(in srgb, var(--card) 86%, var(--line));
+  box-shadow: none;
+  padding-right: 12px;
+}
+.of-marker[data-dim='1'] .of-marker__ring,
+.of-marker[data-dim='1'] .of-marker__body {
+  opacity: 0.56;
+}
+.of-marker[data-dim='1'] .of-marker__word,
+.of-marker[data-word='0'] .of-marker__word {
+  display: none;
+}
+.of-marker__ring {
+  display: block;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: visible;
+}
+.of-marker__arc {
+  transition: stroke-dashoffset 420ms var(--ease-out), stroke-dasharray 420ms var(--ease-out), stroke 300ms var(--ease-out), opacity 300ms var(--ease-out);
+}
+.of-marker__ahead {
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+}
+.of-marker__tick {
+  opacity: 0;
+  transform-origin: 26px 26px;
+  transition: transform 420ms var(--ease-out), opacity 300ms;
+}
+.of-marker__mark {
+  color: var(--ink);
+}
+.of-marker__mark text {
+  fill: var(--ink);
+  font-family: var(--font);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.of-marker__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 40px;
+}
+.of-marker__row {
+  display: flex;
+  align-items: baseline;
+}
+.of-marker__num {
+  font-size: 24px;
+  line-height: 0.92;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.of-marker[data-blind='1'] .of-marker__num {
+  color: var(--uncertain);
+}
+.of-marker__cap {
+  margin-left: 3px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.of-marker__state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.of-marker__glyph {
+  flex: none;
+  display: flex;
+}
+.of-marker__word {
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--marker-word, var(--state-ink, var(--ink-soft)));
+}
+/*
+ * The word takes the twin's tint of its state: clear 82 % and blocked 90 % are the twin's own figures. Building
+ * (62 % on the twin) and spilling (80 %) are one step deeper, 60 % and 77 %, the least that reads at 4.5 to 1 on
+ * the white pill.
+ */
+.of-marker.is-clear { --marker-word: color-mix(in srgb, var(--clear) 82%, var(--ink)); }
+.of-marker.is-building { --marker-word: color-mix(in srgb, var(--building) 60%, var(--ink)); }
+.of-marker.is-spilling { --marker-word: color-mix(in srgb, var(--spilling) 77%, var(--ink)); }
+.of-marker.is-blocked { --marker-word: color-mix(in srgb, var(--blocked) 90%, var(--ink)); }
+/* One short pulse when a place changes state: the ring swells once and the pill's edge takes the new colour, then lets go. */
+@keyframes of-marker-ring-a { 0% { transform: scale(1); } 35% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes of-marker-ring-b { 0% { transform: scale(1); } 35% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes of-marker-edge-a { 0% { box-shadow: var(--shadow-card), 0 0 0 3px var(--state); } 100% { box-shadow: var(--shadow-card), 0 0 0 3px transparent; } }
+@keyframes of-marker-edge-b { 0% { box-shadow: var(--shadow-card), 0 0 0 3px var(--state); } 100% { box-shadow: var(--shadow-card), 0 0 0 3px transparent; } }
+.of-marker[data-pulse='a'] { animation: of-marker-edge-a 1200ms var(--ease-out); }
+.of-marker[data-pulse='b'] { animation: of-marker-edge-b 1200ms var(--ease-out); }
+.of-marker[data-pulse='a'] .of-marker__ring { animation: of-marker-ring-a 520ms var(--ease-out); }
+.of-marker[data-pulse='b'] .of-marker__ring { animation: of-marker-ring-b 520ms var(--ease-out); }
+/* Compact, for a phone and for two scenes side by side: the 32 px ring, the count over its limit, the state under it. */
+.of-marker[data-compact='1'] {
+  gap: 5px;
+  padding: 3px 9px 3px 3px;
+}
+.of-marker[data-compact='1'] .of-marker__ring {
+  width: 32px;
+  height: 32px;
+}
+.of-marker[data-compact='1'] .of-marker__track {
+  stroke-width: 6.5px;
+}
+.of-marker[data-compact='1'] .of-marker__mark {
+  transform: scale(1.22);
+  transform-origin: 26px 26px;
+}
+.of-marker[data-compact='1'] .of-marker__body {
+  gap: 2px;
+  min-width: 0;
+}
+.of-marker[data-compact='1'] .of-marker__num {
+  font-size: 17px;
+  line-height: 1;
+}
+.of-marker[data-compact='1'] .of-marker__cap {
+  margin-left: 2px;
+}
+/* Without its word the compact pill is one line, exactly the twin's pill for two stores side by side. */
+.of-marker[data-compact='1'][data-word='0'] .of-marker__body,
+.of-marker[data-compact='1'][data-dim='1'] .of-marker__body {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+}
+button.of-marker:hover {
+  border-color: var(--ink-faint);
+}
+
+/* The scenario clock in the brand card: elapsed in ink, the length faint. */
+.of-brand__clock {
+  flex: none;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* Play bar: the bottom left card. Transport, then the track with its playhead. */
+.of-timeline {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  height: var(--timeline-h);
+  padding: 0 14px;
+}
+.of-tl__transport {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.of-tl__play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--system);
+  color: var(--card);
+  box-shadow: 0 6px 14px -6px var(--system);
+  transition: background-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.of-tl__play:hover {
+  background: color-mix(in srgb, var(--system) 88%, var(--ink));
+}
+.of-tl__play:active {
+  transform: scale(0.94);
+}
+.of-tl__transport .of-seg button {
+  padding: 0 7px;
+}
+.of-tl__chart {
+  position: relative;
+  flex: 1;
+  min-width: 140px;
+  align-self: stretch;
+  margin: 16px 4px 24px;
+  border-bottom: 1px solid var(--ink-faint);
+  border-radius: 2px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.of-tl__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.of-tl__arrival {
+  fill: color-mix(in srgb, var(--ink) 15%, var(--card));
+}
+/* What has not happened yet is the same line as a dashed outline: a prediction, not a record. */
+.of-tl__plan-fill {
+  fill: color-mix(in srgb, var(--ink) 4%, var(--card));
+}
+.of-tl__plan {
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+.of-tl__band {
+  fill: color-mix(in srgb, var(--blocked) 18%, transparent);
+}
+.of-tl__observed {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.of-tl__mark {
+  position: absolute;
+  top: -14px;
+  bottom: 0;
+  width: 12px;
+  margin-left: -6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+/* Pins that fall closer together than their own width step down a row each, so none covers another. */
+.of-tl__mark[data-lane='1'] {
+  top: -1px;
+}
+.of-tl__mark[data-lane='2'] {
+  top: 12px;
+}
+.of-tl__mark::after {
+  content: '';
+  flex: 1;
+  width: 1px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.of-tl__mark--action::after {
+  background: color-mix(in srgb, var(--system) 55%, transparent);
+}
+.of-tl__head {
+  position: absolute;
+  top: -8px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.of-tl__knob {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 40%, transparent);
+  transition: transform 140ms var(--ease-out);
+}
+.of-tl__chart:hover .of-tl__knob,
+.of-tl__chart.is-dragging .of-tl__knob {
+  transform: scale(1.2);
+}
+.of-tl__bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--card);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+.of-tl__axis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 7px);
+  height: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 12px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.of-tl__axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  transition: opacity 140ms var(--ease-out);
+}
+.of-tl__axis span:first-child {
+  transform: none;
+}
+.of-tl__axis span:last-child {
+  transform: translateX(-100%);
+}
+/* The label the playhead stands on steps aside, so the knob never covers a number. */
+.of-tl__axis span[data-away='1'] {
+  opacity: 0;
+}
+
+/* Totals: the bottom right card, the height of the play bar. Three figures at most. */
+.of-headline {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--timeline-h);
+  padding: 0 var(--pad);
+}
+.of-headline__cells {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.of-headline__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.of-headline__label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.of-headline__num {
+  font-size: 34px;
+}
+.of-headline__unit {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+/* Link lost: the totals are the last ones that arrived. Greyed, and stamped once on the card's top edge. */
+.of-headline.is-stale {
+  border-style: dashed;
+  border-color: var(--uncertain);
+}
+.of-headline.is-stale .of-headline__num,
+.of-headline.is-stale .of-headline__label {
+  color: var(--ink-faint);
+}
+.of-headline__stamp {
+  position: absolute;
+  top: -12px;
+  right: 14px;
+  background: var(--hatch), var(--card);
+}
+
+/* Rail: places with their state badge, then the view and layer switches under a rule. */
+.of-rail {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: var(--rail);
+  padding: 10px 0;
+  border-radius: calc(var(--rail) / 2);
+}
+.of-rail__btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 6px 0;
+  border-radius: 12px;
+}
+.of-rail__disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), box-shadow 240ms var(--ease-out), transform 140ms var(--ease-out);
+}
+.of-rail__btn:hover .of-rail__disc {
+  background: var(--line);
+}
+.of-rail__btn:active .of-rail__disc {
+  transform: scale(0.94);
+}
+.of-rail__dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--card);
+}
+.of-rail__label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--ink-soft);
+  transition: color 200ms var(--ease-out);
+}
+.of-rail__btn[aria-pressed='true'] .of-rail__disc {
+  background: var(--system);
+  color: var(--card);
+  box-shadow: 0 0 0 4px var(--system-soft), 0 8px 16px -8px var(--system);
+}
+.of-rail__btn[aria-pressed='true'] .of-rail__label {
+  color: var(--system);
+  font-weight: 700;
+}
+/* The second group: switches for the view, not places. A smaller disc with no fill; on, it is soft blue like any icon switch. */
+.of-rail__rule {
+  flex: none;
+  width: 32px;
+  height: 1px;
+  margin: 6px 0;
+  background: var(--line);
+}
+.of-rail__btn--tool .of-rail__disc {
+  width: 36px;
+  height: 36px;
+  background: none;
+  color: var(--ink-soft);
+}
+.of-rail__btn--tool:hover .of-rail__disc {
+  background: var(--paper);
+  color: var(--ink);
+}
+.of-rail__btn--tool[aria-pressed='true'] .of-rail__disc {
+  background: var(--system-soft);
+  color: var(--system);
+  box-shadow: none;
+}
+
+/* Stepper: one live number with a button either side. As the twin has it, the footer of a padded card. */
+.of-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -2px calc(var(--pad) * -1) calc(var(--pad) * -1);
+  padding: 10px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.of-stepper--inline {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+}
+.of-stepper__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+.of-stepper__btn {
+  width: 32px;
+  height: 32px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+}
+.of-stepper__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.of-stepper__value {
+  min-width: 28px;
+  font-size: 20px;
+  text-align: center;
+}
+
+/* Decision options: one row each, the predicted figure, a bar to scale and the saving against the baseline. */
+.of-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.of-opts__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+  margin-bottom: 2px;
+}
+/* The heading of the figures column, flush with the figures: what they are, then their unit. */
+.of-opts__head {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 12px 0 auto;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.of-opts__unit {
+  color: var(--ink-soft);
+}
+.of-opt {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  grid-template-rows: 22px 12px;
+  column-gap: 10px;
+  row-gap: 6px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px 12px 10px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-align: left;
+  transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 120ms var(--ease-out);
+}
+/* No forecast for this option, so no bar row: one line, centred on the icon. */
+.of-opt.is-plain {
+  grid-template-rows: 32px;
+  padding-bottom: 10px;
+}
+.of-opt.is-plain .of-opt__icon {
+  grid-row: 1;
+}
+.of-opt:hover:not(.is-blocked):not(.is-selected) {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--ink-faint);
+}
+.of-opt:active:not(.is-blocked) {
+  transform: scale(0.99);
+}
+.of-opt.is-selected {
+  background: var(--system-soft);
+  box-shadow: inset 0 0 0 2px var(--system);
+}
+.of-opt__icon {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+.of-opt.is-selected .of-opt__icon {
+  background: var(--system);
+  color: var(--card);
+}
+.of-opt__name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.of-opt__value {
+  justify-self: end;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.of-opt.is-selected .of-opt__value {
+  color: var(--ink);
+}
+/* The track is the span the forecast covers. */
+.of-opt__track {
+  grid-column: 2;
+  position: relative;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--paper);
+}
+.of-opt.is-selected .of-opt__track {
+  background: color-mix(in srgb, var(--system) 10%, var(--card));
+}
+/* Where the baseline ends: the gap between it and the bar is the saving. */
+.of-opt__ref {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink-soft);
+}
+/* Under the figure: the gain against the baseline, or the two words for why there is none. */
+.of-opt__saved {
+  justify-self: end;
+  display: inline-flex;
+  gap: 4px;
+  line-height: 12px;
+  white-space: nowrap;
+}
+.of-opt__saved.is-less .of-strong {
+  color: var(--ink);
+}
+/* Segmented because it is a prediction: the thick-bar version of a dashed line. */
+.of-opt__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--ink-faint) 0 5px, transparent 5px 7px);
+  transition: width 420ms var(--ease-out);
+}
+.of-opt.is-selected .of-opt__bar {
+  background: repeating-linear-gradient(90deg, var(--system) 0 5px, transparent 5px 7px);
+}
+/* The recommended row is one line taller: its word sits inside the row, above the name. */
+.of-opt.is-rec {
+  grid-template-rows: 12px 22px 12px;
+  row-gap: 4px;
+}
+.of-opt.is-rec .of-opt__icon {
+  grid-row: 1 / span 3;
+}
+.of-opt__badge {
+  grid-column: 2 / span 2;
+  color: var(--system);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 12px;
+  letter-spacing: 0.02em;
+}
+.of-opt.is-blocked {
+  color: var(--ink-faint);
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--paper);
+  cursor: default;
+}
+.of-opt.is-blocked .of-opt__icon {
+  background: var(--card);
+  color: var(--ink-faint);
+}
+.of-opt__reason {
+  justify-self: end;
+  color: var(--ink-soft);
+}
+
+/* The twin's tighter grid for the parts. */
+@media (max-height: 900px), (max-width: 1500px) {
+  .of-rail__disc {
+    width: 42px;
+    height: 42px;
+  }
+  .of-rail__btn {
+    padding: 4px 0;
+    gap: 3px;
+  }
+  .of-rail__btn--tool .of-rail__disc {
+    width: 34px;
+    height: 34px;
+  }
+  .of-timeline {
+    gap: 10px;
+    padding: 0 10px;
+  }
+  .of-tl__play {
+    width: 40px;
+    height: 40px;
+  }
+  .of-tl__transport .of-seg button {
+    min-width: 30px;
+    padding: 0 5px;
+  }
+  .of-tl__chart {
+    margin: 16px 2px 22px;
+  }
+  .of-headline__num {
+    font-size: 28px;
+  }
+  /* The narrow column fits the three names or their icons, not both (the twin's rule). */
+  .of-headline__label > .of-ico {
+    display: none;
+  }
+}
+/* Phones: the clock joins the page name on the brand card's second line; the rail keeps its discs and drops its words. */
+@media (max-width: 600px) {
+  .of-brand:has(.of-brand__clock) .of-brand__page {
+    grid-column: 2;
+  }
+  .of-brand__clock {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+    font-size: 12px;
+    line-height: 14px;
+  }
+  .of-rail {
+    gap: 2px;
+    width: 52px;
+    padding: 6px 0;
+    border-radius: 26px;
+  }
+  .of-rail__disc {
+    width: 36px;
+    height: 36px;
+  }
+  .of-rail__btn--tool .of-rail__disc {
+    width: 32px;
+    height: 32px;
+  }
+  .of-rail__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .of-rail__rule {
+    margin: 4px 0;
+  }
+  /* A phone has no room for four speeds beside the track: the track drops to its own line when it would be under 180 px. */
+  .of-timeline {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0 8px;
+    height: auto;
+    min-height: var(--timeline-h);
+    padding: 0 8px;
+  }
+  .of-tl__transport {
+    gap: 6px;
+    padding: 6px 0;
+  }
+  .of-tl__chart {
+    flex: 1 1 180px;
+    align-self: auto;
+    height: 44px;
+    min-width: 96px;
+  }
+  .of-headline__cells {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .of-marker,
+  .of-marker *,
+  .of-tl__play,
+  .of-tl__knob,
+  .of-tl__axis span,
+  .of-rail__disc,
+  .of-rail__label,
+  .of-opt,
+  .of-opt *,
+  .of-stepper__btn {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}

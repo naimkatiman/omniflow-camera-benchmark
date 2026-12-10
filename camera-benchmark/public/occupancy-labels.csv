@@ -1,0 +1,87 @@
+frame,figure,foot_x,foot_y,identification
+0,stationary white shirt,141,46,clear
+0,adjacent dark silhouette,152,38,uncertain
+0,striped walker,143,149,clear
+0,dark walker,179,149,clear
+25,stationary white shirt,141,46,clear
+25,adjacent dark silhouette,152,38,uncertain
+25,striped walker,147,144,clear
+25,dark walker,177,143,clear
+50,stationary white shirt,141,46,clear
+50,adjacent dark silhouette,152,38,uncertain
+50,striped walker,148,139,clear
+50,dark walker,176,138,clear
+75,stationary white shirt,141,46,clear
+75,adjacent dark silhouette,152,38,uncertain
+75,striped walker,148,134,clear
+75,dark walker,180,134,clear
+75,black shirt crossing,207,150,clear
+100,stationary white shirt,141,46,clear
+100,adjacent dark silhouette,152,38,uncertain
+100,striped walker,151,130,clear
+100,dark walker,184,129,clear
+100,black shirt crossing,174,158,clear
+125,stationary white shirt,141,46,clear
+125,adjacent dark silhouette,152,38,uncertain
+125,striped walker,151,126,clear
+125,dark walker,181,125,clear
+125,black shirt crossing,132,167,clear
+125,distant red shoulders,72,57,clear
+150,stationary white shirt,141,46,clear
+150,adjacent dark silhouette,152,38,uncertain
+150,striped walker,146,122,clear
+150,dark walker,177,123,clear
+150,black shirt crossing,69,173,clear
+150,distant red shoulders,87,52,clear
+175,stationary white shirt,141,46,clear
+175,adjacent dark silhouette,152,38,uncertain
+175,striped walker,134,118,clear
+175,dark walker,169,117,clear
+175,distant red shoulders,94,50,clear
+175,light sweater crossing,97,189,clear
+200,stationary white shirt,141,46,clear
+200,adjacent dark silhouette,152,38,uncertain
+200,striped walker,127,114,clear
+200,dark walker,163,114,clear
+200,distant red shoulders,97,48,clear
+200,light sweater crossing,152,197,clear
+225,stationary white shirt,141,46,clear
+225,adjacent dark silhouette,152,38,uncertain
+225,striped walker,126,111,clear
+225,dark walker,158,112,clear
+225,distant red shoulders,103,46,clear
+225,light sweater crossing,185,209,clear
+250,stationary white shirt,141,46,clear
+250,adjacent dark silhouette,152,38,uncertain
+250,striped walker,126,109,clear
+250,dark walker,157,109,clear
+250,distant red shoulders,107,45,clear
+250,light sweater crossing,212,223,clear
+275,stationary white shirt,141,46,clear
+275,adjacent dark silhouette,152,38,uncertain
+275,striped walker,130,106,clear
+275,dark walker,158,105,clear
+275,distant red shoulders,112,44,clear
+275,light sweater crossing,234,240,clear
+300,stationary white shirt,141,46,clear
+300,adjacent dark silhouette,152,38,uncertain
+300,striped walker,137,102,clear
+300,dark walker,156,102,clear
+300,distant red shoulders,114,42,clear
+300,light sweater crossing,262,260,clear
+325,stationary white shirt,141,46,clear
+325,adjacent dark silhouette,152,38,uncertain
+325,striped walker,136,99,clear
+325,dark walker,159,99,clear
+325,distant red shoulders,114,41,clear
+325,light sweater crossing,310,278,clear
+350,stationary white shirt,141,46,clear
+350,adjacent dark silhouette,152,38,uncertain
+350,striped walker,132,96,clear
+350,dark walker,158,96,clear
+350,distant red shoulders,114,40,clear
+375,stationary white shirt,141,46,clear
+375,adjacent dark silhouette,152,38,uncertain
+375,striped walker,127,94,clear
+375,dark walker,157,94,clear
+375,distant red shoulders,109,39,clear

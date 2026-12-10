@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Work through a simulated Raya retail rush in Kuala Lumpur. Inspect the checkout queue and decide when to open a second lane.">
+  <meta name="theme-color" content="#F4F5F7">
+  <title>Console | OmniFlow</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./omniflow.css">
+  <link rel="stylesheet" href="./console.css">
+  <script type="module" src="./omniflow-switch.js"></script>
+  <script type="module" src="./flow.js"></script>
+</head>
+<body class="console">
+  <header class="of-topbar of-topbar--float">
+    <div class="of-brand of-card">
+      <svg class="of-brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="10" fill="#2F5BEA"/><g transform="rotate(-76 16 16)" fill="none" stroke="#FFFFFF" stroke-width="3.6"><circle cx="16" cy="16" r="8.5" stroke-dasharray="8.2 2.48" opacity="0.42"/><circle cx="16" cy="16" r="8.5" stroke-dasharray="8.2 2.48 8.2 2.48 8.2 2.48 8.2 100"/></g></svg>
+      <span class="of-brand__name">OmniFlow</span>
+      <span class="of-divider"></span>
+      <h1 class="of-brand__page">Console</h1>
+      <span class="of-pill of-pill--sim"><svg class="of-simmark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="3.6"/></svg>Simulation</span>
+    </div>
+    <div class="of-topbar__end">
+      <a class="of-chip of-card" href="https://github.com/naimkatiman/omniflow-camera-benchmark" aria-label="Source code on GitHub"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg><span>Source</span></a>
+      <omniflow-switch current="console"></omniflow-switch>
+    </div>
+  </header>
+
+  <!-- Mounted once: the hatch the uncertain glyph and ring fill with. -->
+  <svg class="cx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="of-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#8A93A0" opacity="0.28"/><rect width="1.6" height="4" fill="#8A93A0"/></pattern></defs></svg>
+
+  <main class="cx">
+    <noscript><p class="cx-noscript of-card of-card--pad">Enable JavaScript for the interactive console. The <a href="benchmark.html">camera benchmark</a> can be read without it.</p></noscript>
+
+    <section class="cx-stage" id="map" aria-label="Simulated floor plan" data-state="clear" data-second="closed" data-compare="false">
+      <svg class="cx-plan" id="plan-a" role="img" aria-label="Floor plan"></svg>
+      <svg class="cx-plan cx-plan--b" id="plan-b" aria-hidden="true"></svg>
+      <svg class="cx-leaders" id="leaders" aria-hidden="true" focusable="false"></svg>
+
+      <button type="button" class="cx-badge is-clear" id="badge-checkout" aria-pressed="false">
+        <span class="cx-ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="cx-ring__track" cx="22" cy="22" r="17"/><circle class="cx-ring__arc" cx="22" cy="22" r="17" transform="rotate(-90 22 22)"/></svg><span class="cx-ring__glyph"></span></span>
+        <span class="cx-badge__text"><span class="cx-badge__count"><span class="of-num cx-badge__n" id="map-queue"></span><span class="cx-badge__cap">/5</span></span><span class="cx-badge__word"></span></span>
+      </button>
+      <button type="button" class="cx-badge is-clear" id="badge-passage" aria-pressed="false">
+        <span class="cx-ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="cx-ring__track" cx="22" cy="22" r="17"/><circle class="cx-ring__arc" cx="22" cy="22" r="17" transform="rotate(-90 22 22)"/></svg><span class="cx-ring__glyph"></span></span>
+        <span class="cx-badge__text"><span class="cx-badge__count"><span class="of-num cx-badge__n" id="map-passage"></span><span class="cx-badge__cap">/3</span></span><span class="cx-badge__word"></span></span>
+      </button>
+      <button type="button" class="cx-badge is-clear" id="badge-entrance" aria-pressed="false">
+        <span class="cx-ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="cx-ring__track" cx="22" cy="22" r="17"/><circle class="cx-ring__arc" cx="22" cy="22" r="17" transform="rotate(-90 22 22)"/></svg><span class="cx-ring__glyph"></span></span>
+        <span class="cx-badge__text"><span class="cx-badge__count"><span class="of-num cx-badge__n" id="map-entrance"></span></span><span class="cx-badge__word" id="entrance-status"></span></span>
+      </button>
+
+      <div class="cx-callout" id="lane-callout">
+        <span class="cx-lanepill" id="lane-pill" data-open="false"><svg class="of-ico of-ico--sm cx-lanepill__closed" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/></svg><svg class="of-ico of-ico--sm cx-lanepill__open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span id="lane-word">Lane 2 closed</span></span>
+        <button type="button" class="of-btn of-btn--primary" id="respond" aria-label="Confirm spill and open lane 2" aria-pressed="false" hidden><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Open lane 2</button>
+      </div>
+
+      <div class="cx-caption" id="caption-a" hidden>
+        <span class="of-pill of-pill--ink">One lane</span><span class="of-pill of-pill--sim" data-f="kind">Forecast</span>
+        <span class="cx-caption__nums">
+          <span data-tip="Waiting"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><b data-f="waiting"></b></span>
+          <span data-tip="Passage blocked"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/></svg><b data-f="passage"></b></span>
+          <span data-tip="Entrance blocked"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 21H2"/><path d="M10 3H7a2 2 0 0 0-2 2v16"/><path d="M14 12h.01"/><path d="M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z"/><path d="M22 21h-3"/></svg><b data-f="entrance"></b></span>
+        </span>
+      </div>
+      <div class="cx-caption" id="caption-b" hidden>
+        <span class="of-pill of-pill--ink">Two lanes</span><span class="of-pill of-pill--sim" data-f="kind">Forecast</span>
+        <span class="cx-caption__nums">
+          <span data-tip="Waiting"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><b data-f="waiting"></b></span>
+          <span data-tip="Passage blocked"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/></svg><b data-f="passage"></b></span>
+          <span data-tip="Entrance blocked"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 21H2"/><path d="M10 3H7a2 2 0 0 0-2 2v16"/><path d="M14 12h.01"/><path d="M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z"/><path d="M22 21h-3"/></svg><b data-f="entrance"></b></span>
+        </span>
+      </div>
+    </section>
+
+    <nav class="cx-rail of-card" id="rail" aria-label="Zones and view">
+      <button type="button" class="cx-rail__btn" data-focus="entrance" data-place="Entrance" aria-pressed="false">
+        <span class="cx-rail__disc"><svg class="of-ico of-ico--lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 21H2"/><path d="M10 3H7a2 2 0 0 0-2 2v16"/><path d="M14 12h.01"/><path d="M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z"/><path d="M22 21h-3"/></svg><span class="cx-rail__dot"></span></span>
+        <span class="cx-rail__label">Enter</span>
+      </button>
+      <button type="button" class="cx-rail__btn" data-focus="passage" data-place="Passage" aria-pressed="false">
+        <span class="cx-rail__disc"><svg class="of-ico of-ico--lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/></svg><span class="cx-rail__dot"></span></span>
+        <span class="cx-rail__label">Walk</span>
+      </button>
+      <button type="button" class="cx-rail__btn" data-focus="checkout" data-place="Checkout" aria-pressed="false">
+        <span class="cx-rail__disc"><svg class="of-ico of-ico--lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg><span class="cx-rail__dot"></span></span>
+        <span class="cx-rail__label">Pay</span>
+      </button>
+      <span class="cx-rail__rule" aria-hidden="true"></span>
+      <button type="button" class="cx-rail__btn" id="view-toggle" aria-pressed="false" aria-label="Plan view from above">
+        <span class="cx-rail__disc"><svg class="of-ico of-ico--lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span>
+        <span class="cx-rail__label">Plan</span>
+      </button>
+      <button type="button" class="cx-rail__btn" popovertarget="about" aria-label="About this console">
+        <span class="cx-rail__disc"><svg class="of-ico of-ico--lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
+        <span class="cx-rail__label">About</span>
+      </button>
+    </nav>
+
+    <div class="cx-dock" id="dock" data-compare="false">
+      <section class="cx-timeline of-card" aria-label="Scenario timeline">
+        <button type="button" class="cx-play" id="play" data-icon="replay" aria-label="Replay this minute" data-tip="Replay this minute" data-tip-pos="above">
+          <svg class="of-ico of-ico--lg cx-play__play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>
+          <svg class="of-ico of-ico--lg cx-play__pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+          <svg class="of-ico of-ico--lg cx-play__replay" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <div class="cx-clock"><span class="of-num" id="flow-time">12:01:00</span><span class="of-label">MYT</span></div>
+        <div class="cx-track">
+          <div class="cx-chapters">
+            <button type="button" class="cx-chapter" id="observe" aria-pressed="true" aria-label="Observe normal flow">Ordinary flow</button>
+            <button type="button" class="cx-chapter" id="rush" aria-pressed="false" aria-label="Replay rush" data-next="true"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>Checkout rush</button>
+            <span class="cx-chapter cx-chapter--locked" id="chapter-response" data-on="false">Staffed response</span>
+          </div>
+          <div class="cx-chart" id="chart" data-off="false" data-dragging="false">
+            <span class="cx-chart__played" id="played"></span>
+            <svg class="cx-chart__svg" id="chart-svg" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+            <div class="cx-marks" id="marks" aria-hidden="true"></div>
+            <div class="cx-head" id="playhead"><span class="cx-knob"></span></div>
+            <input class="cx-scrub" type="range" id="scrub" min="0" max="60" step="1" value="60" aria-label="Scenario time">
+          </div>
+          <div class="cx-axis" aria-hidden="true"><span>12:00</span><span>12:01</span><span>12:02</span><span>12:03</span></div>
+        </div>
+      </section>
+
+      <section class="cx-tiles of-card of-card--pad" id="tiles" aria-label="Readings">
+        <dl class="of-tiles">
+          <div class="of-tile">
+            <dt class="of-tile__label"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Waiting<svg class="of-simmark" viewBox="0 0 10 10" role="img" aria-label="simulated"><circle cx="5" cy="5" r="3.6"/></svg></dt>
+            <dd class="of-tile__num" id="queue-count"></dd>
+          </div>
+          <div class="of-tile" data-tip="Passage blocked this minute, min:sec" data-tip-pos="above">
+            <dt class="of-tile__label"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/></svg>Blocked<svg class="of-simmark" viewBox="0 0 10 10" role="img" aria-label="simulated"><circle cx="5" cy="5" r="3.6"/></svg></dt>
+            <dd class="of-tile__num" id="passage-time"></dd>
+          </div>
+          <div class="of-tile">
+            <dt class="of-tile__label"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>Lanes<svg class="of-simmark" viewBox="0 0 10 10" role="img" aria-label="simulated"><circle cx="5" cy="5" r="3.6"/></svg></dt>
+            <dd class="of-tile__num"><span id="lanes-count"></span><span class="of-tile__unit"> /2</span></dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+
+    <aside class="cx-side" id="side" aria-label="Supervisor">
+      <section class="cx-link of-card" id="link-card" data-down="false" aria-label="Simulated 5G link">
+        <span class="cx-disc cx-disc--system"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/></svg></span>
+        <div class="cx-link__text">
+          <h2 class="of-title">5G link<svg class="of-simmark" viewBox="0 0 10 10" role="img" aria-label="simulated"><circle cx="5" cy="5" r="3.6"/></svg><span class="cx-link__seen" data-tip="Last zone reading"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" role="img" aria-label="Last zone reading" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.74 9.74 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span id="last-seen"></span></span></h2>
+          <p class="of-state is-clear" id="link-status" role="status"><span id="link-glyph"></span><span id="link-word"></span></p>
+        </div>
+        <a class="of-iconbtn" href="https://omniflow.m-naim.workers.dev/trial/" aria-label="Start a live mobile uplink trial" data-tip="Live mobile trial" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></svg></a>
+        <button type="button" class="cx-switch" id="link-toggle" role="switch" aria-checked="true" aria-label="Uplink live. Interrupt uplink" data-tip="Interrupt uplink" data-tip-pos="end"><span class="cx-switch__track"><span class="cx-switch__thumb"></span></span></button>
+      </section>
+
+      <section class="cx-decide of-card" id="decide" data-kind="clear" aria-label="Supervisor decision">
+        <div class="cx-decide__head" id="advisory" role="status">
+          <span class="cx-disc" id="advisory-disc" data-kind="clear"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg><span class="cx-disc__dot" id="advisory-dot"></span></span>
+          <div class="cx-decide__text"><p class="of-title" id="advisory-title"></p><p class="of-label" id="advisory-hint"></p></div>
+        </div>
+        <div class="cx-demand">
+          <label class="of-label" for="demand">Arrivals in the response minute</label>
+          <input id="demand" type="range" min="0" max="18" step="1" value="8">
+          <output class="of-num" id="demand-value" for="demand">8</output>
+        </div>
+        <div class="cx-opts" id="comparison">
+          <div class="cx-opts__top">
+            <h2 class="of-label cx-opts__title">One lane or two?</h2>
+            <span class="of-label cx-opts__note" id="compare-note" aria-live="polite"></span>
+            <button type="button" class="of-iconbtn" id="compare-toggle" aria-pressed="false" aria-label="Compare both on the plan" data-tip="Compare on the plan" data-tip-pos="end" disabled><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg></button>
+            <button type="button" class="of-iconbtn" popovertarget="assumptions" aria-label="Queue assumptions" data-tip="Queue assumptions" data-tip-pos="end"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+          </div>
+          <div class="cx-opt" data-option="1" data-mode="idle" role="group">
+            <span class="cx-opt__icon"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><line x1="9" x2="15" y1="15" y2="9"/></svg></span>
+            <span class="cx-opt__name">One lane</span>
+            <span class="cx-opt__value"><span class="of-num" data-f="waiting"></span><span class="cx-opt__unit">waiting</span></span>
+            <span class="cx-opt__meters">
+              <span class="cx-meter" data-tip="Passage blocked" data-tip-pos="above"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/></svg><span class="cx-meter__track"><span class="cx-meter__bar" data-f="passage-bar"></span></span><span class="cx-meter__n" data-f="passage"></span></span>
+              <span class="cx-meter" data-tip="Entrance blocked" data-tip-pos="above"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 21H2"/><path d="M10 3H7a2 2 0 0 0-2 2v16"/><path d="M14 12h.01"/><path d="M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z"/><path d="M22 21h-3"/></svg><span class="cx-meter__track"><span class="cx-meter__bar" data-f="entrance-bar"></span></span><span class="cx-meter__n" data-f="entrance"></span></span>
+            </span>
+          </div>
+          <div class="cx-opt" data-option="2" data-mode="idle" role="group">
+            <span class="cx-opt__icon"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></svg></span>
+            <span class="cx-opt__name">Two lanes</span>
+            <span class="cx-opt__value"><span class="of-num" data-f="waiting"></span><span class="cx-opt__unit">waiting</span></span>
+            <span class="cx-opt__meters">
+              <span class="cx-meter" data-tip="Passage blocked" data-tip-pos="above"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/></svg><span class="cx-meter__track"><span class="cx-meter__bar" data-f="passage-bar"></span></span><span class="cx-meter__n" data-f="passage"></span></span>
+              <span class="cx-meter" data-tip="Entrance blocked" data-tip-pos="above"><svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 21H2"/><path d="M10 3H7a2 2 0 0 0-2 2v16"/><path d="M14 12h.01"/><path d="M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z"/><path d="M22 21h-3"/></svg><span class="cx-meter__track"><span class="cx-meter__bar" data-f="entrance-bar"></span></span><span class="cx-meter__n" data-f="entrance"></span></span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="cx-log of-card" aria-labelledby="log-title">
+        <div class="cx-log__head">
+          <h2 class="of-label" id="log-title">Shift log</h2>
+          <span class="cx-log__key" role="img" aria-label="Columns: joined, called to a till, waiting">
+            <svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+            <svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m16 11 2 2 4-4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <svg class="of-ico of-ico--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>
+          </span>
+        </div>
+        <ol class="cx-log__list" id="history" aria-label="Simulated shift events"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <div id="assumptions" popover class="of-pop of-card">
+    <h2 class="of-title">Queue assumptions</h2>
+    <p class="of-soft">Five people fit at checkout. The next three wait in the passage, and the line then reaches the entrance. Each staffed till calls one person every ten seconds. Both staffing options start with the same queue and receive the same arrivals.</p>
+  </div>
+
+  <div id="about" popover class="of-pop of-card cx-about">
+    <h2 class="of-title">Raya concourse</h2>
+    <p class="of-soft">Manage a checkout beside a mall entrance during the Hari Raya shopping rush. As floor supervisor, decide when the queue is blocking the passage and a second staffed lane is needed.</p>
+    <h3 class="of-label">Camera evidence</h3>
+    <p class="of-soft">The console uses synthetic zone readings. In the Lisbon camera benchmark, the tracker counted three people when at least four were visible in frame 100. Two walkers overlapped. That missed person is one reason the supervisor checks with floor staff before dispatch.</p>
+    <h3 class="of-label">Proposed Malaysian pilot</h3>
+    <p class="of-soft">A temporary checkout camera would run AI at the edge and send timestamped zone counts over 5G to the floor supervisor. A trial with a mall operator could compare staff-observed blockage time and response time across staffed lanes, then test delayed updates on a real link.</p>
+    <p class="of-soft">U Mobile’s Enterprise Innovation Platform offers a route to test enterprise AI under real 5G conditions. See the AI NXT participant briefing, pages 4–6 and 12–15.</p>
+    <div class="cx-about__links">
+      <a class="of-iconbtn of-iconbtn--label" href="https://krackeddevs.com/ainxt/challenges/visitor-flow"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>AI NXT Visitor Flow challenge</a>
+      <a class="of-iconbtn of-iconbtn--label" href="https://www.u.com.my/en/enterprise-innovation-platform"><svg class="of-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>U Mobile EIP</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,207 @@
+{
+  "checked_utc": "2026-12-08T11:45:50.526Z",
+  "project": "OmniFlow",
+  "source": "src/sim/forecast.ts",
+  "method": "Bundled the frozen simulation twice. In the second build only forecast.ts came from the working copy. Called both implementations and compared spillLength results with Object.is. For every checkpoint, compared SHA-256 of JSON.stringify of each complete snapshot.",
+  "source_sha256": {
+    "original": "2820cc6d5872869c091331bfb6f1995253381d9b14989ca2ba6c5a0cc77c0e9a",
+    "final": "de55be65169fba81f7c6e7beadeff5d1e4049c68b11b5a00910a7819cc27ced5"
+  },
+  "threshold_inputs": "Negative, zero, positive and fractional thresholds, adjacent representable doubles around every queue length through three above the last slot, finite extremes, both infinities and NaN.",
+  "layouts": [
+    {
+      "layout": "line",
+      "slots": 19,
+      "cases": 192,
+      "matched": 192
+    },
+    {
+      "layout": "serpentine",
+      "slots": 37,
+      "cases": 336,
+      "matched": 336
+    }
+  ],
+  "snapshot_times_simulated_seconds": [
+    0,
+    300,
+    600,
+    900,
+    1200,
+    1500,
+    1800
+  ],
+  "scenarios": [
+    {
+      "seed": 7,
+      "policy": "baseline",
+      "combined_hash": "e749d0eedf7bb9dc8c13b54bc76d78834474dca24ba8879f7800731da96c4eeb",
+      "matched_snapshots": [
+        {
+          "at_sim_second": 0,
+          "original_sha256": "686a2e8c7a40a87ee0d8ef868927fadd7406732496d5226395002e485139ed82",
+          "final_sha256": "686a2e8c7a40a87ee0d8ef868927fadd7406732496d5226395002e485139ed82"
+        },
+        {
+          "at_sim_second": 300,
+          "original_sha256": "acfbcdcecc525981f5abeb14990a2d489608c9eb3c012a5f0b2e0227364d5854",
+          "final_sha256": "acfbcdcecc525981f5abeb14990a2d489608c9eb3c012a5f0b2e0227364d5854"
+        },
+        {
+          "at_sim_second": 600,
+          "original_sha256": "c942a957e5458dbe90c68b9cee8121399d5ad6e6ddbb40290572cc0dcef3ca35",
+          "final_sha256": "c942a957e5458dbe90c68b9cee8121399d5ad6e6ddbb40290572cc0dcef3ca35"
+        },
+        {
+          "at_sim_second": 900,
+          "original_sha256": "5173897dcf9632feda0727c9902f7b6d9c166d8ce7d173e43dcdeab7d41c3803",
+          "final_sha256": "5173897dcf9632feda0727c9902f7b6d9c166d8ce7d173e43dcdeab7d41c3803"
+        },
+        {
+          "at_sim_second": 1200,
+          "original_sha256": "74c5fed8b013b0d735dd1e4db0a6a12f86156956905f3865c4f8c700580ed8b7",
+          "final_sha256": "74c5fed8b013b0d735dd1e4db0a6a12f86156956905f3865c4f8c700580ed8b7"
+        },
+        {
+          "at_sim_second": 1500,
+          "original_sha256": "0160e0ebc1e07c5b9ef364ece1d4ce2556f7cc29a81da8791c4a9417083f7e65",
+          "final_sha256": "0160e0ebc1e07c5b9ef364ece1d4ce2556f7cc29a81da8791c4a9417083f7e65"
+        },
+        {
+          "at_sim_second": 1800,
+          "original_sha256": "6da28553ee81f87d699e22cade19580b2200cf9d74ba2a721e14b37250f228e5",
+          "final_sha256": "6da28553ee81f87d699e22cade19580b2200cf9d74ba2a721e14b37250f228e5"
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "policy": "omniflow",
+      "combined_hash": "c1edb7b5ad9be2059cc7cacea399a264e77006707d9138dfacd7a216681ebe82",
+      "matched_snapshots": [
+        {
+          "at_sim_second": 0,
+          "original_sha256": "79ff3ca04125168ac3a8ad641370b31db027011041d3e076fcb4f4581e477668",
+          "final_sha256": "79ff3ca04125168ac3a8ad641370b31db027011041d3e076fcb4f4581e477668"
+        },
+        {
+          "at_sim_second": 300,
+          "original_sha256": "85e7fc968d02e2ad814cf560c4608233de8cfea5332ed2dc9bed939c62d85d72",
+          "final_sha256": "85e7fc968d02e2ad814cf560c4608233de8cfea5332ed2dc9bed939c62d85d72"
+        },
+        {
+          "at_sim_second": 600,
+          "original_sha256": "545e5598b40a2c902f39f70b5c2ff697409ca0718bfeb441e0ee4608b2708ff0",
+          "final_sha256": "545e5598b40a2c902f39f70b5c2ff697409ca0718bfeb441e0ee4608b2708ff0"
+        },
+        {
+          "at_sim_second": 900,
+          "original_sha256": "b0096548f882e7eecc96c7aefc31760ec35b54758bfc637ad5fb360045e1080d",
+          "final_sha256": "b0096548f882e7eecc96c7aefc31760ec35b54758bfc637ad5fb360045e1080d"
+        },
+        {
+          "at_sim_second": 1200,
+          "original_sha256": "dd4e0aff796f87349f43e95ee9e801fd3f388bc1c8dd2cdae3679b946a4e56cd",
+          "final_sha256": "dd4e0aff796f87349f43e95ee9e801fd3f388bc1c8dd2cdae3679b946a4e56cd"
+        },
+        {
+          "at_sim_second": 1500,
+          "original_sha256": "2e04f6906e1e42a737fd5afe724455715c4cc8279fd05293c99885eb6420beea",
+          "final_sha256": "2e04f6906e1e42a737fd5afe724455715c4cc8279fd05293c99885eb6420beea"
+        },
+        {
+          "at_sim_second": 1800,
+          "original_sha256": "8f61ec2d5c63103a45aa4230e0a12d79eca73fc8ebcb4d1b06b9624a10471a1d",
+          "final_sha256": "8f61ec2d5c63103a45aa4230e0a12d79eca73fc8ebcb4d1b06b9624a10471a1d"
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "policy": "baseline",
+      "combined_hash": "ee230b5c5af41ae8aad01cc052ddb50e265bb3c7b4c3ba3a8ab888f6e1f900ba",
+      "matched_snapshots": [
+        {
+          "at_sim_second": 0,
+          "original_sha256": "5512aa1e3e73ad994f04f7382e5f89727d8193cb592d99fc34e357467e6013ea",
+          "final_sha256": "5512aa1e3e73ad994f04f7382e5f89727d8193cb592d99fc34e357467e6013ea"
+        },
+        {
+          "at_sim_second": 300,
+          "original_sha256": "22e5cc3b14eb5acb25e5ed7beb136605807a8c52edf0efc1134c49efaacc3b3a",
+          "final_sha256": "22e5cc3b14eb5acb25e5ed7beb136605807a8c52edf0efc1134c49efaacc3b3a"
+        },
+        {
+          "at_sim_second": 600,
+          "original_sha256": "a5e3554d108918f4f8ce89f7a984f4776ef603302a4be603291c9f8eb998f426",
+          "final_sha256": "a5e3554d108918f4f8ce89f7a984f4776ef603302a4be603291c9f8eb998f426"
+        },
+        {
+          "at_sim_second": 900,
+          "original_sha256": "6c24cbce986af705a5ee9f5073f5f46f7f0d7f1ec811a3eedca6a418d70dcd44",
+          "final_sha256": "6c24cbce986af705a5ee9f5073f5f46f7f0d7f1ec811a3eedca6a418d70dcd44"
+        },
+        {
+          "at_sim_second": 1200,
+          "original_sha256": "ad9f1ad9f887fc32bfd3825e1724650b101d888f8fe6cc6916adb2557264d557",
+          "final_sha256": "ad9f1ad9f887fc32bfd3825e1724650b101d888f8fe6cc6916adb2557264d557"
+        },
+        {
+          "at_sim_second": 1500,
+          "original_sha256": "b6b34bd4207b1ad0a1a9424e5735c317b574f58f9c4f4de7048bd1c4f1f2be56",
+          "final_sha256": "b6b34bd4207b1ad0a1a9424e5735c317b574f58f9c4f4de7048bd1c4f1f2be56"
+        },
+        {
+          "at_sim_second": 1800,
+          "original_sha256": "a52c62b907e19476acfc32b8154c1c435e6901b8f862f1ee4389e1f239c92cea",
+          "final_sha256": "a52c62b907e19476acfc32b8154c1c435e6901b8f862f1ee4389e1f239c92cea"
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "policy": "omniflow",
+      "combined_hash": "8739ed73be24e92c6b03e9efda829b0d68f5dc73047d7704aa7d417f7f71e31d",
+      "matched_snapshots": [
+        {
+          "at_sim_second": 0,
+          "original_sha256": "8c9b7c172f8a39071eaa90a050c51690d4cf0f8b9152091e4880137e54184ab2",
+          "final_sha256": "8c9b7c172f8a39071eaa90a050c51690d4cf0f8b9152091e4880137e54184ab2"
+        },
+        {
+          "at_sim_second": 300,
+          "original_sha256": "e7bec87d409d2eecd1c2369c1f9cbf47f425daa96e97ad30163a487c80563a26",
+          "final_sha256": "e7bec87d409d2eecd1c2369c1f9cbf47f425daa96e97ad30163a487c80563a26"
+        },
+        {
+          "at_sim_second": 600,
+          "original_sha256": "9ee877e3d441429756d20122cf8e1eabae0cad52d426f3703fb4366b29c9b21c",
+          "final_sha256": "9ee877e3d441429756d20122cf8e1eabae0cad52d426f3703fb4366b29c9b21c"
+        },
+        {
+          "at_sim_second": 900,
+          "original_sha256": "e3e952adcfd3dbf1dcd60d50e729fea72c25bb7cf1012a1695635fc8cb4fdef8",
+          "final_sha256": "e3e952adcfd3dbf1dcd60d50e729fea72c25bb7cf1012a1695635fc8cb4fdef8"
+        },
+        {
+          "at_sim_second": 1200,
+          "original_sha256": "94f6c770aaf2da9842ad1bd7182ae921cf47a5e758731d11354e8b3bd9edcbd2",
+          "final_sha256": "94f6c770aaf2da9842ad1bd7182ae921cf47a5e758731d11354e8b3bd9edcbd2"
+        },
+        {
+          "at_sim_second": 1500,
+          "original_sha256": "b0a2ad6d01351971efa27716828915ad29b485ca4cd3a7b2ae8411277c3dd46a",
+          "final_sha256": "b0a2ad6d01351971efa27716828915ad29b485ca4cd3a7b2ae8411277c3dd46a"
+        },
+        {
+          "at_sim_second": 1800,
+          "original_sha256": "264c4a54c876981106d459ae09a7a214fbfb9fce13240198fd2a8bfd437d6b16",
+          "final_sha256": "264c4a54c876981106d459ae09a7a214fbfb9fce13240198fd2a8bfd437d6b16"
+        }
+      ]
+    }
+  ],
+  "total_threshold_comparisons": 528,
+  "total_snapshot_comparisons": 28,
+  "result": "PASS"
+}

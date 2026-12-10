@@ -1,0 +1,208 @@
+{
+  "generatedBy": "art/motion/build.mjs (effectcraft-cli 0.26.0)",
+  "note": "Frames are 0-based at fps. moments: frame where each named state is settled (Lottie segments end there). lastFrameWords: every word visible on the last frame.",
+  "pieces": {
+    "m01-wordmark": {
+      "file": "m01-wordmark.json",
+      "comp": "Wordmark",
+      "kind": "lottie",
+      "width": 720,
+      "height": 200,
+      "fps": 30,
+      "frames": 48,
+      "durationSec": 1.6,
+      "lastFrame": 47,
+      "moments": {
+        "mark": 18,
+        "settled": 26
+      },
+      "lastFrameWords": [
+        "OmniFlow AI"
+      ]
+    },
+    "m02-journey-rail": {
+      "file": "m02-journey-rail.json",
+      "comp": "JourneyRail",
+      "kind": "lottie",
+      "width": 1680,
+      "height": 120,
+      "fps": 30,
+      "frames": 192,
+      "durationSec": 6.4,
+      "lastFrame": 191,
+      "moments": {
+        "start": 0,
+        "route": 30,
+        "station-1": 60,
+        "station-2": 90,
+        "station-3": 120,
+        "station-4": 150,
+        "station-5": 180
+      },
+      "lastFrameWords": []
+    },
+    "m03-entrance-forecast": {
+      "file": "m03-entrance-forecast.webm",
+      "comp": "EntranceForecast",
+      "kind": "webm",
+      "width": 720,
+      "height": 520,
+      "fps": 30,
+      "frames": 120,
+      "durationSec": 4,
+      "lastFrame": 119,
+      "moments": {
+        "counted": 36,
+        "projected": 70,
+        "settled": 86
+      },
+      "lastFrameWords": [
+        "Illustrative forecast",
+        "86",
+        "/ 120",
+        "Building",
+        "120",
+        "5 min",
+        "Projected: 121 in 5 min."
+      ],
+      "poster": "m03-entrance-forecast.png"
+    },
+    "m04-sign": {
+      "file": "m04-sign.webm",
+      "comp": "Sign",
+      "kind": "webm",
+      "width": 720,
+      "height": 520,
+      "fps": 30,
+      "frames": 90,
+      "durationSec": 3,
+      "lastFrame": 89,
+      "moments": {
+        "headline": 19,
+        "settled": 53
+      },
+      "lastFrameWords": [
+        "More styles.",
+        "Same sale.",
+        "Additional sale stock → Zone B",
+        "Less crowded right now"
+      ],
+      "poster": "m04-sign.png"
+    },
+    "m05-fitting-display": {
+      "file": "m05-fitting-display.webm",
+      "comp": "FittingDisplay",
+      "kind": "webm",
+      "width": 720,
+      "height": 520,
+      "fps": 30,
+      "frames": 90,
+      "durationSec": 3,
+      "lastFrame": 89,
+      "moments": {
+        "available": 32,
+        "settled": 58
+      },
+      "lastFrameWords": [
+        "Illustrative display",
+        "2 available",
+        "8 rooms total",
+        "10 waiting",
+        "Staff verifying readiness"
+      ],
+      "poster": "m05-fitting-display.png"
+    },
+    "m06-walkway-bars": {
+      "file": "m06-walkway-bars.webm",
+      "comp": "WalkwayBars",
+      "kind": "webm",
+      "width": 720,
+      "height": 520,
+      "fps": 30,
+      "frames": 120,
+      "durationSec": 4,
+      "lastFrame": 119,
+      "moments": {
+        "reorganised": 23,
+        "settled": 80
+      },
+      "lastFrameWords": [
+        "Blocked walkway",
+        "Reorganise queue",
+        "53 seconds",
+        "Opening counter 3",
+        "4 min 53 sec",
+        "Keeping the line",
+        "4 min 59 sec",
+        "Next five minutes"
+      ],
+      "poster": "m06-walkway-bars.png"
+    },
+    "m07-task-steps": {
+      "file": "m07-task-steps.json",
+      "comp": "TaskSteps",
+      "kind": "lottie",
+      "width": 600,
+      "height": 120,
+      "fps": 30,
+      "frames": 102,
+      "durationSec": 3.4,
+      "lastFrame": 101,
+      "moments": {
+        "start": 0,
+        "sent": 30,
+        "accepted": 60,
+        "ready": 90
+      },
+      "lastFrameWords": [
+        "Sent",
+        "Accepted",
+        "Ready"
+      ]
+    },
+    "m08-loop-pulse": {
+      "file": "m08-loop-pulse.json",
+      "comp": "LoopPulse",
+      "kind": "lottie",
+      "width": 900,
+      "height": 900,
+      "fps": 30,
+      "frames": 150,
+      "durationSec": 5,
+      "lastFrame": 149,
+      "moments": {
+        "start": 0,
+        "node-1": 132,
+        "node-2": 49,
+        "node-3": 61,
+        "node-4": 71,
+        "node-5": 83,
+        "lap": 132
+      },
+      "lastFrameWords": []
+    },
+    "m09-rm96": {
+      "file": "m09-rm96.webm",
+      "comp": "RM96",
+      "kind": "webm",
+      "width": 720,
+      "height": 520,
+      "fps": 30,
+      "frames": 120,
+      "durationSec": 4,
+      "lastFrame": 119,
+      "moments": {
+        "total": 58,
+        "settled": 82
+      },
+      "lastFrameWords": [
+        "Hypothetical gross savings",
+        "8 staff-hours × RM12/hour",
+        "RM96 / day",
+        "RM1,152 over 12 sale days",
+        "per outlet"
+      ],
+      "poster": "m09-rm96.png"
+    }
+  }
+}

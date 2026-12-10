@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 808 290">
+  <title>fitting-plan</title>
+  <g id="u6c77ed482a-Layer_1" data-name="Layer 1">
+    <path id="u6c77ed482a-lane" data-name="lane" d="M143 206 L683 206 C699.569 206 713 219.431 713 236 L713 236 C713 252.569 699.569 266 683 266 L143 266 C126.431 266 113 252.569 113 236 L113 236 C113 219.431 126.431 206 143 206 Z" fill="#e9ebee"/>
+    <g id="u6c77ed482a-room-1" data-name="room-1" data-room="1">
+      <g id="u6c77ed482a-occupied" data-name="occupied" data-room="1" data-state="occupied">
+        <path id="u6c77ed482a-curtain-closed" data-name="curtain-closed" d="M85 158 C87.958 153.744 93.875 153.744 96.833 158 C99.792 162.256 105.708 162.256 108.667 158 C111.625 153.744 117.542 153.744 120.5 158 C123.458 162.256 129.375 162.256 132.333 158 C135.292 153.744 141.208 153.744 144.167 158 C147.125 162.256 153.042 162.256 156 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp" data-name="lamp" cx="120.5" cy="176" r="7" fill="#14171c"/>
+      </g>
+      <g id="u6c77ed482a-unknown" data-name="unknown" data-room="1" data-state="unknown" opacity="0">
+        <path id="u6c77ed482a-hatch" data-name="hatch" d="M84 54.5 L90.5 48 M84 67.5 L103.5 48 M84 80.5 L116.5 48 M84 93.5 L129.5 48 M84 106.5 L142.5 48 M84 119.5 L155.5 48 M84 132.5 L157 59.5 M84 145.5 L157 72.5 M88.5 154 L157 85.5 M101.5 154 L157 98.5 M114.5 154 L157 111.5 M127.5 154 L157 124.5 M140.5 154 L157 137.5 M153.5 154 L157 150.5" fill="none" stroke="#8a93a0" stroke-width="1.5" stroke-linecap="round" stroke-miterlimit="10"/>
+        <path id="u6c77ed482a-curtain-half" data-name="curtain-half" d="M85 158 C88.292 153.744 94.875 153.744 98.167 158 C101.458 162.256 108.042 162.256 111.333 158 C114.625 153.744 121.208 153.744 124.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-2" data-name="lamp" cx="120.5" cy="176" r="6" fill="none" stroke="#8a93a0" stroke-width="2.5" stroke-miterlimit="10"/>
+      </g>
+      <g id="u6c77ed482a-check" data-name="check" data-room="1" data-state="check" opacity="0">
+        <path id="u6c77ed482a-flag" data-name="flag" d="M93 51 L148 51 C151.314 51 154 53.686 154 57 L154 145 C154 148.314 151.314 151 148 151 L93 151 C89.686 151 87 148.314 87 145 L87 57 C87 53.686 89.686 51 93 51 Z" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-linecap="round" stroke-miterlimit="10" stroke-dasharray="8 6"/>
+        <path id="u6c77ed482a-curtain-half-2" data-name="curtain-half" d="M85 158 C88.292 153.744 94.875 153.744 98.167 158 C101.458 162.256 108.042 162.256 111.333 158 C114.625 153.744 121.208 153.744 124.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-3" data-name="lamp" cx="120.5" cy="176" r="8.5" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-miterlimit="10"/>
+        <circle id="u6c77ed482a-lamp-core" data-name="lamp-core" cx="120.5" cy="176" r="3.5" fill="#2f5bea"/>
+      </g>
+      <g id="u6c77ed482a-free" data-name="free" data-room="1" data-state="free" opacity="0">
+        <path id="u6c77ed482a-curtain-open" data-name="curtain-open" d="M85 158 C87 152.68 91 152.68 93 158 C95 163.32 99 163.32 101 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="u6c77ed482a-tick" data-name="tick" points="108.5,102 117,110.5 133.5,93" fill="none" stroke="#1e9e6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-4" data-name="lamp" cx="120.5" cy="176" r="7" fill="#1e9e6a"/>
+      </g>
+      <polyline id="u6c77ed482a-walls" data-name="walls" points="80,158 80,44 161,44 161,158" fill="none" stroke="#14171c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="u6c77ed482a-room-2" data-name="room-2" data-room="2">
+      <g id="u6c77ed482a-occupied-2" data-name="occupied" data-room="2" data-state="occupied">
+        <path id="u6c77ed482a-curtain-closed-2" data-name="curtain-closed" d="M166 158 C168.958 153.744 174.875 153.744 177.833 158 C180.792 162.256 186.708 162.256 189.667 158 C192.625 153.744 198.542 153.744 201.5 158 C204.458 162.256 210.375 162.256 213.333 158 C216.292 153.744 222.208 153.744 225.167 158 C228.125 162.256 234.042 162.256 237 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-5" data-name="lamp" cx="201.5" cy="176" r="7" fill="#14171c"/>
+      </g>
+      <g id="u6c77ed482a-unknown-2" data-name="unknown" data-room="2" data-state="unknown" opacity="0">
+        <path id="u6c77ed482a-hatch-2" data-name="hatch" d="M165 54.5 L171.5 48 M165 67.5 L184.5 48 M165 80.5 L197.5 48 M165 93.5 L210.5 48 M165 106.5 L223.5 48 M165 119.5 L236.5 48 M165 132.5 L238 59.5 M165 145.5 L238 72.5 M169.5 154 L238 85.5 M182.5 154 L238 98.5 M195.5 154 L238 111.5 M208.5 154 L238 124.5 M221.5 154 L238 137.5 M234.5 154 L238 150.5" fill="none" stroke="#8a93a0" stroke-width="1.5" stroke-linecap="round" stroke-miterlimit="10"/>
+        <path id="u6c77ed482a-curtain-half-3" data-name="curtain-half" d="M166 158 C169.292 153.744 175.875 153.744 179.167 158 C182.458 162.256 189.042 162.256 192.333 158 C195.625 153.744 202.208 153.744 205.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-6" data-name="lamp" cx="201.5" cy="176" r="6" fill="none" stroke="#8a93a0" stroke-width="2.5" stroke-miterlimit="10"/>
+      </g>
+      <g id="u6c77ed482a-check-2" data-name="check" data-room="2" data-state="check" opacity="0">
+        <path id="u6c77ed482a-flag-2" data-name="flag" d="M174 51 L229 51 C232.314 51 235 53.686 235 57 L235 145 C235 148.314 232.314 151 229 151 L174 151 C170.686 151 168 148.314 168 145 L168 57 C168 53.686 170.686 51 174 51 Z" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-linecap="round" stroke-miterlimit="10" stroke-dasharray="8 6"/>
+        <path id="u6c77ed482a-curtain-half-4" data-name="curtain-half" d="M166 158 C169.292 153.744 175.875 153.744 179.167 158 C182.458 162.256 189.042 162.256 192.333 158 C195.625 153.744 202.208 153.744 205.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-7" data-name="lamp" cx="201.5" cy="176" r="8.5" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-miterlimit="10"/>
+        <circle id="u6c77ed482a-lamp-core-2" data-name="lamp-core" cx="201.5" cy="176" r="3.5" fill="#2f5bea"/>
+      </g>
+      <g id="u6c77ed482a-free-2" data-name="free" data-room="2" data-state="free" opacity="0">
+        <path id="u6c77ed482a-curtain-open-2" data-name="curtain-open" d="M166 158 C168 152.68 172 152.68 174 158 C176 163.32 180 163.32 182 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="u6c77ed482a-tick-2" data-name="tick" points="189.5,102 198,110.5 214.5,93" fill="none" stroke="#1e9e6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-8" data-name="lamp" cx="201.5" cy="176" r="7" fill="#1e9e6a"/>
+      </g>
+      <polyline id="u6c77ed482a-walls-2" data-name="walls" points="161,158 161,44 242,44 242,158" fill="none" stroke="#14171c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="u6c77ed482a-room-3" data-name="room-3" data-room="3">
+      <g id="u6c77ed482a-occupied-3" data-name="occupied" data-room="3" data-state="occupied" opacity="0">
+        <path id="u6c77ed482a-curtain-closed-3" data-name="curtain-closed" d="M247 158 C249.958 153.744 255.875 153.744 258.833 158 C261.792 162.256 267.708 162.256 270.667 158 C273.625 153.744 279.542 153.744 282.5 158 C285.458 162.256 291.375 162.256 294.333 158 C297.292 153.744 303.208 153.744 306.167 158 C309.125 162.256 315.042 162.256 318 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-9" data-name="lamp" cx="282.5" cy="176" r="7" fill="#14171c"/>
+      </g>
+      <g id="u6c77ed482a-unknown-3" data-name="unknown" data-room="3" data-state="unknown">
+        <path id="u6c77ed482a-hatch-3" data-name="hatch" d="M246 54.5 L252.5 48 M246 67.5 L265.5 48 M246 80.5 L278.5 48 M246 93.5 L291.5 48 M246 106.5 L304.5 48 M246 119.5 L317.5 48 M246 132.5 L319 59.5 M246 145.5 L319 72.5 M250.5 154 L319 85.5 M263.5 154 L319 98.5 M276.5 154 L319 111.5 M289.5 154 L319 124.5 M302.5 154 L319 137.5 M315.5 154 L319 150.5" fill="none" stroke="#8a93a0" stroke-width="1.5" stroke-linecap="round" stroke-miterlimit="10"/>
+        <path id="u6c77ed482a-curtain-half-5" data-name="curtain-half" d="M247 158 C250.292 153.744 256.875 153.744 260.167 158 C263.458 162.256 270.042 162.256 273.333 158 C276.625 153.744 283.208 153.744 286.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-10" data-name="lamp" cx="282.5" cy="176" r="6" fill="none" stroke="#8a93a0" stroke-width="2.5" stroke-miterlimit="10"/>
+      </g>
+      <g id="u6c77ed482a-check-3" data-name="check" data-room="3" data-state="check" opacity="0">
+        <path id="u6c77ed482a-flag-3" data-name="flag" d="M255 51 L310 51 C313.314 51 316 53.686 316 57 L316 145 C316 148.314 313.314 151 310 151 L255 151 C251.686 151 249 148.314 249 145 L249 57 C249 53.686 251.686 51 255 51 Z" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-linecap="round" stroke-miterlimit="10" stroke-dasharray="8 6"/>
+        <path id="u6c77ed482a-curtain-half-6" data-name="curtain-half" d="M247 158 C250.292 153.744 256.875 153.744 260.167 158 C263.458 162.256 270.042 162.256 273.333 158 C276.625 153.744 283.208 153.744 286.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-11" data-name="lamp" cx="282.5" cy="176" r="8.5" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-miterlimit="10"/>
+        <circle id="u6c77ed482a-lamp-core-3" data-name="lamp-core" cx="282.5" cy="176" r="3.5" fill="#2f5bea"/>
+      </g>
+      <g id="u6c77ed482a-free-3" data-name="free" data-room="3" data-state="free" opacity="0">
+        <path id="u6c77ed482a-curtain-open-3" data-name="curtain-open" d="M247 158 C249 152.68 253 152.68 255 158 C257 163.32 261 163.32 263 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="u6c77ed482a-tick-3" data-name="tick" points="270.5,102 279,110.5 295.5,93" fill="none" stroke="#1e9e6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-12" data-name="lamp" cx="282.5" cy="176" r="7" fill="#1e9e6a"/>
+      </g>
+      <polyline id="u6c77ed482a-walls-3" data-name="walls" points="242,158 242,44 323,44 323,158" fill="none" stroke="#14171c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="u6c77ed482a-room-4" data-name="room-4" data-room="4">
+      <g id="u6c77ed482a-occupied-4" data-name="occupied" data-room="4" data-state="occupied">
+        <path id="u6c77ed482a-curtain-closed-4" data-name="curtain-closed" d="M328 158 C330.958 153.744 336.875 153.744 339.833 158 C342.792 162.256 348.708 162.256 351.667 158 C354.625 153.744 360.542 153.744 363.5 158 C366.458 162.256 372.375 162.256 375.333 158 C378.292 153.744 384.208 153.744 387.167 158 C390.125 162.256 396.042 162.256 399 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-13" data-name="lamp" cx="363.5" cy="176" r="7" fill="#14171c"/>
+      </g>
+      <g id="u6c77ed482a-unknown-4" data-name="unknown" data-room="4" data-state="unknown" opacity="0">
+        <path id="u6c77ed482a-hatch-4" data-name="hatch" d="M327 54.5 L333.5 48 M327 67.5 L346.5 48 M327 80.5 L359.5 48 M327 93.5 L372.5 48 M327 106.5 L385.5 48 M327 119.5 L398.5 48 M327 132.5 L400 59.5 M327 145.5 L400 72.5 M331.5 154 L400 85.5 M344.5 154 L400 98.5 M357.5 154 L400 111.5 M370.5 154 L400 124.5 M383.5 154 L400 137.5 M396.5 154 L400 150.5" fill="none" stroke="#8a93a0" stroke-width="1.5" stroke-linecap="round" stroke-miterlimit="10"/>
+        <path id="u6c77ed482a-curtain-half-7" data-name="curtain-half" d="M328 158 C331.292 153.744 337.875 153.744 341.167 158 C344.458 162.256 351.042 162.256 354.333 158 C357.625 153.744 364.208 153.744 367.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-14" data-name="lamp" cx="363.5" cy="176" r="6" fill="none" stroke="#8a93a0" stroke-width="2.5" stroke-miterlimit="10"/>
+      </g>
+      <g id="u6c77ed482a-check-4" data-name="check" data-room="4" data-state="check" opacity="0">
+        <path id="u6c77ed482a-flag-4" data-name="flag" d="M336 51 L391 51 C394.314 51 397 53.686 397 57 L397 145 C397 148.314 394.314 151 391 151 L336 151 C332.686 151 330 148.314 330 145 L330 57 C330 53.686 332.686 51 336 51 Z" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-linecap="round" stroke-miterlimit="10" stroke-dasharray="8 6"/>
+        <path id="u6c77ed482a-curtain-half-8" data-name="curtain-half" d="M328 158 C331.292 153.744 337.875 153.744 341.167 158 C344.458 162.256 351.042 162.256 354.333 158 C357.625 153.744 364.208 153.744 367.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-15" data-name="lamp" cx="363.5" cy="176" r="8.5" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-miterlimit="10"/>
+        <circle id="u6c77ed482a-lamp-core-4" data-name="lamp-core" cx="363.5" cy="176" r="3.5" fill="#2f5bea"/>
+      </g>
+      <g id="u6c77ed482a-free-4" data-name="free" data-room="4" data-state="free" opacity="0">
+        <path id="u6c77ed482a-curtain-open-4" data-name="curtain-open" d="M328 158 C330 152.68 334 152.68 336 158 C338 163.32 342 163.32 344 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="u6c77ed482a-tick-4" data-name="tick" points="351.5,102 360,110.5 376.5,93" fill="none" stroke="#1e9e6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-16" data-name="lamp" cx="363.5" cy="176" r="7" fill="#1e9e6a"/>
+      </g>
+      <polyline id="u6c77ed482a-walls-4" data-name="walls" points="323,158 323,44 404,44 404,158" fill="none" stroke="#14171c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="u6c77ed482a-room-5" data-name="room-5" data-room="5">
+      <g id="u6c77ed482a-occupied-5" data-name="occupied" data-room="5" data-state="occupied">
+        <path id="u6c77ed482a-curtain-closed-5" data-name="curtain-closed" d="M409 158 C411.958 153.744 417.875 153.744 420.833 158 C423.792 162.256 429.708 162.256 432.667 158 C435.625 153.744 441.542 153.744 444.5 158 C447.458 162.256 453.375 162.256 456.333 158 C459.292 153.744 465.208 153.744 468.167 158 C471.125 162.256 477.042 162.256 480 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-17" data-name="lamp" cx="444.5" cy="176" r="7" fill="#14171c"/>
+      </g>
+      <g id="u6c77ed482a-unknown-5" data-name="unknown" data-room="5" data-state="unknown" opacity="0">
+        <path id="u6c77ed482a-hatch-5" data-name="hatch" d="M408 54.5 L414.5 48 M408 67.5 L427.5 48 M408 80.5 L440.5 48 M408 93.5 L453.5 48 M408 106.5 L466.5 48 M408 119.5 L479.5 48 M408 132.5 L481 59.5 M408 145.5 L481 72.5 M412.5 154 L481 85.5 M425.5 154 L481 98.5 M438.5 154 L481 111.5 M451.5 154 L481 124.5 M464.5 154 L481 137.5 M477.5 154 L481 150.5" fill="none" stroke="#8a93a0" stroke-width="1.5" stroke-linecap="round" stroke-miterlimit="10"/>
+        <path id="u6c77ed482a-curtain-half-9" data-name="curtain-half" d="M409 158 C412.292 153.744 418.875 153.744 422.167 158 C425.458 162.256 432.042 162.256 435.333 158 C438.625 153.744 445.208 153.744 448.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-18" data-name="lamp" cx="444.5" cy="176" r="6" fill="none" stroke="#8a93a0" stroke-width="2.5" stroke-miterlimit="10"/>
+      </g>
+      <g id="u6c77ed482a-check-5" data-name="check" data-room="5" data-state="check" opacity="0">
+        <path id="u6c77ed482a-flag-5" data-name="flag" d="M417 51 L472 51 C475.314 51 478 53.686 478 57 L478 145 C478 148.314 475.314 151 472 151 L417 151 C413.686 151 411 148.314 411 145 L411 57 C411 53.686 413.686 51 417 51 Z" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-linecap="round" stroke-miterlimit="10" stroke-dasharray="8 6"/>
+        <path id="u6c77ed482a-curtain-half-10" data-name="curtain-half" d="M409 158 C412.292 153.744 418.875 153.744 422.167 158 C425.458 162.256 432.042 162.256 435.333 158 C438.625 153.744 445.208 153.744 448.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-19" data-name="lamp" cx="444.5" cy="176" r="8.5" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-miterlimit="10"/>
+        <circle id="u6c77ed482a-lamp-core-5" data-name="lamp-core" cx="444.5" cy="176" r="3.5" fill="#2f5bea"/>
+      </g>
+      <g id="u6c77ed482a-free-5" data-name="free" data-room="5" data-state="free" opacity="0">
+        <path id="u6c77ed482a-curtain-open-5" data-name="curtain-open" d="M409 158 C411 152.68 415 152.68 417 158 C419 163.32 423 163.32 425 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="u6c77ed482a-tick-5" data-name="tick" points="432.5,102 441,110.5 457.5,93" fill="none" stroke="#1e9e6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-20" data-name="lamp" cx="444.5" cy="176" r="7" fill="#1e9e6a"/>
+      </g>
+      <polyline id="u6c77ed482a-walls-5" data-name="walls" points="404,158 404,44 485,44 485,158" fill="none" stroke="#14171c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="u6c77ed482a-room-6" data-name="room-6" data-room="6">
+      <g id="u6c77ed482a-occupied-6" data-name="occupied" data-room="6" data-state="occupied" opacity="0">
+        <path id="u6c77ed482a-curtain-closed-6" data-name="curtain-closed" d="M490 158 C492.958 153.744 498.875 153.744 501.833 158 C504.792 162.256 510.708 162.256 513.667 158 C516.625 153.744 522.542 153.744 525.5 158 C528.458 162.256 534.375 162.256 537.333 158 C540.292 153.744 546.208 153.744 549.167 158 C552.125 162.256 558.042 162.256 561 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-21" data-name="lamp" cx="525.5" cy="176" r="7" fill="#14171c"/>
+      </g>
+      <g id="u6c77ed482a-unknown-6" data-name="unknown" data-room="6" data-state="unknown">
+        <path id="u6c77ed482a-hatch-6" data-name="hatch" d="M489 54.5 L495.5 48 M489 67.5 L508.5 48 M489 80.5 L521.5 48 M489 93.5 L534.5 48 M489 106.5 L547.5 48 M489 119.5 L560.5 48 M489 132.5 L562 59.5 M489 145.5 L562 72.5 M493.5 154 L562 85.5 M506.5 154 L562 98.5 M519.5 154 L562 111.5 M532.5 154 L562 124.5 M545.5 154 L562 137.5 M558.5 154 L562 150.5" fill="none" stroke="#8a93a0" stroke-width="1.5" stroke-linecap="round" stroke-miterlimit="10"/>
+        <path id="u6c77ed482a-curtain-half-11" data-name="curtain-half" d="M490 158 C493.292 153.744 499.875 153.744 503.167 158 C506.458 162.256 513.042 162.256 516.333 158 C519.625 153.744 526.208 153.744 529.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-22" data-name="lamp" cx="525.5" cy="176" r="6" fill="none" stroke="#8a93a0" stroke-width="2.5" stroke-miterlimit="10"/>
+      </g>
+      <g id="u6c77ed482a-check-6" data-name="check" data-room="6" data-state="check" opacity="0">
+        <path id="u6c77ed482a-flag-6" data-name="flag" d="M498 51 L553 51 C556.314 51 559 53.686 559 57 L559 145 C559 148.314 556.314 151 553 151 L498 151 C494.686 151 492 148.314 492 145 L492 57 C492 53.686 494.686 51 498 51 Z" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-linecap="round" stroke-miterlimit="10" stroke-dasharray="8 6"/>
+        <path id="u6c77ed482a-curtain-half-12" data-name="curtain-half" d="M490 158 C493.292 153.744 499.875 153.744 503.167 158 C506.458 162.256 513.042 162.256 516.333 158 C519.625 153.744 526.208 153.744 529.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-23" data-name="lamp" cx="525.5" cy="176" r="8.5" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-miterlimit="10"/>
+        <circle id="u6c77ed482a-lamp-core-6" data-name="lamp-core" cx="525.5" cy="176" r="3.5" fill="#2f5bea"/>
+      </g>
+      <g id="u6c77ed482a-free-6" data-name="free" data-room="6" data-state="free" opacity="0">
+        <path id="u6c77ed482a-curtain-open-6" data-name="curtain-open" d="M490 158 C492 152.68 496 152.68 498 158 C500 163.32 504 163.32 506 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="u6c77ed482a-tick-6" data-name="tick" points="513.5,102 522,110.5 538.5,93" fill="none" stroke="#1e9e6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-24" data-name="lamp" cx="525.5" cy="176" r="7" fill="#1e9e6a"/>
+      </g>
+      <polyline id="u6c77ed482a-walls-6" data-name="walls" points="485,158 485,44 566,44 566,158" fill="none" stroke="#14171c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="u6c77ed482a-room-7" data-name="room-7" data-room="7">
+      <g id="u6c77ed482a-occupied-7" data-name="occupied" data-room="7" data-state="occupied">
+        <path id="u6c77ed482a-curtain-closed-7" data-name="curtain-closed" d="M571 158 C573.958 153.744 579.875 153.744 582.833 158 C585.792 162.256 591.708 162.256 594.667 158 C597.625 153.744 603.542 153.744 606.5 158 C609.458 162.256 615.375 162.256 618.333 158 C621.292 153.744 627.208 153.744 630.167 158 C633.125 162.256 639.042 162.256 642 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-25" data-name="lamp" cx="606.5" cy="176" r="7" fill="#14171c"/>
+      </g>
+      <g id="u6c77ed482a-unknown-7" data-name="unknown" data-room="7" data-state="unknown" opacity="0">
+        <path id="u6c77ed482a-hatch-7" data-name="hatch" d="M570 54.5 L576.5 48 M570 67.5 L589.5 48 M570 80.5 L602.5 48 M570 93.5 L615.5 48 M570 106.5 L628.5 48 M570 119.5 L641.5 48 M570 132.5 L643 59.5 M570 145.5 L643 72.5 M574.5 154 L643 85.5 M587.5 154 L643 98.5 M600.5 154 L643 111.5 M613.5 154 L643 124.5 M626.5 154 L643 137.5 M639.5 154 L643 150.5" fill="none" stroke="#8a93a0" stroke-width="1.5" stroke-linecap="round" stroke-miterlimit="10"/>
+        <path id="u6c77ed482a-curtain-half-13" data-name="curtain-half" d="M571 158 C574.292 153.744 580.875 153.744 584.167 158 C587.458 162.256 594.042 162.256 597.333 158 C600.625 153.744 607.208 153.744 610.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-26" data-name="lamp" cx="606.5" cy="176" r="6" fill="none" stroke="#8a93a0" stroke-width="2.5" stroke-miterlimit="10"/>
+      </g>
+      <g id="u6c77ed482a-check-7" data-name="check" data-room="7" data-state="check" opacity="0">
+        <path id="u6c77ed482a-flag-7" data-name="flag" d="M579 51 L634 51 C637.314 51 640 53.686 640 57 L640 145 C640 148.314 637.314 151 634 151 L579 151 C575.686 151 573 148.314 573 145 L573 57 C573 53.686 575.686 51 579 51 Z" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-linecap="round" stroke-miterlimit="10" stroke-dasharray="8 6"/>
+        <path id="u6c77ed482a-curtain-half-14" data-name="curtain-half" d="M571 158 C574.292 153.744 580.875 153.744 584.167 158 C587.458 162.256 594.042 162.256 597.333 158 C600.625 153.744 607.208 153.744 610.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-27" data-name="lamp" cx="606.5" cy="176" r="8.5" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-miterlimit="10"/>
+        <circle id="u6c77ed482a-lamp-core-7" data-name="lamp-core" cx="606.5" cy="176" r="3.5" fill="#2f5bea"/>
+      </g>
+      <g id="u6c77ed482a-free-7" data-name="free" data-room="7" data-state="free" opacity="0">
+        <path id="u6c77ed482a-curtain-open-7" data-name="curtain-open" d="M571 158 C573 152.68 577 152.68 579 158 C581 163.32 585 163.32 587 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="u6c77ed482a-tick-7" data-name="tick" points="594.5,102 603,110.5 619.5,93" fill="none" stroke="#1e9e6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-28" data-name="lamp" cx="606.5" cy="176" r="7" fill="#1e9e6a"/>
+      </g>
+      <polyline id="u6c77ed482a-walls-7" data-name="walls" points="566,158 566,44 647,44 647,158" fill="none" stroke="#14171c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="u6c77ed482a-room-8" data-name="room-8" data-room="8">
+      <g id="u6c77ed482a-occupied-8" data-name="occupied" data-room="8" data-state="occupied">
+        <path id="u6c77ed482a-curtain-closed-8" data-name="curtain-closed" d="M652 158 C654.958 153.744 660.875 153.744 663.833 158 C666.792 162.256 672.708 162.256 675.667 158 C678.625 153.744 684.542 153.744 687.5 158 C690.458 162.256 696.375 162.256 699.333 158 C702.292 153.744 708.208 153.744 711.167 158 C714.125 162.256 720.042 162.256 723 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-29" data-name="lamp" cx="687.5" cy="176" r="7" fill="#14171c"/>
+      </g>
+      <g id="u6c77ed482a-unknown-8" data-name="unknown" data-room="8" data-state="unknown" opacity="0">
+        <path id="u6c77ed482a-hatch-8" data-name="hatch" d="M651 54.5 L657.5 48 M651 67.5 L670.5 48 M651 80.5 L683.5 48 M651 93.5 L696.5 48 M651 106.5 L709.5 48 M651 119.5 L722.5 48 M651 132.5 L724 59.5 M651 145.5 L724 72.5 M655.5 154 L724 85.5 M668.5 154 L724 98.5 M681.5 154 L724 111.5 M694.5 154 L724 124.5 M707.5 154 L724 137.5 M720.5 154 L724 150.5" fill="none" stroke="#8a93a0" stroke-width="1.5" stroke-linecap="round" stroke-miterlimit="10"/>
+        <path id="u6c77ed482a-curtain-half-15" data-name="curtain-half" d="M652 158 C655.292 153.744 661.875 153.744 665.167 158 C668.458 162.256 675.042 162.256 678.333 158 C681.625 153.744 688.208 153.744 691.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-30" data-name="lamp" cx="687.5" cy="176" r="6" fill="none" stroke="#8a93a0" stroke-width="2.5" stroke-miterlimit="10"/>
+      </g>
+      <g id="u6c77ed482a-check-8" data-name="check" data-room="8" data-state="check" opacity="0">
+        <path id="u6c77ed482a-flag-8" data-name="flag" d="M660 51 L715 51 C718.314 51 721 53.686 721 57 L721 145 C721 148.314 718.314 151 715 151 L660 151 C656.686 151 654 148.314 654 145 L654 57 C654 53.686 656.686 51 660 51 Z" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-linecap="round" stroke-miterlimit="10" stroke-dasharray="8 6"/>
+        <path id="u6c77ed482a-curtain-half-16" data-name="curtain-half" d="M652 158 C655.292 153.744 661.875 153.744 665.167 158 C668.458 162.256 675.042 162.256 678.333 158 C681.625 153.744 688.208 153.744 691.5 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-31" data-name="lamp" cx="687.5" cy="176" r="8.5" fill="none" stroke="#2f5bea" stroke-width="2.5" stroke-miterlimit="10"/>
+        <circle id="u6c77ed482a-lamp-core-8" data-name="lamp-core" cx="687.5" cy="176" r="3.5" fill="#2f5bea"/>
+      </g>
+      <g id="u6c77ed482a-free-8" data-name="free" data-room="8" data-state="free" opacity="0">
+        <path id="u6c77ed482a-curtain-open-8" data-name="curtain-open" d="M652 158 C654 152.68 658 152.68 660 158 C662 163.32 666 163.32 668 158" fill="none" stroke="#14171c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline id="u6c77ed482a-tick-8" data-name="tick" points="675.5,102 684,110.5 700.5,93" fill="none" stroke="#1e9e6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="u6c77ed482a-lamp-32" data-name="lamp" cx="687.5" cy="176" r="7" fill="#1e9e6a"/>
+      </g>
+      <polyline id="u6c77ed482a-walls-8" data-name="walls" points="647,158 647,44 728,44 728,158" fill="none" stroke="#14171c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="u6c77ed482a-queue" data-name="queue">
+      <circle id="u6c77ed482a-queue-1" data-name="queue-1" cx="140" cy="236" r="12" fill="#5b6472"/>
+      <circle id="u6c77ed482a-queue-2" data-name="queue-2" cx="197" cy="236" r="12" fill="#5b6472"/>
+      <circle id="u6c77ed482a-queue-3" data-name="queue-3" cx="254" cy="236" r="12" fill="#5b6472"/>
+      <circle id="u6c77ed482a-queue-4" data-name="queue-4" cx="311" cy="236" r="12" fill="#5b6472"/>
+      <circle id="u6c77ed482a-queue-5" data-name="queue-5" cx="368" cy="236" r="12" fill="#5b6472"/>
+      <circle id="u6c77ed482a-queue-6" data-name="queue-6" cx="425" cy="236" r="12" fill="#5b6472"/>
+      <circle id="u6c77ed482a-queue-7" data-name="queue-7" cx="482" cy="236" r="12" fill="#5b6472"/>
+      <circle id="u6c77ed482a-queue-8" data-name="queue-8" cx="539" cy="236" r="12" fill="#5b6472"/>
+      <circle id="u6c77ed482a-queue-9" data-name="queue-9" cx="596" cy="236" r="12" fill="#5b6472"/>
+      <circle id="u6c77ed482a-queue-10" data-name="queue-10" cx="653" cy="236" r="12" fill="#5b6472"/>
+    </g>
+    <g id="u6c77ed482a-attendant" data-name="attendant">
+      <circle id="u6c77ed482a-attendant-ring" data-name="attendant-ring" cx="62" cy="236" r="15" fill="none" stroke="#2f5bea" stroke-width="3" stroke-miterlimit="10"/>
+      <circle id="u6c77ed482a-attendant-core" data-name="attendant-core" cx="62" cy="236" r="8" fill="#2f5bea"/>
+    </g>
+    <path id="u6c77ed482a-display" data-name="display" d="M744 238 L760 238 C763.314 238 766 240.686 766 244 L766 276 C766 279.314 763.314 282 760 282 L744 282 C740.686 282 738 279.314 738 276 L738 244 C738 240.686 740.686 238 744 238 Z" fill="#e8edfd" stroke="#14171c" stroke-width="2.5" stroke-miterlimit="10"/>
+  </g>
+</svg>

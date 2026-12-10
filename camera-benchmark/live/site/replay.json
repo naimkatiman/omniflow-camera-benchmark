@@ -1,0 +1,87 @@
+{
+  "clip": "CAVIAR EnterExitCrossingPaths1cor (Lisbon)",
+  "clipId": "f8363a5492e57787647c0e9e525b749a864e3bcbaee48a7353060525428a1367",
+  "fps": 25,
+  "frames": [
+    {
+      "frame": 0,
+      "queueCount": 0,
+      "passageCount": 0
+    },
+    {
+      "frame": 25,
+      "queueCount": 2,
+      "passageCount": 1
+    },
+    {
+      "frame": 50,
+      "queueCount": 2,
+      "passageCount": 1
+    },
+    {
+      "frame": 75,
+      "queueCount": 2,
+      "passageCount": 2
+    },
+    {
+      "frame": 100,
+      "queueCount": 2,
+      "passageCount": 1
+    },
+    {
+      "frame": 125,
+      "queueCount": 3,
+      "passageCount": 1
+    },
+    {
+      "frame": 150,
+      "queueCount": 2,
+      "passageCount": 1
+    },
+    {
+      "frame": 175,
+      "queueCount": 3,
+      "passageCount": 1
+    },
+    {
+      "frame": 200,
+      "queueCount": 4,
+      "passageCount": 1
+    },
+    {
+      "frame": 225,
+      "queueCount": 4,
+      "passageCount": 1
+    },
+    {
+      "frame": 250,
+      "queueCount": 5,
+      "passageCount": 1
+    },
+    {
+      "frame": 275,
+      "queueCount": 5,
+      "passageCount": 1
+    },
+    {
+      "frame": 300,
+      "queueCount": 5,
+      "passageCount": 0
+    },
+    {
+      "frame": 325,
+      "queueCount": 5,
+      "passageCount": 0
+    },
+    {
+      "frame": 350,
+      "queueCount": 5,
+      "passageCount": 0
+    },
+    {
+      "frame": 375,
+      "queueCount": 5,
+      "passageCount": 0
+    }
+  ]
+}

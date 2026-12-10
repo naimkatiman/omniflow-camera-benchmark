@@ -1,0 +1,53 @@
+{
+  "fps": 24,
+  "groups": {
+    "queue": {
+      "nodePrefix": "queue_",
+      "rest": 6.0,
+      "segments": {
+        "queue_spill": [
+          0.0,
+          6.0
+        ],
+        "queue_fold": [
+          7.0,
+          13.0
+        ]
+      }
+    },
+    "staff": {
+      "nodePrefix": "staff_",
+      "rest": 0.0,
+      "segments": {
+        "staff_dispatch": [
+          0.0,
+          6.0
+        ],
+        "staff_return": [
+          7.0,
+          13.0
+        ]
+      }
+    },
+    "arrivals": {
+      "nodePrefix": "arr_",
+      "rest": 7.0,
+      "segments": {
+        "arrivals": [
+          0.0,
+          7.0
+        ]
+      }
+    },
+    "peel": {
+      "nodePrefix": "peel_",
+      "rest": 0.0,
+      "segments": {
+        "peel_to_b": [
+          0.0,
+          6.0
+        ]
+      }
+    }
+  }
+}

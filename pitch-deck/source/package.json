@@ -1,0 +1,24 @@
+{
+  "name": "omniflow-deck",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "OmniFlow AI presentation deck: Three.js store stage, Blender choreography, EffectCraft motion, VectorCraft art",
+  "scripts": {
+    "dev": "vite --port 5373 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5374 --strictPort",
+    "present": "vite preview --port 5374 --strictPort --open",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lottie-web": "5.12.2",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "playwright": "1.65.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

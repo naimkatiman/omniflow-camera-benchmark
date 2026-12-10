@@ -1,0 +1,159 @@
+/* Zone gauges over the stage: the product's count-over-capacity pill. Large count, small capacity, a ring that
+   fills and takes the state colour, the state as a badge shape and one word. */
+
+.ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 6.4rem;
+  height: 6.4rem;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ring circle {
+  transition: stroke 300ms var(--ease-out);
+}
+.ring__inner {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+}
+
+.gauge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0.9rem 2rem 0.9rem 0.9rem;
+  background: var(--card);
+  border: 0.15rem solid var(--line);
+  border-radius: 99rem;
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  transition: opacity var(--t-ui) var(--ease-out);
+  white-space: nowrap;
+}
+.gauge.is-on {
+  opacity: 1;
+}
+.gauge.is-gone {
+  visibility: hidden;
+}
+.gauge[data-state='blocked'] {
+  border-color: var(--blocked);
+  box-shadow:
+    0 0 0 0.3rem rgba(229, 53, 43, 0.1),
+    var(--shadow-card);
+}
+.gauge[data-state='spilling'] {
+  border-color: var(--spilling);
+}
+.gauge__letter {
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.gauge__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.gauge__count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.gauge__n {
+  font-size: 3.8rem;
+}
+.gauge__cap {
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.gauge__role {
+  font-size: var(--fs-min);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.gauge .state {
+  font-size: var(--fs-min);
+}
+
+/* The loop slide's dashboard gauges are a little smaller: the loop is the subject. */
+.compact-gauges ~ .gauge,
+.slide:has(.compact-gauges) .gauge {
+  padding: 0.7rem 1.6rem 0.7rem 0.7rem;
+  gap: 1rem;
+}
+.slide:has(.compact-gauges) .gauge .ring {
+  width: 5.4rem;
+  height: 5.4rem;
+}
+.slide:has(.compact-gauges) .gauge__n {
+  font-size: 3.2rem;
+}
+
+/* Floor labels: Entrance, Main walkway, Exit. */
+.floor-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.5rem 1.4rem;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 99rem;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--t-ui) var(--ease-out);
+}
+.floor-label.is-on {
+  opacity: 1;
+}
+.floor-label.is-gone,
+/* No store drawn behind them (no WebGL and no still yet): floor labels would point at bare paper. */
+#deck:has(> .stage[data-status='failed']:not(.has-still)) .floor-label,
+.slide:has(.backdrop:not(.has-still)) .floor-label {
+  visibility: hidden;
+}
+
+/* Leaders from the zone anchor on the floor to its gauge. */
+.leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.leader {
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  transition: opacity var(--t-ui) var(--ease-out);
+}
+.leader-dot {
+  fill: var(--card);
+  stroke: var(--ink);
+  stroke-width: 2;
+  transition: opacity var(--t-ui) var(--ease-out);
+}
+
+/* Caption on the stage itself ("Illustrative zone map" on slide 4). */
+.stage-cap {
+  position: absolute;
+  left: var(--m);
+  bottom: 15.6rem;
+  display: flex;
+  gap: 1rem;
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+  <title>icon-pay</title>
+  <g id="uc1cb456ce6-Layer_1" data-name="Layer 1">
+    <path id="uc1cb456ce6-card" data-name="card" d="M5 5.25 L19 5.25 C20.243 5.25 21.25 6.257 21.25 7.5 L21.25 16.5 C21.25 17.743 20.243 18.75 19 18.75 L5 18.75 C3.757 18.75 2.75 17.743 2.75 16.5 L2.75 7.5 C2.75 6.257 3.757 5.25 5 5.25 Z" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <line id="uc1cb456ce6-stripe" data-name="stripe" x1="2.75" y1="9.75" x2="21.25" y2="9.75" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <line id="uc1cb456ce6-number" data-name="number" x1="6.25" y1="15" x2="10" y2="15" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

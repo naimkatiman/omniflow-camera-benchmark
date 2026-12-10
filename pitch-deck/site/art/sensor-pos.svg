@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+  <title>sensor-pos</title>
+  <g id="u32d9beafda-Layer_1" data-name="Layer 1">
+    <polyline id="u32d9beafda-receipt" data-name="receipt" points="5.5,11 5.5,3.5 10.5,3.5 10.5,11" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <line id="u32d9beafda-receipt-line" data-name="receipt-line" x1="7.5" y1="6.5" x2="8.5" y2="6.5" fill="none" stroke="#2f5bea" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="u32d9beafda-display" data-name="display" d="M14 3.5 L18.5 3.5 C19.052 3.5 19.5 3.948 19.5 4.5 L19.5 7 C19.5 7.552 19.052 8 18.5 8 L14 8 C13.448 8 13 7.552 13 7 L13 4.5 C13 3.948 13.448 3.5 14 3.5 Z" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <line id="u32d9beafda-stand" data-name="stand" x1="16.25" y1="8" x2="16.25" y2="11" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="u32d9beafda-till" data-name="till" d="M3.5 16 L4.6 12 C4.778 11.404 5.328 10.996 5.95 11 L18.05 11 C18.672 10.996 19.222 11.404 19.4 12 L20.5 16" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="u32d9beafda-drawer" data-name="drawer" d="M4.25 16 L19.75 16 C20.44 16 21 16.56 21 17.25 L21 19.25 C21 19.94 20.44 20.5 19.75 20.5 L4.25 20.5 C3.56 20.5 3 19.94 3 19.25 L3 17.25 C3 16.56 3.56 16 4.25 16 Z" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <line id="u32d9beafda-drawer-handle" data-name="drawer-handle" x1="10.75" y1="18.25" x2="13.25" y2="18.25" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

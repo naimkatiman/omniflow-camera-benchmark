@@ -1,0 +1,10 @@
+# Preserve the published asset bytes on Windows and Unix checkouts.
+camera-benchmark/public/** -text
+camera-benchmark/live/site/** -text
+pitch-deck/site/** -text
+pitch-deck/source/public/** -text
+# Keep the line endings used by the live twin HTML and static files.
+/index.html text eol=crlf
+public/** text=auto eol=crlf
+# The deployed choreography file also uses CRLF.
+pitch-deck/site/models/choreo.json text eol=crlf

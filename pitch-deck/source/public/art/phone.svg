@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 360 720">
+  <title>phone</title>
+  <g id="ufac7dacb9f-Layer_1" data-name="Layer 1">
+    <path id="ufac7dacb9f-button-power" data-name="button-power" d="M357.5 168 L357.5 168 C358.881 168 360 169.119 360 170.5 L360 237.5 C360 238.881 358.881 240 357.5 240 L357.5 240 C356.119 240 355 238.881 355 237.5 L355 170.5 C355 169.119 356.119 168 357.5 168 Z" fill="#5b6472"/>
+    <path id="ufac7dacb9f-button-up" data-name="button-up" d="M2.5 140 L2.5 140 C3.881 140 5 141.119 5 142.5 L5 185.5 C5 186.881 3.881 188 2.5 188 L2.5 188 C1.119 188 0 186.881 0 185.5 L0 142.5 C0 141.119 1.119 140 2.5 140 Z" fill="#5b6472"/>
+    <path id="ufac7dacb9f-button-down" data-name="button-down" d="M2.5 200 L2.5 200 C3.881 200 5 201.119 5 202.5 L5 245.5 C5 246.881 3.881 248 2.5 248 L2.5 248 C1.119 248 0 246.881 0 245.5 L0 202.5 C0 201.119 1.119 200 2.5 200 Z" fill="#5b6472"/>
+    <path id="ufac7dacb9f-body" data-name="body" d="M59 2 L301 2 C331.928 2 357 27.072 357 58 L357 662 C357 692.928 331.928 718 301 718 L59 718 C28.072 718 3 692.928 3 662 L3 58 C3 27.072 28.072 2 59 2 Z" fill="#14171c"/>
+    <path id="ufac7dacb9f-screen" data-name="screen" d="M59 16 L301 16 C324.748 16 344 35.252 344 59 L344 661 C344 684.748 324.748 704 301 704 L59 704 C35.252 704 16 684.748 16 661 L16 59 C16 35.252 35.252 16 59 16 Z" fill="#ffffff"/>
+    <path id="ufac7dacb9f-island" data-name="island" d="M149 30 L211 30 C218.18 30 224 35.82 224 43 L224 43 C224 50.18 218.18 56 211 56 L149 56 C141.82 56 136 50.18 136 43 L136 43 C136 35.82 141.82 30 149 30 Z" fill="#14171c"/>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+  <title>icon-enter</title>
+  <g id="ue11c17d883-Layer_1" data-name="Layer 1">
+    <path id="ue11c17d883-frame" data-name="frame" d="M13 3.5 L18.5 3.5 C19.328 3.5 20 4.172 20 5 L20 19 C20 19.828 19.328 20.5 18.5 20.5 L13 20.5" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <line id="ue11c17d883-arrow" data-name="arrow" x1="3.5" y1="12" x2="14.5" y2="12" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline id="ue11c17d883-arrow-head" data-name="arrow-head" points="10.5,8 14.5,12 10.5,16" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

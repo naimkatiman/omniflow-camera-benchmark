@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+  <title>badge-uncertain</title>
+  <g id="u2e74847af8-Layer_1" data-name="Layer 1">
+    <path id="u2e74847af8-hatch" data-name="hatch" d="M2.72 9.542 L9.542 2.72 M2.507 13.432 L5.617 10.322 M10.322 5.617 L13.432 2.507 M3.383 16.233 L5.688 13.928 M13.928 5.688 L16.233 3.383 M4.867 18.425 L6.993 16.3 M16.3 6.993 L18.425 4.867 M6.861 20.109 L9.061 17.909 M17.909 9.061 L20.109 6.861 M9.404 21.242 L12.047 18.6 M18.6 12.047 L21.242 9.404 M12.753 21.57 L21.57 12.753" fill="none" stroke="#8a93a0" stroke-width="1.25" stroke-miterlimit="10"/>
+    <circle id="u2e74847af8-shape" data-name="shape" cx="12" cy="12" r="9.6" fill="none" stroke="#8a93a0" stroke-width="1.75" stroke-miterlimit="10"/>
+    <path id="u2e74847af8-glyph" data-name="glyph" d="M9.75 9.9 C10.067 8.832 11.102 8.145 12.209 8.268 C13.316 8.391 14.176 9.289 14.25 10.4 C14.25 11.9 12 12.2 12 13.6" fill="none" stroke="#8a93a0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle id="u2e74847af8-glyph-dot" data-name="glyph-dot" cx="12" cy="16.3" r="1.1" fill="#8a93a0"/>
+  </g>
+</svg>

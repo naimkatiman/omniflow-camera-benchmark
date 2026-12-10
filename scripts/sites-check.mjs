@@ -1,7 +1,7 @@
 // Checks that the public OmniFlow pages are one product: the shared shell is byte-identical in every deployment,
 // and each page loads clean, stays inside its word limit, fits a phone, and uses the shared type, colours and switcher.
-// usage: node scripts/sites-check.mjs [--live] [--sites <sites worktree>] [--shots <dir>]
-//   default: serves the page files from this repo and the sites worktree on local ports
+// usage: node scripts/sites-check.mjs [--live] [--sites <camera directory>] [--shots <dir>]
+//   default: serves the page files from this checkout on local ports
 //   --live:  checks the published URLs instead (the shell copies are fetched and compared too)
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
@@ -14,7 +14,7 @@ const flag = (name) => args.includes(name)
 const value = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback)
 const live = flag('--live')
 const twinRoot = process.cwd()
-const sitesRoot = resolve(value('--sites', join(twinRoot, '..', 'omniflow-sites')))
+const sitesRoot = resolve(value('--sites', join(twinRoot, 'camera-benchmark')))
 const shots = value('--shots', null)
 
 const LIVE = {

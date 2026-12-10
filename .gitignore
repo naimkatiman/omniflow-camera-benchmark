@@ -13,3 +13,6 @@ cook/stills/**/tmp-*
 __pycache__/
 
 blender/work/
+
+.run/
+.wrangler/

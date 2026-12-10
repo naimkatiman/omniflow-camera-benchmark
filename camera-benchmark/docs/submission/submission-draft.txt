@@ -1,0 +1,50 @@
+Project name
+OmniFlow AI
+
+Challenge
+01, Intelligent Visitor Flow and Space Utilisation
+
+One-line pitch
+Spot checkout queues blocking walkways and compare staff responses in a 3D store twin with 5G trace replay.
+
+Project description
+Problem fit and users (20%)
+During Chinese New Year and Hari Raya sales, a checkout queue can spill into the 3 m main walkway (under 1.5 m clear), blocking shoppers and slowing service. Without live alerts, spills are spotted late, passive CCTV depends on someone watching, and the 6 floor staff are redirected late or stay in the wrong zones (assumed store workflow, not yet field-checked). Across 30 simulated 30-minute festive surges (medians), walkway blockage drops 89% against no action (1:04 vs 9:28) and 66% against the same advice acted on 2 minutes late (1:04 vs 3:07).
+
+Meaningful AI use (15%)
+OmniFlow combines three layers:
+- Edge vision: RF-DETR Nano 1.13.0 + ByteTrack 2.7.0 counts people per zone, evaluated on 383 hand-labelled frames of one public Lisbon corridor clip (CAVIAR). Exact counts held in 335/383 quiet-zone frames and 39/383 busy-zone frames (+1.3 people/frame mean overcount). Stress-testing all 30 simulated runs with that measured camera error (-24% to +41%) still reduces walkway blockage 88% to 89%.
+- Forecasting and guard rules: a Gamma-Poisson + 64-path Monte Carlo model forecasts 5-minute queue spills with staleness-widened uncertainty bands. Alert rules require 2+ people queuing in the walkway for 10 s (filtering brief passers-by), and counts older than 3 s mark alerts Uncertain and withhold recommendations in favour of a floor check. Forecast accuracy on live store footage is not yet measured.
+- Counterfactual optimiser: branches the store 5 minutes ahead under feasible actions (Reorganise queue, Open counter 3, Do nothing) on identical arrivals and recommends the highest-impact move per staff dispatch. In the charted spill, re-laying the queue clears the walkway in 0:53 whereas opening counter 3 alone leaves the walkway blocked for nearly 5 minutes.
+
+Purposeful 5G integration (15%)
+Temporary festive checkouts and roaming floor staff are not wired into the store network. The simulated edge nodes send 14,400 aggregate count messages of 200 bytes each (2.88 MB per 30-minute surge vs 2.25 GB estimated continuous 5-camera video at 2 Mbps, 781x less data). The twin assumes that when a camera-backed alert fires, links with uplink room for live video (5G: 5/5 cameras; 4G: 4/5) let the supervisor check by eye immediately (walkway blocked 1:38, 0 extra floor checks). Links with 0 of 5 live cameras (Poor 4G at 0.75 Mbps, Busy Wi-Fi at 1 Mbps) force a physical staff floor check before acting, increasing walkway blockage in the same store run to 2:11 on Poor 4G (+33 s) and 2:28 on Busy Wi-Fi (+50 s). Dropping the uplink for 30 s, 60 s, or 120 s before the spill raises walkway blockage from 1:38 to 2:22, 2:20, or 3:20.
+Published network measurements used for context and trace replay. Only the SIGCOMM walking traces drive the two trace profiles in the twin:
+- Ookla Speedtest Intelligence H1 2026 (U Mobile 5G nationwide consumer medians in Malaysia, reported by Malaysian Wireless): 31 ms latency, 34.38 Mbps upload (fits 5/5 live 2 Mbps cameras with 24.38 Mbps headroom), 348.73 Mbps download.
+- IFIP Networking 2024 commercial 5G uplink study (NUWiNS, 7,310 5G cells vs 8,120 4G LTE cells across 7 countries): 24.2 vs 14.0 Mbps median upload; 75.7% of 5G cells sustain 10+ Mbps (all 5 cameras) vs 59.5% on 4G LTE.
+- ACM SIGCOMM 5G-MeMU 2022 mmWave walking smartphone traces (NUWiNS, 1,656 5G pings vs 1,680 LTE): replayed per second directly in src/sim/link.ts across the full 30-minute twin (5G trace: 14.5 ms median RTT, p90 19.0 ms, 136.8 Mbps median up, 99.9% fit 5 cameras, blocked 1:38; 4G trace: 34.3 ms median RTT, p90 80.4 ms, 44.6 Mbps up, blocked 1:38).
+- Live two-device relay (Cloudflare Durable Objects at /trial/): delivered 16 of 16 replayed camera counts at 46.5 ms median HTTP RTT (36 to 240 ms) on laptop Wi-Fi, raised the alert after its 3 s hold, and marked occupancy Unknown after 10 s silence. A physical phone on a 5G network is not yet tested.
+
+Working prototype and demonstration (35%)
+Four integrated pages at one address:
+- 3D Store Twin (https://omniflow.m-naim.workers.dev/): 5-stage festive store twin with one-click "Peak spill" jump, live staff phone Accept/Decline/Ready flow, counterfactual alert cards with live rule thresholds, side-by-side Compare mode, 30-seed Monte Carlo, link switcher (5G / 4G / Poor 4G / Busy Wi-Fi + 10 s / 60 s outage), phone-ready layout, and privacy payload viewer (0 frames stored).
+- Analytics Dashboard (https://omniflow.m-naim.workers.dev/dashboard/): 5 rubric-aligned evidence cards showing 30-run medians (walkway blocked 1:04 vs 9:28, 89% less, 66% less vs 2 min late; checkout wait 0:37 vs 1:11, 48% less; fitting wait 0:59 vs 1:59, 50% less; +12 shoppers served, 133 vs 121) and a response ledger across 105 simulated alerts (61 s median problem-to-action; Reorganise queue worked in 20/20 checks).
+- Camera Evidence (https://omniflow.m-naim.workers.dev/concourse/benchmark): interactive frame-by-frame RF-DETR + ByteTrack review against hand labels.
+- Mobile Trial (https://omniflow.m-naim.workers.dev/trial/): real two-device QR-paired sender and supervisor relay with CSV export.
+
+Practical benefit and sustainability (10% + extra weight)
+- Better use of existing resources (simulated): achieves 89% less walkway blockage, 48% shorter checkout waits, 50% shorter fitting waits, and +12 shoppers served per 30 minutes using the same 6 staff, 3 counters, and 8 fitting rooms. Hardware added: 5 cameras, an on-site computer, and a mobile link.
+- Reduced data waste (estimated): counts-only edge processing sends 781x less traffic than continuous video (2.88 MB vs 2.25 GB per 30 min) with 0 video frames stored.
+- Energy (untested idea): energy is not measured in this prototype; using the same zone occupancy counts to guide cooling and lighting in quiet zones is an untested idea for a later store pilot.
+- Real-store verification method (not yet run): run a physical 5G phone relay check first, then over one festive weekend measure CCTV walkway-blocked seconds, queue forecast error, and staff-hours with alerts on vs off.
+
+Links
+- 3D Store Twin: https://omniflow.m-naim.workers.dev/
+- Analytics Dashboard: https://omniflow.m-naim.workers.dev/dashboard/
+- Camera Evidence: https://omniflow.m-naim.workers.dev/concourse/benchmark
+- Live Mobile Relay Trial: https://omniflow.m-naim.workers.dev/trial/
+- Interactive Pitch Deck: https://omniflow-deck.m-naim.workers.dev/
+- 29-Second Demo Video: https://omniflow-deck.m-naim.workers.dev/demo/
+- Public source and evidence: https://github.com/naimkatiman/omniflow-camera-benchmark
+- Store Twin, dashboard and simulation data: https://github.com/naimkatiman/omniflow-camera-benchmark/tree/master
+- Camera Evidence and Mobile Trial source: https://github.com/naimkatiman/omniflow-camera-benchmark/tree/master/camera-benchmark

@@ -1,0 +1,131 @@
+{
+  "note": "Written by scripts/stage/solve-poses.mjs. three.js axes: x west to east, y up, z back wall to shopfront. overview is the product S01 pose exactly; the Blender title clip ends on it.",
+  "poses": {
+    "overview": {
+      "position": [
+        19.998,
+        30.048,
+        47.145
+      ],
+      "target": [
+        0.439,
+        0,
+        3.215
+      ],
+      "fov": 24,
+      "tilt": 1
+    },
+    "journey": {
+      "position": [
+        7.278,
+        52.571,
+        69.502
+      ],
+      "target": [
+        0.245,
+        0,
+        2.583
+      ],
+      "fov": 24,
+      "tilt": 0
+    },
+    "enter": {
+      "position": [
+        8.48,
+        34.161,
+        40.423
+      ],
+      "target": [
+        -4.101,
+        0,
+        1.704
+      ],
+      "fov": 22,
+      "tilt": 0
+    },
+    "browse": {
+      "position": [
+        -3.971,
+        56.105,
+        43.259
+      ],
+      "target": [
+        4.204,
+        0,
+        -3.103
+      ],
+      "fov": 22,
+      "tilt": 0
+    },
+    "fit": {
+      "position": [
+        2.186,
+        29.226,
+        18.1
+      ],
+      "target": [
+        -4.642,
+        0,
+        -9.284
+      ],
+      "fov": 22,
+      "tilt": 0
+    },
+    "pay": {
+      "position": [
+        -0.963,
+        43.947,
+        43.79
+      ],
+      "target": [
+        16.299,
+        0,
+        5.02
+      ],
+      "fov": 22,
+      "tilt": 0
+    },
+    "staff": {
+      "position": [
+        18.103,
+        39.433,
+        34.498
+      ],
+      "target": [
+        10.458,
+        0,
+        -1.47
+      ],
+      "fov": 22,
+      "tilt": 0
+    },
+    "loop": {
+      "position": [
+        17.342,
+        122.825,
+        81.626
+      ],
+      "target": [
+        0.117,
+        0,
+        0.59
+      ],
+      "fov": 24,
+      "tilt": 0
+    },
+    "backdrop": {
+      "position": [
+        30.571,
+        50.432,
+        77.404
+      ],
+      "target": [
+        -2.151,
+        0,
+        -3.585
+      ],
+      "fov": 24,
+      "tilt": 0
+    }
+  }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+  <title>pending</title>
+  <g id="uf7f6819047-Layer_1" data-name="Layer 1">
+    <path id="uf7f6819047-circle" data-name="circle" d="M2.75 12 C2.75 6.891 6.891 2.75 12 2.75 C17.109 2.75 21.25 6.891 21.25 12 C21.25 17.109 17.109 21.25 12 21.25 C6.891 21.25 2.75 17.109 2.75 12 Z" fill="none" stroke="#5b6472" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.65"/>
+    <polyline id="uf7f6819047-hands" data-name="hands" points="12,7.5 12,12 15,13.75" fill="none" stroke="#5b6472" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

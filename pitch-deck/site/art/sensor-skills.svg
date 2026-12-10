@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+  <title>sensor-skills</title>
+  <g id="ua20fdc1dd6-Layer_1" data-name="Layer 1">
+    <line id="ua20fdc1dd6-bar-1" data-name="bar-1" x1="3.5" y1="20.5" x2="3.5" y2="15.5" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <line id="ua20fdc1dd6-bar-2" data-name="bar-2" x1="7" y1="20.5" x2="7" y2="9.5" fill="none" stroke="#2f5bea" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <line id="ua20fdc1dd6-bar-3" data-name="bar-3" x1="10.5" y1="20.5" x2="10.5" y2="13" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle id="ua20fdc1dd6-head" data-name="head" cx="17.5" cy="9" r="2.75" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="ua20fdc1dd6-body" data-name="body" d="M13.75 20.5 L13.75 19.25 C13.75 17.179 15.429 15.5 17.5 15.5 C19.571 15.5 21.25 17.179 21.25 19.25 L21.25 20.5" fill="none" stroke="#14171c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

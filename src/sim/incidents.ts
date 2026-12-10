@@ -108,7 +108,7 @@ function standInDecides(w: World, inc: IncidentSim): void {
   }
   if (now < inc.autoDecideAtS) return
   // Once data returned or a floor check confirmed the alert, wait for the fresh rollout scoring instead of re-sending verify_on_floor.
-  if (inc.score === null && inc.rule !== 'staff' && scoringPending(w, inc.rule)) return
+  if (inc.score === null && inc.rule !== 'staff' && (now < inc.confirmedUntilS || !needsFloorVerify(w, inc.rule)) && scoringPending(w, inc.rule)) return
   const recommended = p.options.find((o) => o.recommended)
   if (recommended === undefined) {
     // Nothing to take yet: wait for the scoring if one is coming, otherwise keep an eye on it.

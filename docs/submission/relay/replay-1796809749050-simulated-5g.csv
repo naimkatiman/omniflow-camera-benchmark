@@ -1,0 +1,17 @@
+profile,seed,frame,queue_count,passage_count,delivered,simulated_one_way_ms
+simulated_5g,11,"0","0","0",true,20.087
+simulated_5g,11,"25","2","1",true,16.410
+simulated_5g,11,"50","2","1",true,19.272
+simulated_5g,11,"75","2","2",true,16.371
+simulated_5g,11,"100","2","1",true,16.317
+simulated_5g,11,"125","3","1",true,20.302
+simulated_5g,11,"150","2","1",true,17.060
+simulated_5g,11,"175","3","1",true,16.067
+simulated_5g,11,"200","4","1",true,17.671
+simulated_5g,11,"225","4","1",true,20.318
+simulated_5g,11,"250","5","1",true,21.425
+simulated_5g,11,"275","5","1",true,19.511
+simulated_5g,11,"300","5","0",true,20.615
+simulated_5g,11,"325","5","0",true,19.455
+simulated_5g,11,"350","5","0",true,21.155
+simulated_5g,11,"375","5","0",true,17.405

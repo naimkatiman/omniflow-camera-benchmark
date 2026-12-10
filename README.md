@@ -51,7 +51,17 @@ This is a rule inside the simulation, not a measurement of 5G. The link speeds a
 
 ## What is in this repository
 
-This repository holds the camera-count benchmark, the two-device mobile relay and the tools for scoring alerts against reviewed footage. The sections below describe them. The source of the store twin and the dashboard is not in this repository.
+The live project uses two source branches in this public repository.
+
+| Component | Source and evidence |
+|---|---|
+| Store twin and dashboard | [Twin source on master](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/master/src), [dashboard and recorded results](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/master/public/dashboard), [5G and LTE datasets](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/master/data/5g), [round 15 release record](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/master/cook/ROUNDS.md) |
+| Camera evidence and mobile trial | [Camera page and reviewed counts](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/feat/one-omniflow/public), [relay and tests](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/feat/one-omniflow/live), [alert evaluation](evaluation/README.md) |
+| Submission evidence | [Saved portal text and eight screenshots](docs/submission/portal), [full project description](docs/submission/submission-draft.txt), [CodeBuddy development evidence](docs/submission/development), [earlier relay CSVs](docs/submission/relay) |
+| Pitch deck and video | [Deployed deck and demo files](https://github.com/naimkatiman/omniflow-camera-benchmark/tree/submission/pitch-deck), [presentation authoring source](docs/submission/deck/pitch-deck-source.zip), [PDF handout](docs/submission/deck/OmniFlow_AI_Pitch_Deck.pdf) |
+| Supporting prototypes | [CodeBuddy checkout and restocking examples](examples), [optional OpenRouter operator brief](live/operator_brief.py) |
+
+To reproduce the twin, check out `master`, run `npm ci`, then `npm test` and `npm run build`. To test the mobile relay, check out `feat/one-omniflow` and run `node --test live/relay.test.mjs`. The submission's 46.5 ms Wi-Fi result comes from the [9 December dashboard trial](https://github.com/naimkatiman/omniflow-camera-benchmark/blob/master/public/dashboard/trial.json). The archived sender and supervisor CSVs document a separate 43 ms internet run. The third CSV models an illustrative 5G link.
 
 ## Earlier build: Raya concourse simulation
 
